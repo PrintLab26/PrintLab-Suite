@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#292E33">
+  <meta name="description" content="PrintLab Suite interactive interface mockup">
+  <title>PrintLab Suite — Interactive Mockup</title>
+  <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <a class="brand" href="#dashboard" aria-label="PrintLab Suite dashboard">
+        <img src="assets/brand/printlab-small-dark.svg" alt="PrintLab Suite">
+      </a>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="dashboard" aria-current="page">
+          <span class="nav-icon" aria-hidden="true">⌂</span><span data-i18n="dashboard">Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="calculators">
+          <span class="nav-icon" aria-hidden="true">＋</span><span data-i18n="calculators">Calculators</span>
+        </button>
+        <button class="nav-item" data-view="inventory">
+          <span class="nav-icon" aria-hidden="true">▦</span><span data-i18n="inventory">Inventory</span>
+        </button>
+        <button class="nav-item" data-view="dies">
+          <span class="nav-icon" aria-hidden="true">◫</span><span data-i18n="dies">Dies</span>
+        </button>
+        <button class="nav-item" data-view="scanner">
+          <span class="nav-icon" aria-hidden="true">⌗</span><span data-i18n="scanner">Scanner</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="suite-promise">
+          <span>Calculate.</span><span>Prepare.</span><span>Produce.</span>
+        </div>
+        <p>Interactive concept · v0.1</p>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="section-eyebrow">PrintLab Suite</p>
+          <h1 id="page-title">Good morning, PrintLab</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-button" id="theme-toggle" aria-label="Switch to dark theme" title="Theme">
+            <span aria-hidden="true">◐</span>
+          </button>
+          <div class="language-switch" role="group" aria-label="Language">
+            <button class="language active" data-language="en" aria-pressed="true">EN</button>
+            <button class="language" data-language="da" aria-pressed="false">DA</button>
+          </div>
+          <button class="profile-button" aria-label="Open profile menu">
+            <span class="avatar">PL</span><span class="profile-copy"><strong>PrintLab</strong><small>Production</small></span>
+          </button>
+        </div>
+      </header>
+
+      <div class="prototype-note" role="note">
+        <span class="note-dot" aria-hidden="true"></span>
+        <span data-i18n="prototypeNote">Interactive design prototype — sample data only</span>
+      </div>
+
+      <section class="view active" id="view-dashboard" data-title-en="Good morning, PrintLab" data-title-da="Godmorgen, PrintLab">
+        <div class="hero-row">
+          <div>
+            <h2 data-i18n="overview">Production overview</h2>
+            <p data-i18n="overviewLead">Everything your team needs for today's print production.</p>
+          </div>
+          <button class="button primary" data-go="calculators"><span aria-hidden="true">＋</span><span data-i18n="newCalculation">New calculation</span></button>
+        </div>
+
+        <div class="metric-grid">
+          <article class="metric-card"><div class="metric-icon cyan">▦</div><div><p data-i18n="stockItems">Stock items</p><strong>121</strong><small><span class="trend good">↑ 4</span> <span data-i18n="thisMonth">this month</span></small></div></article>
+          <article class="metric-card"><div class="metric-icon warning">!</div><div><p data-i18n="lowStock">Low stock</p><strong>2</strong><small data-i18n="needsAttention">Needs attention</small></div></article>
+          <article class="metric-card"><div class="metric-icon info">↘</div><div><p data-i18n="expectedDelivery">Expected delivery</p><strong>1</strong><small data-i18n="arrivingTomorrow">Arriving tomorrow</small></div></article>
+          <article class="metric-card"><div class="metric-icon graphite">◫</div><div><p data-i18n="registeredDies">Registered dies</p><strong>24</strong><small data-i18n="readyToUse">Ready to use</small></div></article>
+        </div>
+
+        <div class="dashboard-grid">
+          <article class="panel calculator-preview">
+            <div class="panel-heading"><div><span class="section-icon">＋</span><div><h3 data-i18n="quickCalculation">Quick calculation</h3><p data-i18n="labelEstimate">Estimate a label production run</p></div></div><button class="text-button" data-go="calculators"><span data-i18n="allCalculators">All calculators</span> →</button></div>
+            <div class="quick-fields">
+              <label><span data-i18n="labelWidth">Label width</span><div class="field-with-unit"><input id="quick-width" type="number" value="80" min="1"><span>mm</span></div></label>
+              <label><span data-i18n="labelHeight">Label height</span><div class="field-with-unit"><input id="quick-height" type="number" value="50" min="1"><span>mm</span></div></label>
+              <label><span data-i18n="quantity">Quantity</span><div class="field-with-unit"><input id="quick-quantity" type="number" value="10000" min="1"><span>pcs</span></div></label>
+            </div>
+            <div class="quick-result"><div><small data-i18n="estimatedMaterial">Estimated material</small><strong id="quick-result">565 m</strong></div><button class="button secondary" id="quick-calculate" data-i18n="calculate">Calculate</button></div>
+          </article>
+
+          <article class="panel attention-panel">
+            <div class="panel-heading"><div><span class="section-icon warning-bg">!</span><div><h3 data-i18n="stockAttention">Stock attention</h3><p data-i18n="twoItems">2 items need review</p></div></div><button class="text-button" data-go="inventory"><span data-i18n="viewInventory">View inventory</span> →</button></div>
+            <div class="stock-list">
+              <div class="stock-row"><span class="material-swatch paper"></span><div><strong>Paper Semi-Gloss</strong><small>80 g/m² · 330 mm</small></div><div class="stock-level"><span class="status low"><i></i><span data-i18n="low">Low</span></span><strong>1.2 km</strong></div></div>
+              <div class="stock-row"><span class="material-swatch film"></span><div><strong>PP Clear</strong><small>50 μm · 250 mm</small></div><div class="stock-level"><span class="status low"><i></i><span data-i18n="low">Low</span></span><strong>0.6 km</strong></div></div>
+            </div>
+          </article>
+        </div>
+
+        <article class="panel activity-panel">
+          <div class="panel-heading"><div><span class="section-icon">↻</span><div><h3 data-i18n="recentActivity">Recent activity</h3><p data-i18n="latestUpdates">Latest updates across the suite</p></div></div></div>
+          <div class="activity-list">
+            <div class="activity-row"><span class="activity-icon cyan">＋</span><div><strong data-i18n="labelCalculated">Label run calculated</strong><small>80 × 50 mm · 10,000 pcs</small></div><time data-i18n="minutesAgo">12 min ago</time></div>
+            <div class="activity-row"><span class="activity-icon green">↘</span><div><strong data-i18n="stockReceived">Stock received</strong><small>PP White · 3.2 km</small></div><time data-i18n="hoursAgo">2 hours ago</time></div>
+            <div class="activity-row"><span class="activity-icon graphite">◫</span><div><strong data-i18n="dieAdded">Die added to library</strong><small>DL-024 · 100 × 75 mm</small></div><time data-i18n="yesterday">Yesterday</time></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="view" id="view-calculators" data-title-en="Calculators" data-title-da="Beregnere">
+        <div class="hero-row"><div><h2 data-i18n="productionCalculators">Production calculators</h2><p data-i18n="calculatorLead">Fast, repeatable calculations for everyday print production.</p></div></div>
+        <div class="tool-grid">
+          <button class="tool-card selected" data-tool="label"><span class="tool-icon">▤</span><strong data-i18n="labelCalculator">Label calculator</strong><small data-i18n="labelToolDesc">Material length, gaps and roll estimate</small><span class="tool-arrow">→</span></button>
+          <button class="tool-card" data-tool="roll"><span class="tool-icon">◉</span><strong data-i18n="rollCalculator">Roll calculator</strong><small data-i18n="rollToolDesc">Diameter, length and remaining stock</small><span class="tool-arrow">→</span></button>
+          <button class="tool-card" data-tool="ink"><span class="tool-icon">◒</span><strong data-i18n="inkCalculator">Ink calculator</strong><small data-i18n="inkToolDesc">Coverage and consumption estimate</small><span class="tool-arrow">→</span></button>
+          <button class="tool-card" data-tool="layout"><span class="tool-icon">⌗</span><strong data-i18n="layoutCalculator">Layout calculator</strong><small data-i18n="layoutToolDesc">Across, around and web efficiency</small><span class="tool-arrow">→</span></button>
+          <button class="tool-card" data-tool="cost"><span class="tool-icon">kr</span><strong data-i18n="costCalculator">Cost calculator</strong><small data-i18n="costToolDesc">Material and production cost</small><span class="tool-arrow">→</span></button>
+          <button class="tool-card" data-tool="waste"><span class="tool-icon">%</span><strong data-i18n="wasteCalculator">Waste calculator</strong><small data-i18n="wasteToolDesc">Setup waste and overrun allowance</small><span class="tool-arrow">→</span></button>
+        </div>
+        <article class="panel full-calculator">
+          <div class="panel-heading"><div><span class="section-icon">▤</span><div><h3 id="calculator-title">Label calculator</h3><p data-i18n="enterSpecs">Enter production specifications</p></div></div><span class="badge cyan-badge" data-i18n="livePreview">Live preview</span></div>
+          <div class="calculator-layout">
+            <form id="label-form" class="calculator-form">
+              <div class="form-grid">
+                <label><span data-i18n="labelWidth">Label width</span><div class="field-with-unit"><input id="calc-width" type="number" value="80" min="1"><span>mm</span></div></label>
+                <label><span data-i18n="labelHeight">Label height</span><div class="field-with-unit"><input id="calc-height" type="number" value="50" min="1"><span>mm</span></div></label>
+                <label><span data-i18n="verticalGap">Vertical gap</span><div class="field-with-unit"><input id="calc-gap" type="number" value="3" min="0"><span>mm</span></div></label>
+                <label><span data-i18n="quantity">Quantity</span><div class="field-with-unit"><input id="calc-qty" type="number" value="10000" min="1"><span>pcs</span></div></label>
+                <label><span data-i18n="labelsAcross">Labels across</span><div class="field-with-unit"><input id="calc-across" type="number" value="2" min="1"><span>pcs</span></div></label>
+                <label><span data-i18n="wasteAllowance">Waste allowance</span><div class="field-with-unit"><input id="calc-waste" type="number" value="5" min="0"><span>%</span></div></label>
+              </div>
+              <button class="button primary" type="submit" data-i18n="calculateProduction">Calculate production</button>
+            </form>
+            <div class="result-board" aria-live="polite">
+              <p data-i18n="calculationResult">Calculation result</p>
+              <div class="result-primary"><strong id="result-length">278.3</strong><span>metres</span></div>
+              <dl><div><dt data-i18n="labelsPerMetre">Labels per metre</dt><dd id="result-per-metre">37.7</dd></div><div><dt data-i18n="totalArea">Total area</dt><dd id="result-area">40.0 m²</dd></div><div><dt data-i18n="withWaste">Including waste</dt><dd id="result-waste">5%</dd></div></dl>
+              <button class="button inverted" type="button" id="save-calculation" data-i18n="saveCalculation">Save calculation</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="view" id="view-inventory" data-title-en="Inventory" data-title-da="Lager">
+        <div class="hero-row"><div><h2 data-i18n="materialInventory">Material inventory</h2><p data-i18n="inventoryLead">Track rolls, availability and incoming stock.</p></div><button class="button primary" id="add-material"><span aria-hidden="true">＋</span><span data-i18n="addMaterial">Add material</span></button></div>
+        <div class="inventory-toolbar"><label class="search-field"><span aria-hidden="true">⌕</span><input id="inventory-search" type="search" placeholder="Search materials…"></label><div class="filter-group"><button class="filter active" data-filter="all" data-i18n="all">All</button><button class="filter" data-filter="paper" data-i18n="paper">Paper</button><button class="filter" data-filter="film" data-i18n="film">Film</button><button class="filter" data-filter="low" data-i18n="lowStock">Low stock</button></div></div>
+        <article class="panel table-panel">
+          <div class="inventory-table" role="table" aria-label="Material inventory">
+            <div class="inventory-row table-head" role="row"><span data-i18n="material">Material</span><span data-i18n="type">Type</span><span data-i18n="width">Width</span><span data-i18n="available">Available</span><span data-i18n="status">Status</span><span></span></div>
+            <div class="inventory-row" role="row" data-category="paper"><span class="material-name"><i class="material-swatch white"></i><b>Paper Semi-Gloss</b><small>PSG-80</small></span><span data-i18n="paper">Paper</span><span>330 mm</span><span><b>1.2 km</b><small>2 rolls</small></span><span class="status low"><i></i><span data-i18n="low">Low</span></span><button class="row-menu" aria-label="More actions">•••</button></div>
+            <div class="inventory-row" role="row" data-category="film"><span class="material-name"><i class="material-swatch clear"></i><b>PP Clear</b><small>PPC-50</small></span><span data-i18n="film">Film</span><span>250 mm</span><span><b>0.6 km</b><small>1 roll</small></span><span class="status low"><i></i><span data-i18n="low">Low</span></span><button class="row-menu" aria-label="More actions">•••</button></div>
+            <div class="inventory-row" role="row" data-category="film"><span class="material-name"><i class="material-swatch blue"></i><b>PP White</b><small>PPW-60</small></span><span data-i18n="film">Film</span><span>330 mm</span><span><b>8.4 km</b><small>12 rolls</small></span><span class="status good"><i></i><span data-i18n="inStock">In stock</span></span><button class="row-menu" aria-label="More actions">•••</button></div>
+            <div class="inventory-row" role="row" data-category="paper"><span class="material-name"><i class="material-swatch cream"></i><b>Thermal Eco</b><small>TE-75</small></span><span data-i18n="paper">Paper</span><span>300 mm</span><span><b>5.7 km</b><small>8 rolls</small></span><span class="status good"><i></i><span data-i18n="inStock">In stock</span></span><button class="row-menu" aria-label="More actions">•••</button></div>
+          </div>
+          <div class="empty-state" id="inventory-empty"><strong data-i18n="noMaterials">No materials found</strong><small data-i18n="adjustSearch">Try adjusting your search or filters.</small></div>
+        </article>
+      </section>
+
+      <section class="view" id="view-dies" data-title-en="Die library" data-title-da="Stansebibliotek">
+        <div class="hero-row"><div><h2 data-i18n="dieLibrary">Die library</h2><p data-i18n="dieLead">Find the right cutting die before production starts.</p></div><button class="button primary"><span aria-hidden="true">＋</span><span data-i18n="addDie">Add die</span></button></div>
+        <div class="die-grid">
+          <article class="die-card"><div class="die-preview"><span style="--w:72%;--h:48%"></span></div><div class="die-details"><div><span class="badge">DL-024</span><span class="status good"><i></i><span data-i18n="available">Available</span></span></div><h3>100 × 75 mm</h3><p>2 across · 3 mm gap</p><footer><span data-i18n="rectangular">Rectangular</span><button aria-label="Open DL-024">→</button></footer></div></article>
+          <article class="die-card"><div class="die-preview"><span style="--w:54%;--h:54%;border-radius:50%"></span></div><div class="die-details"><div><span class="badge">DL-018</span><span class="status good"><i></i><span data-i18n="available">Available</span></span></div><h3>Ø 60 mm</h3><p>3 across · 2.5 mm gap</p><footer><span data-i18n="round">Round</span><button aria-label="Open DL-018">→</button></footer></div></article>
+          <article class="die-card"><div class="die-preview"><span style="--w:76%;--h:34%;border-radius:18px"></span></div><div class="die-details"><div><span class="badge">DL-011</span><span class="status warning-status"><i></i><span data-i18n="inUse">In use</span></span></div><h3>120 × 45 mm</h3><p>2 across · 3 mm gap</p><footer><span data-i18n="rounded">Rounded</span><button aria-label="Open DL-011">→</button></footer></div></article>
+          <article class="die-card"><div class="die-preview"><span style="--w:44%;--h:70%"></span></div><div class="die-details"><div><span class="badge">DL-006</span><span class="status good"><i></i><span data-i18n="available">Available</span></span></div><h3>50 × 90 mm</h3><p>4 across · 3 mm gap</p><footer><span data-i18n="rectangular">Rectangular</span><button aria-label="Open DL-006">→</button></footer></div></article>
+        </div>
+      </section>
+
+      <section class="view" id="view-scanner" data-title-en="Scanner" data-title-da="Scanner">
+        <div class="hero-row"><div><h2 data-i18n="stockScanner">Stock scanner</h2><p data-i18n="scannerLead">Scan a roll label to receive, pick or inspect material.</p></div></div>
+        <div class="scanner-layout">
+          <article class="scanner-stage">
+            <div class="scanner-frame"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="barcode" aria-hidden="true"></div><p data-i18n="positionBarcode">Position the barcode inside the frame</p></div>
+            <button class="button primary" id="simulate-scan"><span aria-hidden="true">⌗</span><span data-i18n="simulateScan">Simulate scan</span></button>
+          </article>
+          <aside class="scan-result panel">
+            <span class="eyebrow" data-i18n="scanResult">Scan result</span>
+            <div class="scan-placeholder" id="scan-placeholder"><span>⌗</span><strong data-i18n="readyToScan">Ready to scan</strong><small data-i18n="resultAppears">Material details will appear here.</small></div>
+            <div class="scan-data" id="scan-data" hidden><div class="scan-success">✓</div><h3>PP White</h3><p>PPW-60 · 330 mm</p><dl><div><dt data-i18n="rollId">Roll ID</dt><dd>R-00842</dd></div><div><dt data-i18n="remaining">Remaining</dt><dd>742 m</dd></div><div><dt data-i18n="location">Location</dt><dd>A-03-02</dd></div></dl><div class="scan-actions"><button class="button secondary" data-i18n="pickMaterial">Pick material</button><button class="button primary" data-i18n="receiveMaterial">Receive material</button></div></div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <button class="active" data-view="dashboard"><span>⌂</span><small data-i18n="dashboard">Dashboard</small></button>
+      <button data-view="calculators"><span>＋</span><small data-i18n="calculators">Calculators</small></button>
+      <button data-view="inventory"><span>▦</span><small data-i18n="inventory">Inventory</small></button>
+      <button data-view="dies"><span>◫</span><small data-i18n="dies">Dies</small></button>
+      <button data-view="scanner"><span>⌗</span><small data-i18n="scanner">Scanner</small></button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
