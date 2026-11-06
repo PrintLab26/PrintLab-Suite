@@ -33,7 +33,15 @@ https://printlab-suite-mockup.multimarketi-6480.chatgpt.site
 
 ## Local preview
 
-Serve the `dist/` directory with any static web server. For example:
+On Windows, run the included preview script from the repository root:
+
+```powershell
+.\scripts\start-preview.ps1
+```
+
+The script requires Python 3 available as `python` or `py`, serves only the existing `dist/` directory, and defaults to `http://localhost:8080/`. Use `-Port 8081` to select another local port.
+
+Alternatively, serve the `dist/` directory with any static web server. For example:
 
 ```bash
 python -m http.server 8080 --directory dist
