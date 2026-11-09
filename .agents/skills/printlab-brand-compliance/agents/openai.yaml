@@ -1,0 +1,6 @@
+interface:
+  display_name: "PrintLab Brand Compliance"
+  short_description: "Audit UI against Brand Kit v1.1"
+  default_prompt: "Use $printlab-brand-compliance to audit this interface against PrintLab Brand Kit v1.1 and the approved prototype."
+policy:
+  allow_implicit_invocation: true

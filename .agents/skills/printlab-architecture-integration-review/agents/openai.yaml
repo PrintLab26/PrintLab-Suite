@@ -1,0 +1,6 @@
+interface:
+  display_name: "PrintLab Architecture Review"
+  short_description: "Review module boundaries and safe integrations"
+  default_prompt: "Use $printlab-architecture-integration-review to review this module or migration proposal against PrintLab Suite constraints."
+policy:
+  allow_implicit_invocation: true

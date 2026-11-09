@@ -1,0 +1,6 @@
+interface:
+  display_name: "PrintLab Workflow Regression"
+  short_description: "Test workflows and preserve migrated behavior"
+  default_prompt: "Use $printlab-workflow-regression to validate this PrintLab Suite workflow locally with regression evidence."
+policy:
+  allow_implicit_invocation: true
