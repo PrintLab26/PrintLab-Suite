@@ -233,3 +233,22 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Existing behaviour: Case L-02 displays `-720` waste on each Design 1 lane. This observed output is part of the approved baseline and must not be silently corrected during migration.
 - Boundary: Approval establishes regression evidence, not permission to change formulas. Historical production examples may supplement the baseline later.
 
+## D-030 — Die-cut stop indicator scope and meaning
+
+- Date: 2026-11-11
+- Status: approved
+- Scope: The die-cut stop indicator is used only in the Flowpack and Candy Jar calculators.
+- Decision: The indicator is an operator early-warning point calculated as the final job length minus `15 m`. Reaching it means the job will be finished after another `15 m`; it is not extra printing or waste.
+- Display requirement: Wherever Flowpack or Candy Jar labels a value as the die-cut stop, it must show the early-warning distance rather than the final job length. For example, a `94 m` job has a die-cut stop of `79 m`.
+- Observed mismatch: The deployed Flowpack design rows currently show the final length in the die-cut-stop column while the overall result shows the correct early-warning distance. The row display is not authoritative and must not be preserved as migration behaviour.
+- Boundary: This clarification does not change the established production calculation; it defines the authoritative meaning and presentation of an existing output.
+
+## D-031 — Initial Flowpack Calculator regression baseline
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Five cases captured through the deployed Flowpack Calculator's real browser workflow are the initial regression baseline: standard lookup, fractional table basis and rounding, multiple designs using all lanes, maximum-lane enforcement with three-across mode, and zero-kilogram validation.
+- Exact evidence: Inputs, adjustments, modes, table bases, totals, rounding, lane enforcement, validation text, and console observations are recorded in `PRINTLAB-CALCULATOR-INVENTORY.md` as cases F-01 through F-05.
+- Die-cut stop correction: The authoritative Flowpack die-cut stop follows D-030 and equals final job length minus `15 m`. The deployed row display that repeats final length is explicitly excluded from the approved baseline.
+- Boundary: Approval establishes regression evidence and the corrected output meaning; it does not authorize changes to lookup tables, interpolation, adjustments, rounding, or other calculation logic. Historical production examples may supplement the baseline later.
+

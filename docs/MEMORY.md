@@ -115,23 +115,26 @@ Prototype records, metrics, formulas, calculation outputs, fields, actions, work
 
 ## Current task
 
-Maintain the approved local prototype foundation and characterize Flowpack without changing calculations or starting production architecture.
+Maintain the approved local prototype foundation and characterize Candy Jar without changing calculations or starting production architecture.
 
 ## Known blockers
 
 - Security implementation details remain for operating policy and Phase 4 architecture review but no longer block functional discovery.
 - The active calculator catalogue is initially inventoried, but operational ownership, authoritative formulas, lookup tables, exceptions, tolerances, rounding, and outputs have not been confirmed.
 - Five Label Calculator cases captured through the deployed application's real browser workflow are approved as the initial regression baseline; historical production examples may supplement them later.
+- Five Flowpack cases covering lookup, fractional table basis, multi-design lanes, lane enforcement, three-across mode, and zero-input validation are approved as the initial regression baseline.
+- The die-cut stop indicator exists only in Flowpack and Candy Jar. It is the final job length minus 15 m and tells the operator that 15 m remain.
+- The deployed Flowpack design rows currently repeat final length in the die-cut-stop column; this is a non-authoritative display mismatch and must not be preserved in migration.
 - Papirlager data ownership and workflows are not mapped.
 - Inventory, die-library, scanner, dashboard, and integration requirements remain unapproved.
 
 ## Last completed action
 
-Received project-owner approval for five exact live Label Calculator cases as the initial regression baseline, including the multi-design case's displayed negative waste.
+Received project-owner approval for five corrected Flowpack cases as the initial regression baseline. The deployed row-level die-cut-stop mismatch remains explicitly excluded.
 
 ## Next recommended action
 
-Begin the Flowpack live characterization baseline with at least five cases covering lookup, interpolation, lane limits, rounding, and validation behaviour.
+Begin the Candy Jar live characterization baseline with at least five cases covering Midi and Maxi overrides, fallback behavior, rounding, the approved die-cut-stop indicator, and validation behavior.
 
 ## Repository and deployment references
 

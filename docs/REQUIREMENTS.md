@@ -97,7 +97,7 @@ Define the decisions the dashboard must support. Confirm real metrics, alerts, p
 
 ## Calculators
 
-The initial source-backed catalogue is recorded in `PRINTLAB-CALCULATOR-INVENTORY.md`. Six active calculators were verified in the current PrintLab `main` source: Label, Flowpack, Candy Jar, Corona & UV, Roll Length, and Die Cut. Their current calculation behaviour is the approved baseline. Five live Label Calculator cases captured from the deployed application are approved as its initial regression baseline; historical production examples may supplement them later.
+The initial source-backed catalogue is recorded in `PRINTLAB-CALCULATOR-INVENTORY.md`. Six active calculators were verified in the current PrintLab `main` source: Label, Flowpack, Candy Jar, Corona & UV, Roll Length, and Die Cut. Their current calculation behaviour is the approved baseline. Five live Label Calculator cases and five corrected Flowpack cases are approved as initial regression baselines.
 
 ### Confirmed calculation preservation boundary
 
@@ -107,6 +107,9 @@ The initial source-backed catalogue is recorded in `PRINTLAB-CALCULATOR-INVENTOR
 - Approved real examples are required to demonstrate migration parity, not to redesign or optimize the calculations.
 - Any mismatch between an example and current application behaviour must be reported. Current behaviour remains unchanged unless the project owner explicitly approves a separate correction.
 - The approved initial Label Calculator regression baseline is cases L-01 through L-05 in `PRINTLAB-CALCULATOR-INVENTORY.md`. It includes the existing `-720` waste displayed for each Design 1 lane in the multi-design case.
+- A die-cut stop indicator is required only in the Flowpack and Candy Jar calculators. It equals the final job length minus `15 m` and tells the operator that `15 m` remain before the job is finished.
+- Every Flowpack or Candy Jar output labelled as the die-cut stop must display that early-warning distance, not the final job length. The deployed Flowpack row-level mismatch is not authoritative migration behaviour.
+- The approved initial Flowpack regression baseline is cases F-01 through F-05 in `PRINTLAB-CALCULATOR-INVENTORY.md`, with the deployed row-level die-cut-stop mismatch excluded under D-030.
 
 For every calculator, capture:
 

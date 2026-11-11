@@ -39,6 +39,8 @@ Last updated: 2026-11-11
 - The access and security requirements baseline is sufficient for current discovery. Remaining implementation details are deferred to operating policy and Phase 4 architecture review.
 - The project owner is the operational authority for existing PrintLab calculations and confirms they are the authoritative no-change migration baseline.
 - Five live Label Calculator cases are approved as the initial regression baseline, including the existing negative-waste output in the multi-design case.
+- The die-cut stop indicator is limited to Flowpack and Candy Jar and means final job length minus 15 m; reaching it tells the operator that 15 m remain.
+- Five live Flowpack cases are approved as the initial regression baseline, with the deployed row-level die-cut-stop display mismatch explicitly excluded.
 
 ## Prototype coverage
 
@@ -68,5 +70,5 @@ Its values, sample records, formulas, actions, and workflows are illustrative. T
 
 ## Immediate next milestone
 
-Characterize Flowpack through live regression cases without changing current behaviour or starting production coding.
+Characterize Candy Jar through live regression cases, including its approved die-cut-stop indicator meaning, without changing current calculation logic.
 

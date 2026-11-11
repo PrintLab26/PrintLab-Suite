@@ -53,6 +53,12 @@ This file records completed project changes. Planned work belongs in `NEXT-STEPS
 - Recorded the current multi-design negative-waste output exactly as observed so migration work cannot silently change existing behavior.
 - Initially recorded the five captured cases as observed evidence pending project-owner acceptance.
 - Approved the five captured Label Calculator cases as the initial regression baseline, including the existing negative-waste output in the multi-design case.
+- Exercised the deployed Flowpack Calculator through its real browser workflow and captured five exact characterization cases covering a normal lookup, fractional table basis and rounding, multiple designs, maximum-lane enforcement, three-across mode, and zero-input validation.
+- Recorded both the current per-row diecut-stop values and the overall operator stop reference, which is 15 m lower in the four calculated cases.
+- Left the five Flowpack cases as observed evidence pending project-owner approval.
+- Confirmed that the die-cut stop indicator belongs only to Flowpack and Candy Jar and marks the point 15 m before the final job length.
+- Classified the deployed Flowpack row value that repeats final length under the die-cut-stop label as a non-authoritative display mismatch; the correct indicator remains the overall final-length-minus-15 m value.
+- Approved the five corrected Flowpack cases as the initial regression baseline while explicitly excluding the deployed row-level die-cut-stop display mismatch.
 
 ## 2026-11-09
 
