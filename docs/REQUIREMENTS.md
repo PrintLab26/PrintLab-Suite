@@ -120,6 +120,10 @@ The initial source-backed catalogue is recorded in `PRINTLAB-CALCULATOR-INVENTOR
 - The deployed explanatory-line raw floating-point artifact is explicitly excluded and must not alter the underlying calculation.
 - Roll Length is a general multi-core-size calculation. The default `9.7 cm` outer core and `1.0 cm` wall are starting values, not a restriction; other valid outer/wall or direct-inner dimensions must be supported.
 - The approved initial Roll Length regression baseline is cases R-01 through R-10 in `PRINTLAB-CALCULATOR-INVENTORY.md`.
+- Corona & UV observed evidence covers every configured substrate/coating/surface combination at `15 m/min` and every substrate/coating combination at speeds `0`, `0.5`, `15`, and `40 m/min`; the captured values matched the current source-backed rules with zero mismatches.
+- Corona & UV requires an explicit speed from `0` through `40 m/min`, inclusive, in `0.5 m/min` increments. Explicit `0` is the valid stopped-web case. Blank, negative, above-maximum, non-numeric, and off-step values must not produce calculation results.
+- The deployed acceptance of blank, negative, above-maximum, and off-step speed values is an excluded validation mismatch under D-037 and must not change any valid-input calculation behavior.
+- The approved initial Corona & UV regression baseline is the complete configured matrix and representative cases U-01 through U-06 in `PRINTLAB-CALCULATOR-INVENTORY.md`, with invalid speed acceptance excluded under D-037.
 
 For every calculator, capture:
 

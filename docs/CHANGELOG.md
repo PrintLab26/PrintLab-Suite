@@ -74,6 +74,12 @@ This file records completed project changes. Planned work belongs in `NEXT-STEPS
 - Recorded the explanatory-line floating-point artifact `7.699999999999999 cm` separately from the correct primary result of `7.7 cm`, pending owner direction.
 - Required the Roll Length explanatory line to use the same authoritative rounded inner-diameter display as the primary result and excluded the raw floating-point artifact from migration.
 - Approved cases R-01 through R-10 as the initial multi-core-size Roll Length regression baseline.
+- Exercised all 99 configured Corona & UV substrate/coating/surface combinations at 15 m/min and matched every displayed UV and corona result to the current source-backed rules with zero mismatches.
+- Exercised 132 Corona & UV speed-boundary combinations at 0, 0.5, 15, and 40 m/min with zero target-value mismatches or configured-output failures.
+- Captured six representative exact Corona & UV cases covering fresh and aged PP, PE at maximum declared speed, heat-limited thin BOPP lamination, high-risk contamination guidance, power-cap warnings, and the stopped-web path.
+- Recorded that the deployed speed field declares 0–40 m/min in 0.5 steps but accepts blank, negative, above-maximum, and off-step values; left the authoritative validation behavior pending owner direction.
+- Required an explicit Corona & UV speed from 0 through 40 m/min in 0.5 m/min increments, retained explicit 0 as the stopped-web case, and rejected blank, negative, above-maximum, non-numeric, and off-step inputs without changing valid calculations.
+- Approved the complete configured Corona & UV matrix and representative cases U-01 through U-06 as the initial regression baseline, with invalid speed acceptance excluded under D-037.
 
 ## 2026-11-09
 

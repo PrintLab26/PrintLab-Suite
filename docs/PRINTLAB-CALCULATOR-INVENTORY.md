@@ -1,6 +1,6 @@
 # Current PrintLab Calculator Inventory
 
-Status: Label, Flowpack, Candy Jar, and Roll Length initial regression baselines approved
+Status: Label, Flowpack, Candy Jar, Roll Length, and Corona & UV initial regression baselines approved
 Inventory date: 2026-11-11
 
 ## Source boundary
@@ -29,7 +29,7 @@ This inventory describes implemented behaviour found in source code. The project
 | Label Calculator | Determine print clicks, produced labels, and waste for one or more label designs distributed across available lanes. | Product definition, total labels per design, lanes per design. Product data includes maximum lanes, labels per click, and extra clicks. | Total clicks, required and produced labels per lane, waste, total labels, and lane usage. | `src/components/LabelCalculator/LabelCalculator.tsx`, product hooks/configuration, `src/utils.ts` | Operational baseline and five live regression cases approved by the project owner. Includes a special path for product ID `p196x48` that must be preserved. |
 | Flowpack Calculator | Determine wrapper print quantity and operator stop reference for candy flowpack work. | Candy kilograms per design and lanes per design, with a maximum of three total lanes. | Clicks to print, total length, adjustment kilograms, calculation kilograms, used lanes, and operator/reference stop distance. | `src/components/FlowpackCalculator/FlowpackCalculator.tsx`, `src/config/flowpackConfig.ts` | Operational baseline and five live regression cases approved by the project owner. The die-cut stop is the final length minus 15 m; the deployed per-row display mismatch is excluded from the approved baseline. Lookup tables, interpolation, adjustments, safety additions, rounding, and the flowpack-specific click-to-meter rule must be preserved. |
 | Candy Jar Calculator | Estimate candy weight and wrapper printing for Midi or Maxi jar quantities. | Product type (`midi` or `maxi`) and a positive whole-number jar quantity. | Approximate candy weight, adjustment weight, total calculation weight, clicks, length, die-cut stop, and the newly required printed-foil capacity in kilograms. | `src/components/CandyJarCalculator/CandyJarCalculator.tsx`, `src/config/jarConfig.ts` | Complete configured regression baseline approved by the project owner: all 14 overrides, both fallback paths, small-job boundaries, and validation. Fractional acceptance is excluded; Suite requires whole jars. The derived foil-capacity output is required without changing current calculations. |
-| Corona & UV Calculator | Suggest starting settings and warnings for DC330 Mini UV and corona treatment. | Substrate, coating, speed in metres per minute, and surface condition. | Target UV, minimum UV, gradient, predicted UV, heat-limit state, possible maximum speed, target dyne, corona recommendation, confidence, notes, and warnings. | `src/components/CoronaUvCalculator/CoronaUvCalculator.tsx`, `src/lib/dc330UvCalculator.ts`, `src/lib/dc330CoronaAdvisor.ts` | Operational baseline approved by the project owner; parity examples not yet captured. Safety-sensitive substrate references, modifiers, heat caps, dyne targets, warnings, and machine limits must be preserved. |
+| Corona & UV Calculator | Suggest starting settings and warnings for DC330 Mini UV and corona treatment. | Substrate, coating, explicit speed from 0–40 metres per minute in 0.5 increments, and surface condition. | Target UV, minimum UV, gradient, predicted UV, heat-limit state, possible maximum speed, target dyne, corona recommendation, confidence, notes, and warnings. | `src/components/CoronaUvCalculator/CoronaUvCalculator.tsx`, `src/lib/dc330UvCalculator.ts`, `src/lib/dc330CoronaAdvisor.ts` | Complete configured matrix approved as the initial regression baseline: 99 substrate/coating/surface combinations at 15 m/min and 132 speed-boundary combinations matched the current source-backed rules. Invalid typed-speed acceptance is excluded under D-037. |
 | Roll Length Calculator | Estimate material length from roll and core geometry. | Total material thickness, variable core outer diameter and wall thickness or variable direct inner diameter, and roll outer diameter. | Estimated length in metres and core inner diameter used. | `src/components/RollLengthCalculator/RollLengthCalculator.tsx` | Initial multi-core-size regression baseline approved: six positive formula cases, four validation paths, and reset behavior. Formula, unit conversion, and rounding matched current source with zero mismatches. The raw explanatory-line floating-point artifact is explicitly excluded. |
 | Die Cut Calculator | Design, validate, save, visualize, and export semi-rotary die specifications and layouts. | Die geometry and layout, gaps, margins, press profile, finisher and cylinder profile, certificate/supplier information, and other simple or advanced settings. | Fit and validation results, label and press utilization, plate and cut positions, repeat limits, warnings/errors, saved die data, visual layout, and export/purchase information. | `src/components/DieCutCalculator/`, `src/features/dieCut/` | Operational baseline approved by the project owner; parity examples not yet captured. Its domain model, calculations, optimization, persistence, tests, and integration contract must be preserved as a bounded module rather than rewritten. |
 
@@ -266,6 +266,60 @@ All six live results matched the current source formula and display rounding wit
 - A migrated Roll Length Calculator must preserve both core modes, the exact geometry formula, centimetre-to-millimetre conversion, metre conversion, result rounding, validation messages, and reset defaults.
 - The explanatory-line floating-point artifact is excluded behavior under D-035 and must be replaced by the authoritative rounded display value.
 - These cases are the approved initial Roll Length regression baseline.
+
+## Corona & UV Calculator live characterization evidence
+
+Test date: 2026-11-11
+Tested application: `https://madfox88.github.io/PrintLab-App/`
+Reviewed source: `src/components/CoronaUvCalculator/CoronaUvCalculator.tsx`, `src/lib/dc330UvCalculator.ts`, and `src/lib/dc330CoronaAdvisor.ts` on `Madfox88/PrintLab-App` `main`
+Method: real browser interaction with the deployed Corona & UV Calculator plus read-only source inspection; no application data, configuration, source, or deployment was changed
+Console evidence: no browser warnings or errors were reported
+Approval state: approved by the project owner as the initial Corona & UV Calculator regression baseline on 2026-11-11
+
+### Configured inputs and matrix coverage
+
+- Substrates: CA PP UCO White, CA PP UCO Clear, PP Silver FTC 50, PP BlueGray, Forest PE White FTC 85, Forest PE Clear FTC 85, SYN-BOPP White 20, SYN-BOPP Metallic 20, SYN-BOPP Clear 20, SYN-BOPP Mat Peach 20, and SYN-BOPP Mat 20.
+- Coatings: UV Varnish – Standard Gloss, UV Laminating Adhesive – Standard, and UV Laminating Adhesive – Heavy / Premium.
+- Surface conditions: Fresh/clean, Aged/unknown, and Contamination risk.
+- Speed input attributes: minimum `0`, maximum `40`, and step `0.5` m/min.
+- All `11 × 3 × 3 = 99` substrate/coating/surface combinations were exercised at `15 m/min`. Target UV, minimum UV, gradient, predicted UV, heat-limit state, optional recommended maximum speed, warnings, target dyne, corona recommendation, confidence, notes, and surface warnings matched the current source-backed rules with zero mismatches.
+- All `11 × 3 × 4 = 132` substrate/coating combinations at speeds `0`, `0.5`, `15`, and `40 m/min` were exercised with Aged/unknown surface condition. Target UV values matched the source rule with zero mismatches; gradient, predicted UV, and stopped-web outputs remained within the configured rules with zero failures.
+
+### Source-backed behavior captured
+
+- Substrate UV references are `2400–3200 W`; coating modifiers are `+300 W` for standard gloss varnish, `+700 W` for standard laminating adhesive, and `+900 W` for heavy/premium laminating adhesive.
+- Target UV scales with speed relative to `20 m/min` and is displayed rounded upward to the next `100 W`.
+- Recommended gradient is rounded upward to a `50`-unit step and constrained by the configured thermal cap. Predicted UV has a `1000 W` minimum and `3000 W` maximum.
+- Thin SYN-BOPP 20 laminating paths use the restrictive heat cap and may produce a heat-limited state, a recommended maximum speed, and curl-risk guidance.
+- At explicit speed `0`, Target UV is `N/A`, minimum UV is `1000 W`, gradient is `50`, predicted UV is `1000 W`, heat-limited is `No`, and the calculator displays `Web not moving (speed = 0).`
+- Corona target dyne is derived from the PP or PE substrate profile, coating, surface risk, and configured high-risk material flag, then constrained to the configured range.
+- Fresh/clean normal-risk varnish can report corona not recommended with high confidence. Lamination, aged/unknown, contamination-risk, or configured high-risk material paths recommend corona with medium confidence and the applicable verification warnings.
+
+### Representative exact cases
+
+| Case | Substrate | Coating | Speed | Surface | Target UV | Min UV | Gradient | Predicted UV | Heat limited | Max speed | Target dyne | Corona | Confidence |
+| --- | --- | --- | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- | --- |
+| U-01 | CA PP UCO White | Standard gloss varnish | 15 | Aged/unknown | 2200 W | 1000 W | 150 | 2300 W | No | — | 42 | Yes | medium |
+| U-02 | CA PP UCO White | Standard gloss varnish | 15 | Fresh/clean | 2200 W | 1000 W | 150 | 2300 W | No | — | 41 | No | high |
+| U-03 | SYN-BOPP Clear 20 | Standard laminating adhesive | 15 | Fresh/clean | 2400 W | 1000 W | 50 | 1000 W | Yes | 4.5 m/min | 42 | Yes | medium |
+| U-04 | Forest PE White FTC 85 | Standard gloss varnish | 40 | Fresh/clean | 7000 W | 1000 W | 200 | 3000 W | No | — | 43 | No | high |
+| U-05 | SYN-BOPP Metallic 20 | Standard gloss varnish | 15 | Contamination risk | 2500 W | 1000 W | 200 | 3000 W | No | — | 44 | Yes | medium |
+| U-06 | CA PP UCO White | Standard gloss varnish | 0 | Aged/unknown | N/A | 1000 W | 50 | 1000 W | No | — | 42 | Yes | medium |
+
+U-03 displayed both the heat-limited and curl-risk warnings. U-04 displayed the configured power-cap warnings. U-05 displayed the high-risk-surface and aged/handled-material warnings.
+
+### Approved speed-input validation
+
+- The rendered input declares `min=0`, `max=40`, and `step=0.5`, but the deployed calculator still calculates when a typed value is negative, above `40`, or not aligned to the `0.5` step.
+- A blank speed is silently interpreted as the explicit stopped-web value `0` rather than reported as a missing required input.
+- Under D-037, Suite requires an explicit speed from `0` through `40` in `0.5 m/min` increments. Explicit `0` is valid as the stopped-web case. Blank, negative, above-maximum, non-numeric, and off-step values must not produce calculation results.
+- This is a validation correction only; every valid-input UV and corona result remains unchanged.
+
+### Corona & UV regression-use notes
+
+- Migration must preserve the complete configured substrate references, coating modifiers, thermal caps, speed scaling, rounding, UV limits, recommended-speed behavior, dyne rules, corona recommendations, confidence levels, notes, and warnings.
+- This evidence does not authorize changing any UV or corona calculation.
+- This is the approved initial Corona & UV regression baseline under D-038; speed-input validation is approved separately under D-037.
 
 ## Information still required for every calculator
 

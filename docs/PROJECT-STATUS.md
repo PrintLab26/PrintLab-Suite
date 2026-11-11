@@ -45,6 +45,7 @@ Last updated: 2026-11-11
 - Candy Jar accepts only positive whole-number quantities; the deployed fractional-input behavior is an excluded legacy mismatch.
 - The complete configured Candy Jar matrix is approved as the initial regression baseline, including all 14 overrides, both fallback paths, boundaries, validation, and the derived foil-capacity output.
 - Roll Length is approved as a general multi-core-size calculation with both core-input modes, exact geometry behavior, validation, and rounded explanatory values.
+- Corona & UV is approved with all 99 configured substrate/coating/surface combinations at 15 m/min, 132 speed-boundary combinations, representative cases U-01 through U-06, and explicit `0–40 m/min` input in `0.5` increments.
 
 ## Prototype coverage
 
@@ -74,5 +75,5 @@ Its values, sample records, formulas, actions, and workflows are illustrative. T
 
 ## Immediate next milestone
 
-Characterize Corona & UV through live regression cases without changing its established substrate, coating, heat-limit, speed, dyne, or warning logic.
+Begin Die Cut characterization without changing its established operational behavior or the approved Digital Die Designer production constraints.
 

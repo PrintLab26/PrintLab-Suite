@@ -115,7 +115,7 @@ Prototype records, metrics, formulas, calculation outputs, fields, actions, work
 
 ## Current task
 
-Maintain the approved local prototype foundation and characterize Corona & UV without starting production architecture.
+Maintain the approved local prototype foundation and begin Die Cut characterization without starting production architecture.
 
 ## Known blockers
 
@@ -133,16 +133,19 @@ Maintain the approved local prototype foundation and characterize Corona & UV wi
 - Six positive Roll Length geometry cases matched current source formula, conversion, and rounding with zero mismatches; four validation paths and reset behavior are characterized.
 - The Roll Length explanatory line must use the same authoritative rounded inner-diameter display as the primary result; the raw floating-point artifact is excluded.
 - Roll Length cases R-01 through R-10 are approved as a general multi-core-size regression baseline; the default core dimensions are not a restriction.
+- Corona & UV live coverage is complete: all 99 configured substrate/coating/surface combinations at 15 m/min and 132 substrate/coating speed-boundary combinations matched the current source-backed calculation rules.
+- Corona & UV requires an explicit speed from `0` through `40 m/min` in `0.5 m/min` increments. Explicit `0` is valid as the stopped-web case; blank, negative, above-maximum, non-numeric, and off-step values are rejected without changing valid calculations.
+- The complete Corona & UV configured matrix and representative cases U-01 through U-06 are approved as the initial regression baseline; invalid speed acceptance remains excluded under D-037.
 - Papirlager data ownership and workflows are not mapped.
 - Inventory, die-library, scanner, dashboard, and integration requirements remain unapproved.
 
 ## Last completed action
 
-Received project-owner approval for the multi-core-size Roll Length baseline with the raw explanatory floating-point artifact excluded.
+Received project-owner approval for the complete Corona & UV regression baseline after approving the explicit `0–40 m/min` speed-validation rule.
 
 ## Next recommended action
 
-Begin Corona & UV live characterization across substrates, coatings, speed and heat limits, surface condition, dyne guidance, warnings, and validation.
+Begin Die Cut characterization while preserving its established operational behavior and the separate Digital Die Designer production constraints.
 
 ## Repository and deployment references
 

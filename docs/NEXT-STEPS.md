@@ -3,8 +3,8 @@
 This queue is ordered. Each discovery area should produce reviewed requirements and clearly distinguish validated facts from prototype assumptions.
 
 1. **User, access, and security baseline** — Core requirements approved. Initial scope is up to five users with onsite and remote full functionality on shared Windows PCs, personal PCs, and phones. Named accounts, permissions, TOTP MFA, recovery, persistent-session controls, audit boundaries, and initial ownership are defined. Remaining technical and operating-policy details are deferred to Phase 4 and do not block functional discovery.
-2. **Current PrintLab calculator inventory** — Initial six-calculator source catalogue completed. Label, corrected Flowpack, Candy Jar, and multi-core-size Roll Length baselines are approved. Continue with Corona & UV.
-3. **Formula and example validation** — Capture Corona & UV and Die Cut regression evidence. Historical production examples may supplement approved baselines later.
+2. **Current PrintLab calculator inventory** — Initial six-calculator source catalogue completed. Label, corrected Flowpack, Candy Jar, multi-core-size Roll Length, and Corona & UV baselines are approved. Continue with Die Cut.
+3. **Formula and example validation** — Capture Die Cut regression evidence. Historical production examples may supplement approved baselines later.
 4. **Papirlager workflow and data mapping** — Map materials, identifiers, stock transactions, locations, ownership, interfaces, and the actual receiving/picking/adjustment workflows without changing Papirlager.
 5. **Material inventory requirements** — Define material types, rolls, batches, suppliers, quantities, units, thresholds, reservations, returns, counts, write-offs, and audit needs.
 6. **Die-library requirements** — Define identifiers, dimensions, shapes, lanes, pitch, equipment compatibility, location, condition, maintenance, files, availability, and retirement.

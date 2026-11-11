@@ -297,3 +297,23 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Presentation correction: The explanatory-line raw floating-point artifact is excluded under D-035; every displayed inner diameter uses authoritative two-decimal display rounding.
 - Boundary: Approval does not authorize changes to the geometry formula, unit conversion, validation conditions, or result rounding.
 
+## D-037 — Corona & UV speed input is explicit and bounded
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Corona & UV speed must be entered explicitly from `0` through `40 m/min`, inclusive, in `0.5 m/min` increments.
+- Stopped-web case: An explicit value of `0` remains valid and produces the established stopped-web outputs and warning.
+- Rejection boundary: Blank, negative, above-maximum, non-numeric, and off-step values must not produce calculation results.
+- Observed mismatch: The deployed calculator advertises `min=0`, `max=40`, and `step=0.5` but still calculates typed negative, above-maximum, and off-step values, and interprets blank as `0`. Those acceptance paths are excluded from migration behavior.
+- Calculation boundary: This decision changes input validation only. It does not alter any substrate reference, coating modifier, speed scaling, UV setting, heat cap, dyne rule, corona recommendation, rounding rule, warning, or valid-input result.
+
+## D-038 — Initial Corona & UV Calculator regression baseline
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: The complete configured Corona & UV characterization in `PRINTLAB-CALCULATOR-INVENTORY.md` is the initial regression baseline. It covers all 99 substrate/coating/surface combinations at `15 m/min`, all 132 substrate/coating combinations at speeds `0`, `0.5`, `15`, and `40 m/min`, and representative cases U-01 through U-06.
+- Verification: Every displayed result in the 99-case matrix matched the current source-backed UV and corona rules. The 132-case boundary matrix had zero target-value mismatches and zero configured-output failures. No browser console warnings or errors were observed.
+- Preserved behavior: The baseline includes substrate references, coating modifiers, speed scaling, upward rounding, gradient steps and thermal caps, UV minimum and maximum limits, heat and curl warnings, recommended maximum speed, dyne targets, corona recommendations, confidence, notes, and surface warnings.
+- Validation correction: Blank, negative, above-maximum, non-numeric, and off-step speeds are excluded under D-037. Explicit `0` remains the valid stopped-web case.
+- Boundary: Approval does not authorize changes to any valid-input UV or corona calculation, configured reference, limit, warning, recommendation, or rounding rule.
+
