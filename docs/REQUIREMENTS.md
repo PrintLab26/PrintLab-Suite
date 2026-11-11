@@ -6,12 +6,12 @@ Status values: `Not started`, `In discovery`, `Draft`, `Validated`, `Approved`.
 
 | Area | Questions to resolve | Status |
 | --- | --- | --- |
-| Users | Who uses the suite, and from which devices or locations? | In discovery |
+| Users | Initial launch is limited to five users, with onsite and remote access from shared Windows PCs, personal PCs, and fully functional phones. Device-management and platform-support details remain unresolved. | In discovery |
 | Roles | Which actions require operator, manager, or administrator rights? | In discovery |
-| Authentication | Company identity provider, local accounts, shared/general identity, or another method? | In discovery |
+| Authentication | Suite-managed named usernames and passwords with closed registration, TOTP MFA where required, owner-managed recovery, and migration-ready Supabase preference. Core requirements are defined; technical implementation is deferred to architecture review. | Draft |
 | Languages | Who approves Danish and English production terminology? | In discovery |
 | Units | Which units, precision, rounding, and conversion rules are authoritative? | Not started |
-| Audit | Which changes and calculations must be traceable? | In discovery |
+| Audit | Named security and administrative events are traceable; ordinary operational work does not require employee attribution. Core scope is defined; retention, export, and storage controls are deferred. | Draft |
 | Data retention | What must be retained, archived, or deleted? | Not started |
 | Exports | Required PDF, CSV, labels, job tickets, or integrations? | Not started |
 | Availability | Required uptime, offline behaviour, backup, and recovery targets? | Not started |
@@ -22,15 +22,74 @@ Status values: `Not started`, `In discovery`, `Draft`, `Validated`, `Approved`.
 - Production-formula changes and technical administration remain protected activities and are not part of the open operational-access rule.
 - A shared/general user identity is acceptable. Saved calculations, stock corrections, and configuration changes do not need to identify the individual employee who performed them.
 - Ordinary operational use must open without sign-in on company workstations.
+- Unsigned ordinary operational access is limited to eligible onsite company workstations.
+- An eligible onsite company workstation is a company-owned or explicitly company-approved Windows PC connected to the onsite company network.
+- Personal PCs and phones must always require named-user sign-in, including when used onsite.
+- Every remote session must require a named-user sign-in, including remote use of ordinary operational features.
+- Named users must authenticate with usernames and passwords managed for PrintLab Suite rather than an existing company identity provider.
+- Supabase is the preferred initial authentication provider, subject to the Phase 4 architecture review and approval before implementation.
+- The authentication design must preserve a practical future migration path from Supabase to a company-managed server.
+- Public self-registration must not be available.
+- The project owner must create and deactivate named-user accounts and assign their permissions.
+- The project owner must be able to initiate password resets.
+- A signed-in user must be able to change their own password.
+- Each named user must sign in with a unique username assigned by the project owner rather than an email address.
+- An email address is optional account metadata for recovery or contact purposes and is not required for sign-in.
+- Passwords must contain at least 15 characters, and the system must support passwords of at least 64 characters.
+- Spaces and passphrases must be accepted.
+- Passwords must not be subject to character-composition rules such as mandatory uppercase, lowercase, number, or symbol combinations.
+- New and changed passwords must be checked against a blocklist of common, expected, or known-compromised values.
+- Passwords must not expire on a routine schedule. A password change must be required when compromise is suspected or following a project-owner-initiated reset.
+- Before resetting a password or MFA enrollment, the project owner must verify the user's identity directly.
+- A password reset must issue a single-use temporary password through a separate trusted channel and require the user to replace it at the next sign-in.
+- When an MFA factor is lost, the project owner may revoke the old factor only after identity verification; the user must enroll a new factor before resuming access that requires MFA.
+- Password-reset and MFA-recovery events must be recorded in the security audit history.
+- The security and administrative audit history must record successful and failed sign-in attempts; account and permission changes; password and MFA recovery; formula edits and approval or activation; system-configuration changes; and technical-integration changes.
+- Each audit record must include a timestamp, action, result, affected target, and the named actor or attempted account identifier where available.
+- Ordinary operational work may continue under the shared/general identity without attribution to an individual employee.
+- Any named account used for remote access must be enrolled in multi-factor authentication.
+- Any named account with one or more protected permissions must be enrolled in multi-factor authentication, regardless of access location.
+- Unsigned ordinary access on an eligible onsite company workstation does not require multi-factor authentication.
+- Named sessions must not expire or lock automatically because of inactivity or total elapsed time.
+- The application must not require a fresh MFA challenge solely because a fixed amount of time has passed within an authenticated session.
+- A named session continues until explicit logout, account deactivation, password or MFA recovery, break-glass recovery, an administrator-initiated revocation, or another security-driven revocation.
+- Each named user must be able to view their active signed-in devices or sessions and revoke one session or all of their sessions.
+- The project owner must be able to view and revoke active sessions for any named user.
+- Account deactivation, password reset, MFA reset, and break-glass recovery must revoke all affected sessions.
+- A lost or stolen device must be handled through immediate manual revocation of its session or, when identification is uncertain, all sessions for the affected user.
+- Session creation and revocation events must be recorded in the security audit history.
+- MFA must use standard authenticator-app time-based one-time passwords (TOTP).
+- SMS must not be used as an MFA factor.
+- A named user may enroll a second authenticator-app factor as an optional backup.
+- PrintLab Suite must not implement custom MFA recovery codes. Ordinary-user recovery uses the approved project-owner reset process; project-owner recovery uses the approved break-glass pack.
+- MFA factor enrollment, removal, and reset events must be recorded in the security audit history.
 - Protected administration must require separate access from the unsigned-in operational area.
 - The project owner must be able to create users and assign their permissions.
 - Named users may sign in and use both ordinary operational features and any protected functions for which the project owner has granted permission.
 - Signing in remains optional for ordinary operational use but is required before using a protected function.
-- Protected permissions must be assignable separately so access can be granted narrowly. The initial permission categories are user and permission management, system configuration, technical integrations, and production-formula management.
+- Protected permissions must be assignable separately so access can be granted narrowly. The initial permission categories are user and permission management, system configuration, technical integrations, production-formula management, and audit access.
 - Production-formula management must be divided into separate permissions for editing a formula and approving/activating it. Editing alone must never make a formula operational.
 - One trusted user may initially hold both formula permissions, provided editing and approval/activation remain separate explicit actions. The permissions must remain independently assignable so future two-person control is possible.
-- Ownership of system configuration, technical integrations, and formula-change approval beyond this user-administration responsibility is not yet confirmed.
-- Any other finer-grained permissions, the authentication mechanism, definition of an eligible company workstation, and any non-user-specific audit requirements remain unresolved.
+- Audit access must be a separately assignable protected permission. It allows viewing and exporting audit records but not editing or deleting individual audit events.
+- The project owner initially holds audit access and may assign it independently to another named user.
+- Individual audit events must be immutable through the application for every user, including the project owner.
+- At the initial launch, the project owner holds every protected permission: user and permission management, system configuration, technical integrations, formula editing, formula approval/activation, and audit access.
+- Each protected permission must remain independently assignable to other named users; initial ownership must not merge the permissions or remove the separate formula editing and approval/activation actions.
+- No second trusted person will act as a recovery administrator at initial launch.
+- The architecture must therefore provide a secure owner-account emergency recovery method that does not depend on another PrintLab Suite user.
+- A company-owned break-glass recovery pack must be stored securely outside PrintLab Suite, its application data, and the Git repository.
+- Break-glass recovery material must be one-time use. Using it must revoke existing owner sessions, reset the owner password and MFA enrollment, record the incident in the security audit history, and require immediate generation and secure storage of a replacement recovery pack.
+- Credentials, recovery codes, customer information, and other recovery-pack secrets must never be stored in Git.
+- Remaining username-change details, temporary-password expiry and delivery, TOTP implementation, break-glass pack operations, session metadata, workstation recognition, audit retention/export/storage controls, and related technical safeguards are deferred to operating policy and Phase 4 architecture review. They do not block continued functional requirements discovery.
+
+### Confirmed initial user and device scope
+
+- The initial launch must support up to five users.
+- Initial access devices are shared Windows PCs, personal PCs, and phones.
+- Access must be supported both onsite and remotely.
+- Phones must support the full application rather than a reduced set of workflows.
+- Protected functions remain subject to their existing authentication and permission requirements on every device and from every location.
+- Remote sessions require named-user sign-in. Additional remote-access controls, minimum browser or operating-system versions, and whether personal PCs or phones are company-managed remain unresolved.
 
 ## Dashboard
 
@@ -38,9 +97,20 @@ Define the decisions the dashboard must support. Confirm real metrics, alerts, p
 
 ## Calculators
 
+The initial source-backed catalogue is recorded in `PRINTLAB-CALCULATOR-INVENTORY.md`. Six active calculators were verified in the current PrintLab `main` source: Label, Flowpack, Candy Jar, Corona & UV, Roll Length, and Die Cut. Their current calculation behaviour is the approved baseline. Five live Label Calculator cases captured from the deployed application are approved as its initial regression baseline; historical production examples may supplement them later.
+
+### Confirmed calculation preservation boundary
+
+- The project owner is the operational authority for the existing PrintLab calculations.
+- The project owner confirms that the existing calculations are running correctly and must not be changed during migration.
+- Existing formulas, lookup tables, constants, exceptions, units, tolerances, rounding, warnings, and outputs are the authoritative behavioural baseline.
+- Approved real examples are required to demonstrate migration parity, not to redesign or optimize the calculations.
+- Any mismatch between an example and current application behaviour must be reported. Current behaviour remains unchanged unless the project owner explicitly approves a separate correction.
+- The approved initial Label Calculator regression baseline is cases L-01 through L-05 in `PRINTLAB-CALCULATOR-INVENTORY.md`. It includes the existing `-720` waste displayed for each Design 1 lane in the multi-design case.
+
 For every calculator, capture:
 
-1. Business purpose and owner
+1. Business purpose; the project owner is the confirmed operational authority
 2. Required and optional inputs
 3. Units, allowed ranges, and defaults
 4. Formula with rounding rules

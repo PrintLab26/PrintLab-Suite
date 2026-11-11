@@ -2,9 +2,9 @@
 
 This queue is ordered. Each discovery area should produce reviewed requirements and clearly distinguish validated facts from prototype assumptions.
 
-1. **User and role discovery** — Identify user groups, work locations and devices, responsibilities, approval boundaries, and operator/manager/administrator permissions.
-2. **Current PrintLab calculator inventory** — Catalogue every current calculator, its owner, purpose, inputs, outputs, units, defaults, and related documents.
-3. **Formula and example validation** — Record authoritative formulas, precision and rounding rules, waste/allowance rules, and at least five approved real input/output examples for each calculator.
+1. **User, access, and security baseline** — Core requirements approved. Initial scope is up to five users with onsite and remote full functionality on shared Windows PCs, personal PCs, and phones. Named accounts, permissions, TOTP MFA, recovery, persistent-session controls, audit boundaries, and initial ownership are defined. Remaining technical and operating-policy details are deferred to Phase 4 and do not block functional discovery.
+2. **Current PrintLab calculator inventory** — Initial six-calculator source catalogue completed. Five live Label Calculator cases are approved as its initial regression baseline. Continue operational details one calculator at a time, beginning with Flowpack.
+3. **Formula and example validation** — Record authoritative formulas, precision and rounding rules, waste/allowance rules, and at least five approved input/output regression examples for each remaining calculator. Historical production examples may supplement the approved Label baseline later.
 4. **Papirlager workflow and data mapping** — Map materials, identifiers, stock transactions, locations, ownership, interfaces, and the actual receiving/picking/adjustment workflows without changing Papirlager.
 5. **Material inventory requirements** — Define material types, rolls, batches, suppliers, quantities, units, thresholds, reservations, returns, counts, write-offs, and audit needs.
 6. **Die-library requirements** — Define identifiers, dimensions, shapes, lanes, pitch, equipment compatibility, location, condition, maintenance, files, availability, and retirement.

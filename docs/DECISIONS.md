@@ -72,7 +72,164 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Access experience: Ordinary operational use opens without sign-in on company workstations. Protected administration requires separate access.
 - User administration: The project owner can create users and assign their permissions.
 - Named-account scope: Named users can sign in for both ordinary operational features and protected functions. Sign-in is optional for ordinary operations and required for protected functions, which are available only when the project owner has granted the relevant permission.
-- Granularity: Protected permissions are assigned separately to support narrow access. Initial categories are user and permission management, system configuration, technical integrations, and production-formula management.
+- Granularity: Protected permissions are assigned separately to support narrow access. Initial categories are user and permission management, system configuration, technical integrations, production-formula management, and audit access.
 - Formula activation: Formula editing and formula approval/activation are separate permissions and explicit actions. Editing a formula cannot make it operational. One trusted user may initially hold both permissions, which remain independently assignable for future two-person control.
-- Boundary: Production-formula changes and technical administration remain protected. Other finer-grained permissions, configuration ownership, authentication mechanism, the definition of an eligible company workstation, and non-user-specific audit requirements remain in discovery.
+- Boundary: Production-formula changes and technical administration remain protected. Other finer-grained permissions, delegation and the owner-account emergency recovery method, authentication implementation details, technical recognition of approved onsite workstations and networks, and remaining audit export, retention and storage-integrity controls remain in discovery.
+
+## D-011 — Initial user and device scope
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: The initial launch will support up to five users using shared Windows PCs, personal PCs, and phones. Access must work onsite and remotely, and phones must provide the full application rather than a reduced workflow set.
+- Boundary: Existing authentication and permission requirements still govern protected functions across all devices and locations. Additional remote-access controls, device-management expectations, supported browsers and operating-system versions, and technical recognition of approved onsite workstations and networks remain in discovery.
+
+## D-012 — Named-user sign-in for remote access
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Unsigned ordinary operational access is limited to eligible onsite company workstations. Every remote session requires a named-user sign-in, including access to ordinary operational features.
+- Boundary: Protected functions continue to require both sign-in and the relevant assigned permission. Authentication implementation details, technical recognition of approved onsite workstations and networks, and any additional remote-access controls remain in discovery.
+
+## D-013 — Suite-managed credentials and migration-ready authentication
+
+- Date: 2026-11-11
+- Status: approved requirement; implementation pending architecture review
+- Decision: PrintLab Suite will manage its own named usernames and passwords rather than depend on an existing company identity provider. Supabase is the preferred initial authentication provider.
+- Portability: The authentication design must support a future migration to a company-managed server without making Supabase-specific identity behavior part of unrelated application modules.
+- Boundary: Supabase is not yet approved as implemented production architecture. Provider configuration, data contracts, credential migration, reset delivery and recovery, security controls, deployment, and rollback must be reviewed during the technical architecture phase before implementation.
+
+## D-014 — Closed account registration and owner-managed lifecycle
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: PrintLab Suite will not offer public self-registration. The project owner creates and deactivates named-user accounts, assigns their permissions, and can initiate password resets. Signed-in users can change their own passwords.
+- Boundary: Username format, password-policy implementation controls, temporary-password expiry and trusted delivery channels, TOTP implementation, session-identification fields, revocation propagation, event-driven reauthentication, and any further sign-in protections remain for operating policy and architecture review. Implementation remains gated by the technical architecture review.
+
+## D-015 — Multi-factor authentication boundary
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Multi-factor authentication enrollment is mandatory for every named account used remotely and every named account holding one or more protected permissions. Unsigned ordinary access on an eligible onsite company workstation does not require MFA.
+- Boundary: TOTP enrollment and recovery implementation, session-identification fields, revocation propagation, event-driven reauthentication, and emergency recovery controls remain for architecture review.
+
+## D-016 — Eligible onsite workstation boundary
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Unsigned ordinary operational access is allowed only from a company-owned or explicitly company-approved Windows PC connected to the onsite company network. Personal PCs and phones always require named-user sign-in, including when used onsite.
+- Boundary: The technical method for recognizing an approved workstation and trusted onsite network remains for architecture and security review. Protected functions still require named-user sign-in and the relevant permission on every device.
+
+## D-017 — Username-based sign-in with optional email
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Named users sign in with a unique username assigned by the project owner, not with an email address. Email is optional account metadata for recovery or contact purposes.
+- Boundary: Username format and change rules, temporary-password delivery when no email is stored, and the provider-specific mapping needed to support username-based sign-in remain in discovery and architecture review.
+
+## D-018 — Password policy
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Passwords require at least 15 characters; the system supports at least 64 characters, spaces, and passphrases. Character-composition formulas are not required. New and changed passwords are screened against common, expected, and known-compromised values.
+- Lifecycle: Passwords do not expire on a routine schedule. A change is required after suspected compromise or a project-owner-initiated reset.
+- Basis: The policy follows the password guidance in NIST SP 800-63B-4: https://pages.nist.gov/800-63-4/sp800-63b.html
+- Boundary: Password blocklist source and update process, rate limiting, reset delivery, and secure verifier configuration remain for architecture and security review.
+
+## D-019 — Password and MFA recovery
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Before a password or MFA reset, the project owner verifies the user's identity directly. Password recovery uses a single-use temporary password delivered through a separate trusted channel and forces replacement at the next sign-in. A lost MFA factor may be revoked only after identity verification, and the user must enroll a replacement factor before resuming access that requires MFA.
+- Audit: Password-reset and MFA-recovery events are recorded in the security audit history.
+- Boundary: Temporary-password expiry, approved delivery channels, identity-verification procedure, TOTP implementation, security-log retention, and emergency owner-account recovery remain for operating policy and architecture review.
+
+## D-020 — Security and administrative audit boundary
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Named, timestamped audit records are required for successful and failed sign-in attempts; account and permission changes; password and MFA recovery; formula edits and approval or activation; system-configuration changes; and technical-integration changes.
+- Record content: Each event records the timestamp, action, result, affected target, and named actor or attempted account identifier where available.
+- Operational boundary: Ordinary operational work may continue under the shared/general identity without attribution to an individual employee.
+- Boundary: Audit export format, retention duration, system-level archival and deletion processes, storage-level integrity and tamper-resistance controls, privacy handling, and emergency access remain in discovery and architecture review.
+
+## D-021 — Protected audit access and immutable events
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Audit access is a separately assignable protected permission. It permits viewing and exporting audit records but does not permit editing or deleting individual audit events.
+- Initial ownership: The project owner initially holds audit access and may assign it independently to another named user.
+- Integrity: Individual audit events are immutable through the application for every user, including the project owner.
+- Boundary: Export format, retention duration, system-level archival and deletion processes, storage-level integrity controls, privacy handling, and emergency access remain in discovery and architecture review.
+
+## D-022 — Initial protected-permission ownership
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: At initial launch, the project owner holds every protected permission: user and permission management, system configuration, technical integrations, formula editing, formula approval/activation, and audit access.
+- Granularity: Every protected permission remains independently assignable to other named users. Initial ownership does not merge permissions or remove the separate formula editing and approval/activation actions.
+- Boundary: Delegation procedures, owner-account emergency recovery, temporary access, and periodic access review remain in discovery.
+
+## D-023 — No second human recovery administrator at launch
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: No second trusted person will act as a recovery administrator for the initial launch.
+- Consequence: Owner-account recovery is a single-person availability risk. The architecture must provide a secure emergency recovery method that does not depend on another PrintLab Suite user.
+- Boundary: Break-glass pack generation, custody, storage medium, identity verification, rotation, testing, provider-support escalation, and technical implementation remain in discovery and architecture review.
+
+## D-024 — Company-owned break-glass recovery pack
+
+- Date: 2026-11-11
+- Status: approved requirement; implementation pending architecture review
+- Decision: Owner-account emergency recovery uses a company-owned break-glass recovery pack stored securely outside PrintLab Suite, its application data, and the Git repository. Recovery material is one-time use.
+- Recovery effects: Use revokes existing owner sessions, resets the owner password and MFA enrollment, records the incident in the security audit history, and requires immediate generation and secure storage of a replacement recovery pack.
+- Secret boundary: Credentials, recovery codes, customer information, and recovery-pack secrets must never be stored in Git.
+- Boundary: Pack generation, custody, storage medium, authorized physical access, identity verification, test schedule, provider-support escalation, and technical implementation remain in discovery and architecture review.
+
+## D-025 — No automatic session timeouts
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Named sessions do not expire or lock automatically because of inactivity or total elapsed time. A fresh MFA challenge is not required solely because a fixed amount of time has passed within an authenticated session.
+- Termination: A session ends through explicit logout, account deactivation, password or MFA recovery, break-glass recovery, administrator-initiated revocation, or another security-driven revocation.
+- Risk: This prioritizes continuity and convenience but increases exposure when an authenticated device is left unattended or lost. It intentionally does not follow the automatic timeout approach recommended for higher-assurance sessions in NIST SP 800-63B-4.
+- Boundary: Session-identification fields, privacy treatment, revocation propagation time, session-token protection and rotation, and any event-driven reauthentication triggers remain in discovery and architecture review.
+
+## D-026 — Active-session visibility and revocation
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Named users can view their active signed-in devices or sessions and revoke one or all of their own sessions. The project owner can view and revoke active sessions for any named user.
+- Automatic security revocation: Account deactivation, password reset, MFA reset, and break-glass recovery revoke all affected sessions.
+- Lost device: A lost or stolen device triggers immediate manual revocation of its session or, when the session cannot be identified confidently, all sessions for the affected user.
+- Audit: Session creation and revocation events are recorded in the security audit history.
+- Boundary: Session-identification fields, privacy treatment, session-token protection and rotation, event-driven reauthentication triggers, provider capabilities, and revocation propagation time remain in discovery and architecture review.
+
+## D-027 — Authenticator-app TOTP for MFA
+
+- Date: 2026-11-11
+- Status: approved requirement; implementation pending architecture review
+- Decision: MFA uses standard authenticator-app TOTP. SMS is not used. A named user may enroll a second authenticator-app factor as an optional backup.
+- Recovery: PrintLab Suite does not implement custom MFA recovery codes. Ordinary-user recovery uses the approved project-owner reset process; project-owner recovery uses the approved company-owned break-glass pack.
+- Audit: Factor enrollment, removal, and reset events are recorded in the security audit history.
+- Portability: The factor model must remain portable enough to support the approved future move from Supabase to a company-managed server.
+- Boundary: Enrollment interface, supported authenticator applications, provider configuration, factor limits, secret handling, and migration mechanics remain for Phase 4 architecture review.
+
+## D-028 — Existing calculations are the authoritative migration baseline
+
+- Date: 2026-11-11
+- Status: approved
+- Authority: The project owner is the operational authority for the existing PrintLab calculations.
+- Decision: Existing calculations are running correctly and must be migrated without calculation changes. Preserve formulas, lookup tables, constants, exceptions, units, tolerances, rounding, warnings, outputs, and edge-case behaviour.
+- Validation: Approved real examples provide characterization and regression evidence that the migrated implementation matches the current application; they are not an invitation to redesign or optimize the calculation.
+- Mismatch handling: Report any mismatch between an example and current application behaviour. Preserve the current implementation unless the project owner explicitly approves a separate correction.
+
+## D-029 — Initial Label Calculator regression baseline
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Five cases captured through the deployed Label Calculator's real browser workflow are the initial regression baseline: standard single-design output, multi-design lane distribution, maximum-lane enforcement, the Penta-Petit special path, and zero-label validation.
+- Exact evidence: Inputs, displayed totals, per-lane outputs, rounding, validation text, and console observations are recorded in `PRINTLAB-CALCULATOR-INVENTORY.md` as cases L-01 through L-05.
+- Existing behaviour: Case L-02 displays `-720` waste on each Design 1 lane. This observed output is part of the approved baseline and must not be silently corrected during migration.
+- Boundary: Approval establishes regression evidence, not permission to change formulas. Historical production examples may supplement the baseline later.
 

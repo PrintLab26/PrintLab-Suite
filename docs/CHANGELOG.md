@@ -2,6 +2,58 @@
 
 This file records completed project changes. Planned work belongs in `NEXT-STEPS.md` or the requirements records.
 
+## 2026-11-11
+
+- Confirmed an initial launch scope of up to five users.
+- Confirmed initial device support for shared Windows PCs, personal PCs, and phones.
+- Confirmed that the application must work onsite and remotely.
+- Confirmed that phones must support the full application rather than a reduced workflow set.
+- Limited unsigned ordinary operational access to eligible onsite company workstations.
+- Required named-user sign-in for every remote session, including ordinary operational access.
+- Confirmed PrintLab Suite-managed usernames and passwords instead of an existing company identity provider.
+- Recorded Supabase as the preferred initial authentication provider, pending technical architecture review.
+- Required an authentication design that can migrate to a company-managed server in the future.
+- Disabled public self-registration and assigned account creation, deactivation, permission assignment, and password-reset initiation to the project owner.
+- Allowed signed-in users to change their own passwords.
+- Required MFA enrollment for named accounts used remotely and for all accounts with protected permissions.
+- Exempted unsigned ordinary access on eligible onsite company workstations from MFA.
+- Defined eligible unsigned-access workstations as company-owned or explicitly approved Windows PCs connected to the onsite company network.
+- Required named-user sign-in on personal PCs and phones even when they are used onsite.
+- Required named users to sign in with a unique project-owner-assigned username rather than an email address.
+- Made email optional account metadata for recovery or contact purposes.
+- Approved a NIST-aligned password policy with a 15-character minimum, support for at least 64 characters and passphrases, and no character-composition formula.
+- Required common and compromised-password screening and event-driven password changes instead of routine expiry.
+- Required direct identity verification before password or MFA recovery.
+- Defined password recovery through a single-use temporary password, separate trusted delivery, and forced change at the next sign-in.
+- Required identity-verified MFA revocation, replacement enrollment, and security-audit logging for password and MFA recovery events.
+- Required named, timestamped audit records for authentication, account and permission administration, recovery, formula governance, system configuration, and technical integrations.
+- Preserved shared/general identity without individual employee attribution for ordinary operational work.
+- Added separately assignable protected audit access for viewing and export, initially held by the project owner.
+- Made individual audit events immutable through the application for every user, including the project owner.
+- Assigned every protected permission to the project owner for the initial launch while preserving independent assignment.
+- Preserved separate formula editing and approval/activation actions despite their shared initial owner.
+- Confirmed that no second trusted person will act as recovery administrator at launch.
+- Required a secure owner-account emergency recovery method that does not depend on another PrintLab Suite user.
+- Approved a company-owned one-time-use break-glass recovery pack stored securely outside PrintLab Suite, application data, and Git.
+- Required break-glass use to revoke owner sessions, reset owner password and MFA, log the incident, and trigger immediate pack replacement.
+- Rejected automatic inactivity and overall session timeouts and time-only MFA re-prompts.
+- Defined named-session termination through explicit logout, account deactivation, credential recovery, break-glass recovery, administrator revocation, or another security-driven action.
+- Added active-session visibility and one-or-all session revocation for named users plus session revocation for any user by the project owner.
+- Required all affected sessions to be revoked after account deactivation, password reset, MFA reset, or break-glass recovery.
+- Added lost-device session revocation and audit logging for session creation and revocation.
+- Selected authenticator-app TOTP for MFA, excluded SMS and custom recovery codes, and allowed an optional second authenticator factor.
+- Required audit logging for MFA factor enrollment, removal, and reset.
+- Marked the access and security requirements baseline sufficient and deferred remaining implementation details to operating policy and Phase 4 architecture review.
+- Deferred remaining remote-access, device-management, platform-support, and security implementation details to operating policy and Phase 4 architecture review.
+- Added an initial read-only source inventory of the six active calculators in `Madfox88/PrintLab-App` at commit `3d4ca9bf7181d08f15926e3b471812799d481cbc`.
+- Documented apparent purposes, inputs, outputs, implementation sources, validation state, and the recommended characterization order without changing the existing PrintLab application.
+- Confirmed the project owner as operational authority for the existing PrintLab calculations.
+- Approved the current calculations as the authoritative no-change migration baseline, with real examples used to prove parity rather than redesign formulas.
+- Exercised the deployed Label Calculator through its real browser workflow and captured five exact characterization cases covering a standard job, multiple designs, maximum-lane enforcement, the Penta-Petit special path, and zero-label validation.
+- Recorded the current multi-design negative-waste output exactly as observed so migration work cannot silently change existing behavior.
+- Initially recorded the five captured cases as observed evidence pending project-owner acceptance.
+- Approved the five captured Label Calculator cases as the initial regression baseline, including the existing negative-waste output in the multi-design case.
+
 ## 2026-11-09
 
 - Added three repository-specific Codex skills for architecture/integration review, Brand Kit v1.1 compliance, and workflow/regression testing.
