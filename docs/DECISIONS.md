@@ -252,3 +252,30 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Die-cut stop correction: The authoritative Flowpack die-cut stop follows D-030 and equals final job length minus `15 m`. The deployed row display that repeats final length is explicitly excluded from the approved baseline.
 - Boundary: Approval establishes regression evidence and the corrected output meaning; it does not authorize changes to lookup tables, interpolation, adjustments, rounding, or other calculation logic. Historical production examples may supplement the baseline later.
 
+## D-032 — Candy Jar printed-foil capacity output
+
+- Date: 2026-11-11
+- Status: approved requirement; implementation deferred
+- Decision: Candy Jar must display how many kilograms of candy the foil actually printed is sufficient for. The output is distinct from approximate candy weight and total kilograms used for calculation.
+- Calculation: `printed foil capacity kg = total clicks × 45 wrappers per click ÷ 190 pieces per kg`, displayed to one decimal place. It therefore reflects the existing adjustment, Midi or Maxi safety allowance, and complete-click rounding already included in total clicks.
+- Wording: The operator-facing result should clearly state `Printed foil enough for: X kg` or an equivalent approved Danish translation.
+- Preservation boundary: This adds a derived output only. It must not change jar overrides, wrappers per jar, pieces per kilogram, wrappers per click, the 2 kg adjustment, safety factors, clicks, length, or die-cut stop.
+
+## D-033 — Candy Jar requires whole-jar quantities
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Candy Jar accepts only positive whole-number jar quantities because the input unit is pieces. Zero, negative, fractional, blank, and non-numeric values must not produce a calculation.
+- Observed mismatch: The deployed calculator currently accepts fractional values such as `1.5` jars because the number input has no integer step. This is not authoritative migration behaviour and must not be preserved.
+- Validation: The interface must clearly reject or prevent fractional jar entry without changing any calculation for valid whole-number quantities.
+
+## D-034 — Initial Candy Jar Calculator regression baseline
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: The complete configured Candy Jar characterization matrix in `PRINTLAB-CALCULATOR-INVENTORY.md` is the initial regression baseline. It covers all 14 Midi and Maxi overrides, both fallback formulas, small-job die-cut-stop boundaries, zero and negative validation, and the approved printed-foil-capacity derivation.
+- Verification: Twenty positive live cases matched the current source rules for approximate weight, adjustment, calculation weight, clicks, length, and die-cut stop with zero mismatches and no browser console errors.
+- Exclusions: C-17 and C-18 document the deployed fractional-input mismatch and are excluded from behavior to reproduce. Suite must reject them under D-033.
+- Existing exception: The Maxi `1,296` override result of `8,041` clicks is authoritative and must be preserved exactly.
+- Boundary: Approval does not authorize changes to overrides, constants, adjustment, safety factors, rounding, or valid whole-number calculation behavior. D-032 adds only the derived printed-foil-capacity output.
+

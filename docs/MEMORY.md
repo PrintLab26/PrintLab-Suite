@@ -115,7 +115,7 @@ Prototype records, metrics, formulas, calculation outputs, fields, actions, work
 
 ## Current task
 
-Maintain the approved local prototype foundation and characterize Candy Jar without changing calculations or starting production architecture.
+Maintain the approved local prototype foundation, review the captured Candy Jar cases with the project owner, and then characterize Roll Length without starting production architecture.
 
 ## Known blockers
 
@@ -125,16 +125,21 @@ Maintain the approved local prototype foundation and characterize Candy Jar with
 - Five Flowpack cases covering lookup, fractional table basis, multi-design lanes, lane enforcement, three-across mode, and zero-input validation are approved as the initial regression baseline.
 - The die-cut stop indicator exists only in Flowpack and Candy Jar. It is the final job length minus 15 m and tells the operator that 15 m remain.
 - The deployed Flowpack design rows currently repeat final length in the die-cut-stop column; this is a non-authoritative display mismatch and must not be preserved in migration.
+- All 14 configured Candy Jar overrides, both fallback paths, small-job boundaries, fractional input, zero, and negative input are characterized; 20 positive live cases matched current source rules with zero mismatches.
+- The complete configured Candy Jar matrix is approved as the initial regression baseline; C-17 and C-18 remain excluded legacy evidence.
+- Candy Jar accepts only positive whole-number quantities. The deployed fractional-input behavior is an explicitly excluded legacy mismatch.
+- Candy Jar must add `Printed foil enough for: X kg`, derived as total clicks times 45 wrappers per click divided by 190 pieces per kilogram and rounded to one decimal place.
+- The printed-foil-capacity output is distinct from approximate candy weight and calculation weight and must not change existing Candy Jar logic.
 - Papirlager data ownership and workflows are not mapped.
 - Inventory, die-library, scanner, dashboard, and integration requirements remain unapproved.
 
 ## Last completed action
 
-Received project-owner approval for five corrected Flowpack cases as the initial regression baseline. The deployed row-level die-cut-stop mismatch remains explicitly excluded.
+Received project-owner approval for the complete configured Candy Jar matrix as the initial regression baseline, with fractional-input cases excluded.
 
 ## Next recommended action
 
-Begin the Candy Jar live characterization baseline with at least five cases covering Midi and Maxi overrides, fallback behavior, rounding, the approved die-cut-stop indicator, and validation behavior.
+Begin the Roll Length live characterization baseline with geometry, unit conversion, rounding, boundary, and validation cases.
 
 ## Repository and deployment references
 

@@ -59,6 +59,16 @@ This file records completed project changes. Planned work belongs in `NEXT-STEPS
 - Confirmed that the die-cut stop indicator belongs only to Flowpack and Candy Jar and marks the point 15 m before the final job length.
 - Classified the deployed Flowpack row value that repeats final length under the die-cut-stop label as a non-authoritative display mismatch; the correct indicator remains the overall final-length-minus-15 m value.
 - Approved the five corrected Flowpack cases as the initial regression baseline while explicitly excluding the deployed row-level die-cut-stop display mismatch.
+- Exercised the deployed Candy Jar Calculator across all 14 configured Midi and Maxi overrides, both fallback paths, both small-job zero-stop boundaries, fractional input, zero, and negative input.
+- Confirmed that the deployed Candy Jar Calculator does not currently report how many kilograms the printed foil can wrap.
+- Added the approved derived output requirement `Printed foil enough for: X kg`, calculated from total clicks, 45 wrappers per click, and 190 pieces per kilogram, rounded to one decimal place.
+- Preserved all existing Candy Jar overrides, adjustment, safety factors, clicks, length, and die-cut-stop behavior unchanged.
+- Verified 20 positive live Candy Jar cases against the current source rules with zero mismatches and no console warnings or errors.
+- Recorded the existing Maxi 1,296-jar override result of 8,041 clicks exactly as configured.
+- Initially recorded that fractional jar quantities are currently accepted despite the piece unit and `min=1`, pending an owner decision.
+- Required positive whole-number Candy Jar quantities and explicitly excluded the deployed fractional-input behavior from migration.
+- Left the complete Candy Jar matrix as observed evidence pending project-owner approval.
+- Approved the complete configured Candy Jar matrix as the initial regression baseline, with C-17 and C-18 retained only as excluded fractional-input evidence.
 
 ## 2026-11-09
 

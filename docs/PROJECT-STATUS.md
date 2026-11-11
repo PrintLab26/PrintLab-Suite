@@ -41,6 +41,9 @@ Last updated: 2026-11-11
 - Five live Label Calculator cases are approved as the initial regression baseline, including the existing negative-waste output in the multi-design case.
 - The die-cut stop indicator is limited to Flowpack and Candy Jar and means final job length minus 15 m; reaching it tells the operator that 15 m remain.
 - Five live Flowpack cases are approved as the initial regression baseline, with the deployed row-level die-cut-stop display mismatch explicitly excluded.
+- Candy Jar requires a new derived output showing how many kilograms the printed foil is sufficient for, calculated from final clicks without changing existing jar calculations.
+- Candy Jar accepts only positive whole-number quantities; the deployed fractional-input behavior is an excluded legacy mismatch.
+- The complete configured Candy Jar matrix is approved as the initial regression baseline, including all 14 overrides, both fallback paths, boundaries, validation, and the derived foil-capacity output.
 
 ## Prototype coverage
 
@@ -70,5 +73,5 @@ Its values, sample records, formulas, actions, and workflows are illustrative. T
 
 ## Immediate next milestone
 
-Characterize Candy Jar through live regression cases, including its approved die-cut-stop indicator meaning, without changing current calculation logic.
+Characterize Roll Length through live regression cases without changing its established geometry formula, unit conversion, or rounding.
 

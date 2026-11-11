@@ -1,6 +1,6 @@
 # Current PrintLab Calculator Inventory
 
-Status: initial source inventory; current calculations approved as the behavioural baseline by the project owner; five live Label Calculator cases and five live Flowpack cases approved as initial regression baselines
+Status: Label, Flowpack, and complete configured Candy Jar initial regression baselines approved
 Inventory date: 2026-11-11
 
 ## Source boundary
@@ -28,7 +28,7 @@ This inventory describes implemented behaviour found in source code. The project
 | --- | --- | --- | --- | --- | --- |
 | Label Calculator | Determine print clicks, produced labels, and waste for one or more label designs distributed across available lanes. | Product definition, total labels per design, lanes per design. Product data includes maximum lanes, labels per click, and extra clicks. | Total clicks, required and produced labels per lane, waste, total labels, and lane usage. | `src/components/LabelCalculator/LabelCalculator.tsx`, product hooks/configuration, `src/utils.ts` | Operational baseline and five live regression cases approved by the project owner. Includes a special path for product ID `p196x48` that must be preserved. |
 | Flowpack Calculator | Determine wrapper print quantity and operator stop reference for candy flowpack work. | Candy kilograms per design and lanes per design, with a maximum of three total lanes. | Clicks to print, total length, adjustment kilograms, calculation kilograms, used lanes, and operator/reference stop distance. | `src/components/FlowpackCalculator/FlowpackCalculator.tsx`, `src/config/flowpackConfig.ts` | Operational baseline and five live regression cases approved by the project owner. The die-cut stop is the final length minus 15 m; the deployed per-row display mismatch is excluded from the approved baseline. Lookup tables, interpolation, adjustments, safety additions, rounding, and the flowpack-specific click-to-meter rule must be preserved. |
-| Candy Jar Calculator | Estimate candy weight and wrapper printing for Midi or Maxi jar quantities. | Product type (`midi` or `maxi`) and number of jars. | Approximate candy weight, adjustment weight, total calculation weight, clicks, length, and operator stop reference. | `src/components/CandyJarCalculator/CandyJarCalculator.tsx`, `src/config/jarConfig.ts` | Operational baseline approved by the project owner; parity examples not yet captured. The die-cut stop is the final length minus 15 m. Quantity-specific overrides, fallback formulas, and Midi/Maxi safety factors must be preserved. |
+| Candy Jar Calculator | Estimate candy weight and wrapper printing for Midi or Maxi jar quantities. | Product type (`midi` or `maxi`) and a positive whole-number jar quantity. | Approximate candy weight, adjustment weight, total calculation weight, clicks, length, die-cut stop, and the newly required printed-foil capacity in kilograms. | `src/components/CandyJarCalculator/CandyJarCalculator.tsx`, `src/config/jarConfig.ts` | Complete configured regression baseline approved by the project owner: all 14 overrides, both fallback paths, small-job boundaries, and validation. Fractional acceptance is excluded; Suite requires whole jars. The derived foil-capacity output is required without changing current calculations. |
 | Corona & UV Calculator | Suggest starting settings and warnings for DC330 Mini UV and corona treatment. | Substrate, coating, speed in metres per minute, and surface condition. | Target UV, minimum UV, gradient, predicted UV, heat-limit state, possible maximum speed, target dyne, corona recommendation, confidence, notes, and warnings. | `src/components/CoronaUvCalculator/CoronaUvCalculator.tsx`, `src/lib/dc330UvCalculator.ts`, `src/lib/dc330CoronaAdvisor.ts` | Operational baseline approved by the project owner; parity examples not yet captured. Safety-sensitive substrate references, modifiers, heat caps, dyne targets, warnings, and machine limits must be preserved. |
 | Roll Length Calculator | Estimate material length from roll and core geometry. | Total material thickness, core outer diameter, core wall thickness or direct inner diameter, and roll outer diameter. | Estimated length in metres and core inner diameter used. | `src/components/RollLengthCalculator/RollLengthCalculator.tsx` | Operational baseline approved by the project owner; parity examples not yet captured. The formula, unit conversion, and rounding must be preserved. |
 | Die Cut Calculator | Design, validate, save, visualize, and export semi-rotary die specifications and layouts. | Die geometry and layout, gaps, margins, press profile, finisher and cylinder profile, certificate/supplier information, and other simple or advanced settings. | Fit and validation results, label and press utilization, plate and cut positions, repeat limits, warnings/errors, saved die data, visual layout, and export/purchase information. | `src/components/DieCutCalculator/`, `src/features/dieCut/` | Operational baseline approved by the project owner; parity examples not yet captured. Its domain model, calculations, optimization, persistence, tests, and integration contract must be preserved as a bounded module rather than rewritten. |
@@ -148,6 +148,71 @@ Approval state: approved by the project owner as the initial Flowpack Calculator
 - The authoritative die-cut stop is the final job length minus `15 m` and means the operator has `15 m` remaining. This indicator exists only in Flowpack and Candy Jar.
 - The deployed Flowpack row-level diecut-stop values incorrectly repeat the final length. This observed display mismatch must not be treated as regression behavior; any Flowpack value labelled as die-cut stop must show the authoritative early-warning distance.
 - These approved regression cases do not authorize formula changes. Historical production examples may be added later without replacing this baseline.
+
+## Candy Jar Calculator live characterization baseline
+
+Test date: 2026-11-11
+Tested application: `https://madfox88.github.io/PrintLab-App/`
+Reviewed source: `src/config/jarConfig.ts` on `Madfox88/PrintLab-App` `main`
+Method: real browser interaction with the deployed Candy Jar Calculator plus read-only inspection of its current configuration; no application data, configuration, source, or deployment was changed
+Console evidence: no browser warnings or errors were reported during the zero-input case
+Approval state: approved by the project owner as the initial Candy Jar Calculator regression baseline on 2026-11-11; C-17 and C-18 remain excluded legacy evidence
+
+### Approved derived output
+
+- The deployed calculator does not currently display how many kilograms the printed foil is sufficient for.
+- Required output: `Printed foil enough for: X kg`.
+- Calculation: `total clicks × 45 wrappers per click ÷ 190 pieces per kg`.
+- Display rounding: one decimal place.
+- This output is derived from the existing final click count. It does not change any current calculation input, override, safety factor, click count, length, or die-cut stop.
+
+### Complete configured override matrix
+
+The existing adjustment is `2.0 kg` in every positive case. Total length equals total clicks because one click is one metre.
+
+| Case | Type | Jars | Approx. kg | Calculation kg | Clicks / length m | Die-cut stop m | Foil capacity kg |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| C-01 | Midi | 12 | 2.5 | 4.5 | 41 | 26 | 9.7 |
+| C-02 | Midi | 24 | 4.5 | 6.5 | 41 | 26 | 9.7 |
+| C-03 | Midi | 48 | 9.0 | 11.0 | 68 | 53 | 16.1 |
+| C-04 | Midi | 96 | 18.0 | 20.0 | 121 | 106 | 28.7 |
+| C-05 | Midi | 324 | 65.0 | 67.0 | 335 | 320 | 79.3 |
+| C-06 | Midi | 648 | 122.0 | 124.0 | 676 | 661 | 160.1 |
+| C-07 | Midi | 1,296 | 244.0 | 246.0 | 1,302 | 1,287 | 308.4 |
+| C-08 | Maxi | 12 | 5.0 | 7.0 | 41 | 26 | 9.7 |
+| C-09 | Maxi | 24 | 10.0 | 12.0 | 68 | 53 | 16.1 |
+| C-10 | Maxi | 48 | 20.0 | 22.0 | 121 | 106 | 28.7 |
+| C-11 | Maxi | 96 | 40.0 | 42.0 | 223 | 208 | 52.8 |
+| C-12 | Maxi | 324 | 122.0 | 124.0 | 676 | 661 | 160.1 |
+| C-13 | Maxi | 648 | 260.0 | 262.0 | 1,417 | 1,402 | 335.6 |
+| C-14 | Maxi | 1,296 | 517.0 | 519.0 | 8,041 | 8,026 | 1,904.4 |
+
+### Fallback and boundary matrix
+
+| Case | Type | Jars | Purpose | Approx. kg | Calculation kg | Clicks / length m | Die-cut stop m | Foil capacity kg |
+| --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| C-15 | Midi | 1 | Small-job boundary | 0.2 | 2.2 | 12 | 0 | 2.8 |
+| C-16 | Maxi | 1 | Small-job boundary | 0.4 | 2.4 | 13 | 0 | 3.1 |
+| C-17 | Midi | 1.5 | Excluded legacy fractional behavior | 0.3 | 2.3 | 12 | 0 | 2.8 |
+| C-18 | Maxi | 1.5 | Excluded legacy fractional behavior | 0.7 | 2.7 | 14 | 0 | 3.3 |
+| C-19 | Midi | 500 | Fallback formula | 105.3 | 107.3 | 535 | 520 | 126.7 |
+| C-20 | Maxi | 500 | Fallback formula | 223.7 | 225.7 | 1,163 | 1,148 | 275.4 |
+
+### Validation cases
+
+- C-21: `0` jars was verified for both Midi and Maxi. The calculator displays `Enter product type and number of jars to see the calculation.`
+- C-22: `-1` Midi jars displays the same validation message.
+- Input attributes: number input with `min=1`, no maximum, and no explicit step.
+- Fractional behavior: despite the unit being pieces and `min=1`, the deployed calculator accepts `1.5` jars and calculates a result for both Midi and Maxi. The project owner explicitly rejected this legacy behavior; Suite accepts only positive whole-number jar quantities.
+- Browser console: no warnings or errors observed.
+
+### Candy Jar regression-use notes
+
+- All 20 positive live cases matched the current source rules for approximate weight, adjustment, calculation weight, clicks, length, and die-cut stop with zero mismatches.
+- A migrated Candy Jar Calculator must reproduce all 14 configured overrides, Midi and Maxi fallback formulas, the 2 kg adjustment, safety factors, complete-click rounding, length, validation, and authoritative final-length-minus-15 m die-cut stop.
+- It must additionally display the approved printed-foil capacity derived from the unchanged total click count.
+- The existing Maxi `1,296` override produces `8,041` clicks and is retained exactly as configured; it must not be normalized or silently changed.
+- This matrix is the approved initial Candy Jar regression baseline. C-17 and C-18 document an excluded legacy mismatch and must be rejected by Suite rather than reproduced.
 
 ## Information still required for every calculator
 

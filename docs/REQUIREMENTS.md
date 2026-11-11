@@ -110,6 +110,11 @@ The initial source-backed catalogue is recorded in `PRINTLAB-CALCULATOR-INVENTOR
 - A die-cut stop indicator is required only in the Flowpack and Candy Jar calculators. It equals the final job length minus `15 m` and tells the operator that `15 m` remain before the job is finished.
 - Every Flowpack or Candy Jar output labelled as the die-cut stop must display that early-warning distance, not the final job length. The deployed Flowpack row-level mismatch is not authoritative migration behaviour.
 - The approved initial Flowpack regression baseline is cases F-01 through F-05 in `PRINTLAB-CALCULATOR-INVENTORY.md`, with the deployed row-level die-cut-stop mismatch excluded under D-030.
+- Candy Jar must display `Printed foil enough for: X kg` or equivalent approved wording. The value is `total clicks × 45 wrappers per click ÷ 190 pieces per kg`, rounded to one decimal place.
+- Printed-foil capacity is distinct from approximate candy weight and total kilograms used for calculation. It is a derived output from the final clicks and must not change Candy Jar overrides, adjustment, safety factors, clicks, length, or die-cut stop.
+- Candy Jar must accept only positive whole-number jar quantities. Zero, negative, fractional, blank, and non-numeric values must not produce a calculation.
+- The deployed calculator's acceptance of fractional jars is an explicitly rejected legacy mismatch and is not authoritative migration behaviour.
+- The approved initial Candy Jar regression baseline is cases C-01 through C-22 in `PRINTLAB-CALCULATOR-INVENTORY.md`; C-17 and C-18 are excluded legacy evidence and must be rejected rather than reproduced.
 
 For every calculator, capture:
 
