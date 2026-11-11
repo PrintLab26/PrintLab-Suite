@@ -1,6 +1,6 @@
 # Current PrintLab Calculator Inventory
 
-Status: Label, Flowpack, and complete configured Candy Jar initial regression baselines approved
+Status: Label, Flowpack, Candy Jar, and Roll Length initial regression baselines approved
 Inventory date: 2026-11-11
 
 ## Source boundary
@@ -30,7 +30,7 @@ This inventory describes implemented behaviour found in source code. The project
 | Flowpack Calculator | Determine wrapper print quantity and operator stop reference for candy flowpack work. | Candy kilograms per design and lanes per design, with a maximum of three total lanes. | Clicks to print, total length, adjustment kilograms, calculation kilograms, used lanes, and operator/reference stop distance. | `src/components/FlowpackCalculator/FlowpackCalculator.tsx`, `src/config/flowpackConfig.ts` | Operational baseline and five live regression cases approved by the project owner. The die-cut stop is the final length minus 15 m; the deployed per-row display mismatch is excluded from the approved baseline. Lookup tables, interpolation, adjustments, safety additions, rounding, and the flowpack-specific click-to-meter rule must be preserved. |
 | Candy Jar Calculator | Estimate candy weight and wrapper printing for Midi or Maxi jar quantities. | Product type (`midi` or `maxi`) and a positive whole-number jar quantity. | Approximate candy weight, adjustment weight, total calculation weight, clicks, length, die-cut stop, and the newly required printed-foil capacity in kilograms. | `src/components/CandyJarCalculator/CandyJarCalculator.tsx`, `src/config/jarConfig.ts` | Complete configured regression baseline approved by the project owner: all 14 overrides, both fallback paths, small-job boundaries, and validation. Fractional acceptance is excluded; Suite requires whole jars. The derived foil-capacity output is required without changing current calculations. |
 | Corona & UV Calculator | Suggest starting settings and warnings for DC330 Mini UV and corona treatment. | Substrate, coating, speed in metres per minute, and surface condition. | Target UV, minimum UV, gradient, predicted UV, heat-limit state, possible maximum speed, target dyne, corona recommendation, confidence, notes, and warnings. | `src/components/CoronaUvCalculator/CoronaUvCalculator.tsx`, `src/lib/dc330UvCalculator.ts`, `src/lib/dc330CoronaAdvisor.ts` | Operational baseline approved by the project owner; parity examples not yet captured. Safety-sensitive substrate references, modifiers, heat caps, dyne targets, warnings, and machine limits must be preserved. |
-| Roll Length Calculator | Estimate material length from roll and core geometry. | Total material thickness, core outer diameter, core wall thickness or direct inner diameter, and roll outer diameter. | Estimated length in metres and core inner diameter used. | `src/components/RollLengthCalculator/RollLengthCalculator.tsx` | Operational baseline approved by the project owner; parity examples not yet captured. The formula, unit conversion, and rounding must be preserved. |
+| Roll Length Calculator | Estimate material length from roll and core geometry. | Total material thickness, variable core outer diameter and wall thickness or variable direct inner diameter, and roll outer diameter. | Estimated length in metres and core inner diameter used. | `src/components/RollLengthCalculator/RollLengthCalculator.tsx` | Initial multi-core-size regression baseline approved: six positive formula cases, four validation paths, and reset behavior. Formula, unit conversion, and rounding matched current source with zero mismatches. The raw explanatory-line floating-point artifact is explicitly excluded. |
 | Die Cut Calculator | Design, validate, save, visualize, and export semi-rotary die specifications and layouts. | Die geometry and layout, gaps, margins, press profile, finisher and cylinder profile, certificate/supplier information, and other simple or advanced settings. | Fit and validation results, label and press utilization, plate and cut positions, repeat limits, warnings/errors, saved die data, visual layout, and export/purchase information. | `src/components/DieCutCalculator/`, `src/features/dieCut/` | Operational baseline approved by the project owner; parity examples not yet captured. Its domain model, calculations, optimization, persistence, tests, and integration contract must be preserved as a bounded module rather than rewritten. |
 
 ## Cross-cutting implementation observations
@@ -213,6 +213,59 @@ The existing adjustment is `2.0 kg` in every positive case. Total length equals 
 - It must additionally display the approved printed-foil capacity derived from the unchanged total click count.
 - The existing Maxi `1,296` override produces `8,041` clicks and is retained exactly as configured; it must not be normalized or silently changed.
 - This matrix is the approved initial Candy Jar regression baseline. C-17 and C-18 document an excluded legacy mismatch and must be rejected by Suite rather than reproduced.
+
+## Roll Length Calculator live characterization baseline
+
+Test date: 2026-11-11
+Tested application: `https://madfox88.github.io/PrintLab-App/`
+Reviewed source: `src/components/RollLengthCalculator/RollLengthCalculator.tsx` on `Madfox88/PrintLab-App` `main`
+Method: real browser interaction with the deployed Roll Length Calculator plus read-only source inspection; no application data, configuration, source, or deployment was changed
+Console evidence: no browser warnings or errors were reported
+Approval state: approved by the project owner as the initial multi-core-size Roll Length Calculator regression baseline on 2026-11-11
+
+### Formula and rounding boundary
+
+- Inner diameter in wall mode: `Dᵢ cm = core outer diameter cm − 2 × core wall thickness cm`.
+- Inner diameter in direct mode: `Dᵢ cm = entered core diameter cm`.
+- Unit conversion: outer and inner diameters are multiplied by `10` to convert centimetres to millimetres.
+- Length formula: `L mm = π ÷ (4 × t mm) × (Dₒ mm² − Dᵢ mm²)`.
+- Output conversion: calculated millimetres are divided by `1,000` to produce metres.
+- Display rounding: length to one decimal place; inner diameter to two decimal places.
+- A calculated result is valid only when every numeric input is finite and greater than zero, the calculated inner diameter is greater than zero, and roll outer diameter is greater than inner diameter.
+
+### Positive formula matrix
+
+| Case | Core mode | Thickness mm | Core entered cm | Wall cm | Roll outer cm | Inner used cm | Length m |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| R-01 | Outer plus wall | 0.110 | 9.7 | 1.0 | 30.0 | 7.70 | 600.3 |
+| R-02 | Direct inner | 0.110 | 9.7 | 1.0 | 30.0 | 9.70 | 575.4 |
+| R-03 | Outer plus wall | 0.055 | 9.7 | 1.0 | 50.0 | 7.70 | 3,485.3 |
+| R-04 | Direct inner near-core boundary | 0.110 | 9.7 | 1.0 | 9.8 | 9.70 | 1.4 |
+| R-05 | Outer plus wall custom geometry | 0.200 | 12.0 | 2.0 | 40.0 | 8.00 | 603.2 |
+| R-06 | Direct inner decimal geometry | 0.075 | 7.62 | 1.0 | 25.4 | 7.62 | 614.8 |
+
+All six live results matched the current source formula and display rounding with zero mismatches.
+
+### Validation and reset cases
+
+- R-07: roll outer diameter equal to direct inner diameter (`9.7 cm`) is rejected with `Roll outer diameter must be greater than the inner diameter.`
+- R-08: wall geometry producing a non-positive inner diameter (`9.7 cm` outer core and `5 cm` wall) is rejected with `Core inner diameter must be greater than 0.`
+- R-09: zero material thickness is rejected with `All numeric inputs must be greater than 0.`
+- R-10: blank roll outer diameter is rejected with `Roll outer diameter is required.`
+- Reset restores thickness `0.11 mm`, core outer diameter `9.7 cm`, wall thickness `1 cm`, blank roll outer diameter, and wall-derived core mode.
+- Invalid cases display `— meters` and no used inner diameter.
+
+### Excluded presentation mismatch
+
+- In wall-derived mode with the defaults, the primary result correctly displays inner diameter `7.7 cm`.
+- The explanatory line displays the unrounded JavaScript value `7.699999999999999 cm` for the same diameter.
+- This does not affect the length calculation or primary rounded result. The project owner explicitly rejected the raw artifact; Suite must display the same authoritative two-decimal inner-diameter value in the explanatory line.
+
+### Roll Length regression-use notes
+
+- A migrated Roll Length Calculator must preserve both core modes, the exact geometry formula, centimetre-to-millimetre conversion, metre conversion, result rounding, validation messages, and reset defaults.
+- The explanatory-line floating-point artifact is excluded behavior under D-035 and must be replaced by the authoritative rounded display value.
+- These cases are the approved initial Roll Length regression baseline.
 
 ## Information still required for every calculator
 

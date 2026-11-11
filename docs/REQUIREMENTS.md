@@ -115,6 +115,11 @@ The initial source-backed catalogue is recorded in `PRINTLAB-CALCULATOR-INVENTOR
 - Candy Jar must accept only positive whole-number jar quantities. Zero, negative, fractional, blank, and non-numeric values must not produce a calculation.
 - The deployed calculator's acceptance of fractional jars is an explicitly rejected legacy mismatch and is not authoritative migration behaviour.
 - The approved initial Candy Jar regression baseline is cases C-01 through C-22 in `PRINTLAB-CALCULATOR-INVENTORY.md`; C-17 and C-18 are excluded legacy evidence and must be rejected rather than reproduced.
+- Roll Length uses `L mm = π ÷ (4 × t mm) × (Dₒ mm² − Dᵢ mm²)`, converts centimetre diameter inputs to millimetres, converts the result to metres, rounds length to one decimal place, and rounds the displayed inner diameter to two decimal places.
+- Roll Length supports both an outer-core-plus-wall-thickness mode and a direct-inner-diameter mode. Every displayed inner-diameter value, including the explanatory line, must use the authoritative two-decimal display rounding.
+- The deployed explanatory-line raw floating-point artifact is explicitly excluded and must not alter the underlying calculation.
+- Roll Length is a general multi-core-size calculation. The default `9.7 cm` outer core and `1.0 cm` wall are starting values, not a restriction; other valid outer/wall or direct-inner dimensions must be supported.
+- The approved initial Roll Length regression baseline is cases R-01 through R-10 in `PRINTLAB-CALCULATOR-INVENTORY.md`.
 
 For every calculator, capture:
 

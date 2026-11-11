@@ -69,6 +69,11 @@ This file records completed project changes. Planned work belongs in `NEXT-STEPS
 - Required positive whole-number Candy Jar quantities and explicitly excluded the deployed fractional-input behavior from migration.
 - Left the complete Candy Jar matrix as observed evidence pending project-owner approval.
 - Approved the complete configured Candy Jar matrix as the initial regression baseline, with C-17 and C-18 retained only as excluded fractional-input evidence.
+- Exercised the deployed Roll Length Calculator through both core modes, six positive geometry cases, four validation paths, and reset behavior.
+- Verified all six positive results against the current source formula, unit conversions, and rounding with zero mismatches and no console errors.
+- Recorded the explanatory-line floating-point artifact `7.699999999999999 cm` separately from the correct primary result of `7.7 cm`, pending owner direction.
+- Required the Roll Length explanatory line to use the same authoritative rounded inner-diameter display as the primary result and excluded the raw floating-point artifact from migration.
+- Approved cases R-01 through R-10 as the initial multi-core-size Roll Length regression baseline.
 
 ## 2026-11-09
 

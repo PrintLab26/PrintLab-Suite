@@ -115,7 +115,7 @@ Prototype records, metrics, formulas, calculation outputs, fields, actions, work
 
 ## Current task
 
-Maintain the approved local prototype foundation, review the captured Candy Jar cases with the project owner, and then characterize Roll Length without starting production architecture.
+Maintain the approved local prototype foundation and characterize Corona & UV without starting production architecture.
 
 ## Known blockers
 
@@ -130,16 +130,19 @@ Maintain the approved local prototype foundation, review the captured Candy Jar 
 - Candy Jar accepts only positive whole-number quantities. The deployed fractional-input behavior is an explicitly excluded legacy mismatch.
 - Candy Jar must add `Printed foil enough for: X kg`, derived as total clicks times 45 wrappers per click divided by 190 pieces per kilogram and rounded to one decimal place.
 - The printed-foil-capacity output is distinct from approximate candy weight and calculation weight and must not change existing Candy Jar logic.
+- Six positive Roll Length geometry cases matched current source formula, conversion, and rounding with zero mismatches; four validation paths and reset behavior are characterized.
+- The Roll Length explanatory line must use the same authoritative rounded inner-diameter display as the primary result; the raw floating-point artifact is excluded.
+- Roll Length cases R-01 through R-10 are approved as a general multi-core-size regression baseline; the default core dimensions are not a restriction.
 - Papirlager data ownership and workflows are not mapped.
 - Inventory, die-library, scanner, dashboard, and integration requirements remain unapproved.
 
 ## Last completed action
 
-Received project-owner approval for the complete configured Candy Jar matrix as the initial regression baseline, with fractional-input cases excluded.
+Received project-owner approval for the multi-core-size Roll Length baseline with the raw explanatory floating-point artifact excluded.
 
 ## Next recommended action
 
-Begin the Roll Length live characterization baseline with geometry, unit conversion, rounding, boundary, and validation cases.
+Begin Corona & UV live characterization across substrates, coatings, speed and heat limits, surface condition, dyne guidance, warnings, and validation.
 
 ## Repository and deployment references
 

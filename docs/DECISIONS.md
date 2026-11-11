@@ -279,3 +279,21 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Existing exception: The Maxi `1,296` override result of `8,041` clicks is authoritative and must be preserved exactly.
 - Boundary: Approval does not authorize changes to overrides, constants, adjustment, safety factors, rounding, or valid whole-number calculation behavior. D-032 adds only the derived printed-foil-capacity output.
 
+## D-035 — Roll Length explanatory values use display rounding
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Every displayed Roll Length inner-diameter value, including the explanatory formula line, uses the same authoritative two-decimal display rounding as the primary result.
+- Observed mismatch: The deployed wall-derived mode can expose a raw floating-point value such as `7.699999999999999 cm` while the primary result correctly displays `7.7 cm`. The raw artifact is not authoritative migration behaviour and must not be preserved.
+- Boundary: This is a presentation correction only. It does not alter the stored numeric value, geometry formula, unit conversion, calculated length, or length rounding.
+
+## D-036 — Initial Roll Length Calculator regression baseline
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: Cases R-01 through R-10 in `PRINTLAB-CALCULATOR-INVENTORY.md` are the initial Roll Length regression baseline. They cover both core-input modes, multiple core sizes, thickness and diameter variations, unit conversion, formula and display rounding, a near-core boundary, validation paths, and reset defaults.
+- Generality: The calculation is not limited to the default `9.7 cm` outer core with `1.0 cm` wall. Operators may enter other positive core outer and wall dimensions or a direct positive inner diameter, subject to geometry validation.
+- Verification: Six positive live cases matched the current source formula and rounding with zero mismatches and no browser console errors.
+- Presentation correction: The explanatory-line raw floating-point artifact is excluded under D-035; every displayed inner diameter uses authoritative two-decimal display rounding.
+- Boundary: Approval does not authorize changes to the geometry formula, unit conversion, validation conditions, or result rounding.
+

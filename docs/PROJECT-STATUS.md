@@ -44,6 +44,7 @@ Last updated: 2026-11-11
 - Candy Jar requires a new derived output showing how many kilograms the printed foil is sufficient for, calculated from final clicks without changing existing jar calculations.
 - Candy Jar accepts only positive whole-number quantities; the deployed fractional-input behavior is an excluded legacy mismatch.
 - The complete configured Candy Jar matrix is approved as the initial regression baseline, including all 14 overrides, both fallback paths, boundaries, validation, and the derived foil-capacity output.
+- Roll Length is approved as a general multi-core-size calculation with both core-input modes, exact geometry behavior, validation, and rounded explanatory values.
 
 ## Prototype coverage
 
@@ -73,5 +74,5 @@ Its values, sample records, formulas, actions, and workflows are illustrative. T
 
 ## Immediate next milestone
 
-Characterize Roll Length through live regression cases without changing its established geometry formula, unit conversion, or rounding.
+Characterize Corona & UV through live regression cases without changing its established substrate, coating, heat-limit, speed, dyne, or warning logic.
 
