@@ -97,7 +97,7 @@ Define the decisions the dashboard must support. Confirm real metrics, alerts, p
 
 ## Calculators
 
-The initial source-backed catalogue is recorded in `PRINTLAB-CALCULATOR-INVENTORY.md`. Six active calculators were verified in the current PrintLab `main` source: Label, Flowpack, Candy Jar, Corona & UV, Roll Length, and Die Cut. Their current calculation behaviour is the approved baseline. Five live Label Calculator cases and five corrected Flowpack cases are approved as initial regression baselines.
+The initial source-backed catalogue is recorded in `PRINTLAB-CALCULATOR-INVENTORY.md`. Six active production tools were verified in the current PrintLab `main` source: Label Calculator, Flowpack Calculator, Candy Jar Calculator, Corona & UV Calculator, Roll Length Calculator, and Die Cut Designer. Their current calculation and operational behaviour is the approved baseline. Five live Label Calculator cases and five corrected Flowpack cases are approved as initial regression baselines.
 
 ### Confirmed calculation preservation boundary
 
@@ -124,6 +124,7 @@ The initial source-backed catalogue is recorded in `PRINTLAB-CALCULATOR-INVENTOR
 - Corona & UV requires an explicit speed from `0` through `40 m/min`, inclusive, in `0.5 m/min` increments. Explicit `0` is the valid stopped-web case. Blank, negative, above-maximum, non-numeric, and off-step values must not produce calculation results.
 - The deployed acceptance of blank, negative, above-maximum, and off-step speed values is an excluded validation mismatch under D-037 and must not change any valid-input calculation behavior.
 - The approved initial Corona & UV regression baseline is the complete configured matrix and representative cases U-01 through U-06 in `PRINTLAB-CALCULATOR-INVENTORY.md`, with invalid speed acceptance excluded under D-037.
+- The user-facing module name is **Die Cut Designer**. Legacy code identifiers such as `DieCutCalculator` may remain unchanged where they identify existing implementation sources.
 
 For every calculator, capture:
 

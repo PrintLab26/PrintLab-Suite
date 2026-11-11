@@ -317,3 +317,11 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Validation correction: Blank, negative, above-maximum, non-numeric, and off-step speeds are excluded under D-037. Explicit `0` remains the valid stopped-web case.
 - Boundary: Approval does not authorize changes to any valid-input UV or corona calculation, configured reference, limit, warning, recommendation, or rounding rule.
 
+## D-039 — Die Cut Designer is the approved module name
+
+- Date: 2026-11-11
+- Status: approved
+- Decision: The user-facing PrintLab Suite module is named **Die Cut Designer**, not Die Cut Calculator.
+- Source boundary: Existing implementation identifiers such as `DieCutCalculator`, source paths, component names, and historical code references may remain unchanged where they identify legacy code.
+- Functional boundary: This terminology decision does not change the module's established design, validation, visualization, persistence, export, calculation, or production behavior.
+

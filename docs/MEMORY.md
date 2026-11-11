@@ -115,7 +115,7 @@ Prototype records, metrics, formulas, calculation outputs, fields, actions, work
 
 ## Current task
 
-Maintain the approved local prototype foundation and begin Die Cut characterization without starting production architecture.
+Maintain the approved local prototype foundation and begin Die Cut Designer characterization without starting production architecture.
 
 ## Known blockers
 
@@ -136,6 +136,7 @@ Maintain the approved local prototype foundation and begin Die Cut characterizat
 - Corona & UV live coverage is complete: all 99 configured substrate/coating/surface combinations at 15 m/min and 132 substrate/coating speed-boundary combinations matched the current source-backed calculation rules.
 - Corona & UV requires an explicit speed from `0` through `40 m/min` in `0.5 m/min` increments. Explicit `0` is valid as the stopped-web case; blank, negative, above-maximum, non-numeric, and off-step values are rejected without changing valid calculations.
 - The complete Corona & UV configured matrix and representative cases U-01 through U-06 are approved as the initial regression baseline; invalid speed acceptance remains excluded under D-037.
+- The approved user-facing module name is Die Cut Designer; `DieCutCalculator` remains only as a legacy source identifier where applicable.
 - Papirlager data ownership and workflows are not mapped.
 - Inventory, die-library, scanner, dashboard, and integration requirements remain unapproved.
 
@@ -145,7 +146,7 @@ Received project-owner approval for the complete Corona & UV regression baseline
 
 ## Next recommended action
 
-Begin Die Cut characterization while preserving its established operational behavior and the separate Digital Die Designer production constraints.
+Begin Die Cut Designer characterization while preserving its established operational behavior and the approved Digital Die Designer production constraints.
 
 ## Repository and deployment references
 

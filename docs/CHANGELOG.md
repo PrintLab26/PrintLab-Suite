@@ -80,6 +80,7 @@ This file records completed project changes. Planned work belongs in `NEXT-STEPS
 - Recorded that the deployed speed field declares 0–40 m/min in 0.5 steps but accepts blank, negative, above-maximum, and off-step values; left the authoritative validation behavior pending owner direction.
 - Required an explicit Corona & UV speed from 0 through 40 m/min in 0.5 m/min increments, retained explicit 0 as the stopped-web case, and rejected blank, negative, above-maximum, non-numeric, and off-step inputs without changing valid calculations.
 - Approved the complete configured Corona & UV matrix and representative cases U-01 through U-06 as the initial regression baseline, with invalid speed acceptance excluded under D-037.
+- Renamed the user-facing die-design module to Die Cut Designer while retaining legacy `DieCutCalculator` identifiers where they refer to existing source code.
 
 ## 2026-11-09
 
