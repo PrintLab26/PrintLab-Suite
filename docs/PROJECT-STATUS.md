@@ -4,7 +4,7 @@ Last updated: 2026-11-17
 
 ## Current phase
 
-Phase 4 architecture is complete for local Operational Inventory MVP implementation. Phase 5 Slice 1 is ready to start after the accumulated documentation/architecture checkpoint is reviewed and explicitly committed. Production service configuration, staging connection, deployment, and real data remain separately gated.
+Phase 5 Slice 1 is implemented and locally validated for project-owner review. The React/TypeScript/Vite frontend foundation, responsive bilingual branded shell, strict checks, unit tests, and developer architecture map are present without external-service connections or operational data. Production service configuration, staging connection, deployment, and real data remain separately gated.
 
 ## Product identity
 
@@ -158,12 +158,11 @@ Its values, sample records, formulas, actions, and workflows are illustrative. T
 - Physical inventory database schema, QR encoding, scanner/camera implementation, and offline/error-recovery architecture
 - Detailed Die Library implementation mapping beyond the approved Die Cut Designer baseline and initial usable-quantity lifecycle
 - Security operating-policy and architecture implementation details, including provider configuration, device recognition, break-glass operations, session metadata, and audit retention/export/storage controls
-- Data ownership and database technology
 - Exact offline export/import packaging, reconciliation procedure, and independent cutover/rollback operation
-- Deployment and backup architecture
+- Exact production environment configuration, deployment procedure, backup tool implementation, and owner runbooks
 - Suite-wide reporting beyond the approved inventory movement-history viewing/export rules
 
 ## Immediate next milestone
 
-Select and approve the technical architecture for the Operational Inventory MVP.
+Review the complete Slice 1 diff and validation evidence, then explicitly approve or reject its local commit. Slice 2 does not begin until Slice 1 is accepted and the project owner instructs the work to continue.
 

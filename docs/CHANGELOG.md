@@ -4,6 +4,10 @@ This file records completed project changes. Planned work belongs in `NEXT-STEPS
 
 ## 2026-11-17
 
+- Implemented the local-only Slice 1 React/TypeScript/Vite foundation with a reproducible npm lockfile, strict lint/type/build checks, unit tests, hash routing, typed English/Danish catalogues, persisted light/dark themes, and accessible desktop/mobile shell behavior.
+- Preserved the approved `dist/` prototype by generating application builds in Git-ignored `build/` and copying only unchanged Brand Kit v1.1 runtime logo/font assets into `public/`.
+- Added feature/domain/shared boundaries, foundation module documentation, and `docs/architecture/FRONTEND.md`; exposed no unfinished operational module, fake production data/action, external service, or legacy handoff.
+- Browser-tested the shell at `1019 × 883` desktop and `390 × 844` phone sizes, including language/theme switching, responsive navigation, horizontal overflow, keyboard skip focus, and console warnings/errors.
 - Committed the reviewed requirements/architecture checkpoint locally as `914f51c` without pushing.
 - Added D-125 and mandatory project instructions requiring every implementation task to reread and follow the plan, prohibiting invented material requirements or silent deviations, and requiring owner approval before uncovered material cases are implemented.
 - Corrected stale current-state wording for approved Supabase/email/hosting architecture and Papirlager's remaining offline implementation/cutover details.

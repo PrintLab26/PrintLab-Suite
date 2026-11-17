@@ -2,17 +2,40 @@
 
 **Calculate. Prepare. Produce.**
 
-PrintLab Suite is a planned bilingual production workspace for the printing department. It will bring calculations, preparation tools, inventory workflows, die management, scanning, and production information into one coherent application while keeping the existing PrintLab and Papirlager applications operational during development.
+PrintLab Suite is a bilingual production workspace for the printing department. It will bring calculations, preparation tools, inventory workflows, die management, scanning, and production information into one coherent application while keeping the existing PrintLab and Papirlager applications operational during development.
 
 ## Current status
 
-The branding and overall interface direction are approved. The repository currently contains an interactive HTML design prototype; it is not the production application.
+The branding, Operational Inventory MVP architecture, and Slice 1 local frontend foundation are implemented for review. The repository contains both the protected interactive HTML design prototype and the new React/TypeScript/Vite application foundation. No external service is connected.
 
 - Approved: product name, supporting line, brand system, desktop-first layout, navigation direction, and overall visual language.
 - Adjustable through approval: workflows, fields, terminology, permissions, Suite data models, and module behavior. Proven production calculations remain unchanged unless a specific difference is approved.
 - Protected: PrintLab and Papirlager remain untouched and technically independent. Suite may inspect/copy source behavior and use owner-provided offline migration files, but never connects to or synchronizes with either application.
 
 See [Project Status](docs/PROJECT-STATUS.md), [Decisions](docs/DECISIONS.md), [Development Standards](docs/DEVELOPMENT-STANDARDS.md), [Implementation Plan](docs/IMPLEMENTATION-PLAN.md), and [Roadmap](docs/ROADMAP.md) before making implementation changes.
+
+## Application development
+
+Requirements: Node.js and npm. Slice 1 was validated with Node.js `24.13.0` and npm `11.6.2`.
+
+From the repository root:
+
+```bash
+npm install
+npm run dev
+```
+
+The local application defaults to `http://localhost:5173/`. It uses clearly non-operational local content and does not connect to Supabase, Brevo, Vercel, either legacy application, or production data.
+
+Validation commands:
+
+```bash
+npm run lint
+npm test
+npm run build
+```
+
+The production static build is generated in `build/`. This intentionally differs from `dist/`, which remains the protected approved prototype. See [Frontend architecture](docs/architecture/FRONTEND.md) for module and dependency boundaries.
 
 ## Prototype
 
@@ -53,10 +76,18 @@ Then open `http://localhost:8080`.
 
 ```text
 PrintLab-Suite/
+├── src/                       React/TypeScript application source
+│   ├── app/                   Bootstrap, routing, providers, and shell
+│   ├── domain/                Framework-independent rules and explicit units
+│   ├── features/              Feature-owned application/UI code
+│   └── shared/                Narrow reusable components and infrastructure
+├── public/                    Brand Kit v1.1 runtime assets
+├── build/                     Generated application build (Git-ignored)
 ├── .openai/hosting.json       Private prototype hosting configuration
 ├── brand/source/              Original supplied brand-kit archive
-├── dist/                      Interactive HTML prototype
+├── dist/                      Protected interactive HTML prototype
 ├── docs/                      Product, design, decisions, development standards, and planning records
+├── package.json               Reproducible application commands and dependencies
 └── README.md                  Project entry point
 ```
 

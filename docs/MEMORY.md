@@ -4,7 +4,7 @@ Last updated: 2026-11-17
 
 ## Current project phase
 
-Phase 4 architecture is complete for local Operational Inventory MVP implementation. Phase 5 Slice 1 may begin after the accumulated documentation/architecture checkpoint is reviewed and explicitly committed; production configuration and deployment remain separately gated.
+Phase 5 Slice 1 is implemented and locally validated for review. The React/TypeScript/Vite frontend foundation, branded responsive bilingual shell, checks, tests, and developer map are present without operational data or external connections; production configuration and deployment remain separately gated.
 
 ## Approved product identity
 
@@ -107,6 +107,9 @@ PrintLab Brand Kit v1.1 is the visual source of truth. Preserve the approved HTM
 - Local project guidance, discovery queue, change log, and preview script added.
 - Reviewed and installed a two-level Codex skills system: reusable user-level skills plus three repository-specific PrintLab review/testing skills.
 - Added explicit migration rules requiring imported operational functionality and calculations to preserve verified existing behaviour.
+- Implemented Slice 1 locally with React/TypeScript/Vite, strict lint/type/build checks, four passing shell tests, typed English/Danish catalogues, persisted light/dark themes, portable hash routing, and accessible responsive desktop/mobile navigation.
+- Preserved `dist/` as the protected approved prototype, configured generated application output in `build/`, reused unchanged Brand Kit v1.1 runtime assets in `public/`, and documented the frontend module/dependency boundaries.
+- Verified the Slice 1 shell in a real browser at `1019 × 883` and `390 × 844` with clean console output, no phone horizontal overflow, responsive navigation, language/theme switching, and keyboard skip focus.
 - Completed an initial read-only source inventory of the six active calculators in `Madfox88/PrintLab-App` at commit `3d4ca9bf7181d08f15926e3b471812799d481cbc` and recorded it in `docs/PRINTLAB-CALCULATOR-INVENTORY.md`.
 
 ## Provisional
@@ -115,7 +118,7 @@ The static prototype's sample records, metrics, and any behavior not explicitly 
 
 ## Current task
 
-Review and commit the D-125 plan-adherence governance update, then begin only Slice 1 from `docs/IMPLEMENTATION-PLAN.md` locally with fake data and no external connections.
+Review the complete local Slice 1 implementation diff and validation evidence. Do not begin Slice 2, connect a hosted service, commit, push, publish, or deploy without the required explicit approval.
 
 ## Known blockers
 
@@ -230,11 +233,11 @@ Review and commit the D-125 plan-adherence governance update, then begin only Sl
 
 ## Last completed action
 
-Recorded the owner's mandatory plan-reread and no-invention/no-silent-deviation rule under D-125; the previously reviewed architecture checkpoint was committed locally as `914f51c` and not pushed.
+Implemented and validated Slice 1 locally. Lint and production build pass, four unit tests pass, and desktop/phone browser checks pass. No external service or legacy application was connected; no commit, push, publish, or deployment was performed.
 
 ## Next recommended action
 
-Review the complete documentation/architecture diff, obtain explicit commit approval, then implement Slice 1 locally under `docs/IMPLEMENTATION-PLAN.md`.
+Review the complete Slice 1 diff and validation evidence, then obtain explicit approval before committing. After acceptance, reread the governing records before separately starting Slice 2.
 
 ## Repository and deployment references
 

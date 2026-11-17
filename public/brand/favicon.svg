@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="PrintLab Suite application icon">
+  <title>PrintLab Suite application icon</title>
+  <defs>
+    <style><![CDATA[
+      .wordmark { font-family: "Public Sans", Arial, sans-serif; font-weight: 800; }
+      .suite { font-family: "Public Sans", Arial, sans-serif; font-weight: 700; letter-spacing: 7px; }
+      .endorse { font-family: "Public Sans", Arial, sans-serif; font-weight: 600; }
+    ]]></style>
+  </defs>
+  <rect width="1024" height="1024" rx="210" fill="#292E33"/>
+  <defs><clipPath id="clip-2486792"><circle cx="401.50" cy="605.50" r="246.50"/></clipPath></defs>
+  <circle cx="401.50" cy="605.50" r="246.50" fill="#FFFFFF"/>
+  <circle cx="622.50" cy="418.50" r="246.50" fill="#12BDEB"/>
+  <circle cx="622.50" cy="418.50" r="246.50" fill="#292E33" clip-path="url(#clip-2486792)"/>
+</svg>
