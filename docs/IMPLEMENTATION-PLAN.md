@@ -1,6 +1,6 @@
 # Operational Inventory MVP Implementation Plan
 
-Status: ready for pre-implementation review
+Status: active implementation; Slice 2 ready for review
 Last updated: 2026-11-17
 
 ## Purpose
@@ -13,8 +13,8 @@ This plan turns the approved requirements and architecture into small, locally t
 - Implement only the active approved slice and its cited decisions. Do not invent missing production rules, fields, calculations, permissions, workflows, integrations, or acceptance criteria.
 - When development reveals an uncovered material case, conflicting records, or a proposed deviation, stop before changing behavior or architecture, present the finding and options to the project owner, and obtain explicit approval. Update the governing records before implementation resumes.
 - Keep PrintLab and Papirlager untouched, disconnected, and operationally independent.
-- Use only fake, clearly non-production data during local development.
-- Do not connect the blank hosted Supabase staging project until a separate implementation step is reviewed and approved.
+- Use only fake, clearly non-production data during development.
+- Keep the existing blank hosted `PrintLab Suite` Supabase project reserved for production and completely untouched until a separately reviewed production-release step.
 - Do not configure Brevo, Vercel, DNS, company hosting, production Supabase, USB backup media, or secrets during initial scaffolding.
 - Preserve PrintLab Brand Kit v1.1 and the approved responsive desktop/mobile direction.
 - Keep business rules, units, permissions, error behavior, and data ownership explicit and linked to decisions.
@@ -24,7 +24,7 @@ This plan turns the approved requirements and architecture into small, locally t
 
 - Frontend: React, TypeScript, and Vite; client-side static build with no SSR or persistent frontend Node server.
 - Backend: managed Supabase initially, using PostgreSQL, Auth/TOTP, Storage where needed, and trusted database/server functions.
-- Environments: local Supabase/Docker with fake data; existing blank hosted project reserved for staging; separate clean production project near cutover.
+- Environments: separate hosted Supabase development and production projects under D-126 because the current Windows computer cannot install the required local container runtime. The development project uses fake data; the existing blank project is reserved untouched for production.
 - Identity: username-first Suite interface through an isolated adapter to hidden Supabase Auth identities.
 - Offline: IndexedDB/service-worker support for Receive/Pick capture only, with idempotent server reauthorization on sync.
 - Email: Brevo through a trusted replaceable adapter and durable Suite outbox.
@@ -89,14 +89,14 @@ Gate: complete diff reviewed, validation reported, and explicit commit approval 
 
 Gate: local build/tests pass; desktop and phone shell are browser-tested; no external service is connected.
 
-### Slice 2 — Local Supabase and trusted data foundation
+### Slice 2 — Supabase development and trusted data foundation
 
-- Initialize local Supabase configuration and fake seed data.
+- Create the separately approved hosted development project and initialize versioned Supabase configuration plus fake seed data without touching production.
 - Add versioned identity/profile/permission, audit, technical-event, email-outbox, and core inventory migrations.
 - Establish least-privilege grants, RLS, atomic trusted operations, stable reference/error codes, and policy tests.
 - Implement provider interfaces so Supabase-specific boundaries stay isolated.
 
-Gate: clean local reset/rebuild succeeds; schema/policy tests prove allowed and denied paths; no hosted project is touched.
+Gate: the development project can be rebuilt from the versioned migrations/fixtures; schema/policy tests prove allowed and denied paths; the reserved production project remains untouched.
 
 ### Slice 3 — Access and protected administration foundation
 
@@ -150,7 +150,7 @@ Gate: repeatable fake migration rehearsal proves cancellation, rerun, reconcilia
 ### Slice 9 — Backup tooling, staging, acceptance, and release preparation
 
 - Implement the documented manual encrypted USB backup/restore tool and owner runbook.
-- Review and separately approve connection to the blank Supabase staging project, test recipients, and non-production environment configuration.
+- Review and separately approve acceptance/staging use of the hosted development project, test recipients, and non-production environment configuration.
 - Run device/remote/offline/email/QR/import/security/concurrency/restore acceptance evidence.
 - Prepare—but do not automatically start—the Vercel Pro trial and company-host migration checklist.
 
@@ -160,7 +160,7 @@ Gate: all D-099/D-100 release evidence passes and the project owner gives explic
 
 - Unit tests: framework-independent domain rules, formatting/units, validators, queue state transitions, and safe error mapping.
 - Database tests: schema constraints, RLS, grants, atomic operations, concurrency, idempotency, append-only history, retention, and cleanup boundaries.
-- Integration tests: frontend/provider contracts, local Supabase, fake email/webhooks, import validation, and backup manifests.
+- Integration tests: frontend/provider contracts, the isolated hosted Supabase development project, fake email/webhooks, import validation, and backup manifests.
 - Browser tests: approved desktop and phone workflows, English/Danish, light/dark, keyboard/touch, QR/camera alternatives, offline/reconnect, and visible errors.
 - Manual evidence: real supported devices, shared/personal/remote sessions, migration rehearsal, encrypted backup restore, and owner acceptance.
 

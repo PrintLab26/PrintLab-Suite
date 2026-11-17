@@ -209,8 +209,8 @@ Review the complete local Slice 1 implementation diff and validation evidence. D
 - D-103 permits offline Receive/Pick capture only, using a visible browser-local idempotent queue and server-side atomic validation/conflict results; corrections, counts, imports, QR replacement, orders, identity/permissions, recipients, and configuration remain online-only.
 - D-104 selects React, TypeScript, and Vite for a portable client-side responsive frontend that builds to static assets, can use compatible Simply.com HTTPS hosting, has no SSR/persistent Node frontend server, and supports service-worker/IndexedDB offline behavior without required installation.
 - D-105 selects managed Supabase initially for PostgreSQL, Auth/TOTP, protected storage, and trusted functions; requires RLS/least privilege, atomic stock workflows, versioned migrations/tests, independent recovery evidence, and provider adapters for later migration.
-- The owner has a blank Supabase project with default settings ready; its environment role and hardening remain undecided and no production data/configuration is approved yet.
-- D-106 reserves the blank hosted Supabase project for non-production staging, uses local CLI/Docker and fake data for development/tests, and requires a separate clean production project later from the same migrations with explicit deployment approval.
+- D-126 supersedes D-106's environment assignment: the existing blank hosted `PrintLab Suite` project is reserved untouched for production, while a separate hosted `PrintLab Suite Development` project in the same organization/Frankfurt region holds fake development and policy-test data because Docker cannot be installed on the current Windows computer.
+- Production remains unlinked and unconfigured until a separate explicitly approved release. Version-controlled migrations, grants, policies, tests, types, and fixtures remain the source of truth for both environments.
 - D-107 preserves username/password login through a trusted replaceable adapter to a hidden Supabase Auth identity; optional email is separate, passwords are never stored/logged by Suite, registration stays closed, and TOTP/recovery/revocation/audit rules remain.
 - D-108 permits offline capture only after approved online session establishment, records named/shared and device/session attribution, keeps actions provisional, reauthorizes everything on sync, and flags revoked/conflicting work without bypassing MFA or silently losing it.
 - D-109 selects Brevo behind a replaceable trusted adapter, with a Suite-owned deterministic outbox, validated delivery webhooks/status, safe retries, a separate authenticated sender domain, staging allowlist, and no browser/Git secrets.
@@ -233,11 +233,11 @@ Review the complete local Slice 1 implementation diff and validation evidence. D
 
 ## Last completed action
 
-Implemented and validated Slice 1 locally. Lint and production build pass, four unit tests pass, and desktop/phone browser checks pass. No external service or legacy application was connected; no commit, push, publish, or deployment was performed.
+Implemented and validated Slice 2 in the separate hosted development project under D-126. Seven version-aligned migrations, fake fixtures, RLS/grants, immutable evidence, trusted monitoring/outbox operations, core material foundations, policy tests, provider contracts, and architecture/validation records are present. Security and health advisors are clear; production has zero PrintLab migrations and remains untouched.
 
 ## Next recommended action
 
-Review the complete Slice 1 diff and validation evidence, then obtain explicit approval before committing. After acceptance, reread the governing records before separately starting Slice 2.
+Review the complete Slice 2 diff and validation evidence, then obtain explicit approval before committing. Do not push, deploy, configure production, or begin Slice 3 in the same approval.
 
 ## Repository and deployment references
 

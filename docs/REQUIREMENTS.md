@@ -414,11 +414,11 @@ PrintLab Suite must remain technically independent from the existing PrintLab ap
 - Version schema, migrations, grants, policies/tests, functions, types, safe fixtures, and configuration templates in Git while excluding every secret, credential, and production record.
 - Prefer standard PostgreSQL and isolate Supabase-specific Auth/Storage/function APIs behind documented adapters for later company-server migration.
 - Maintain approved independent logical exports and restoration tests in addition to provider backups.
-- The existing blank default Supabase project must not receive production data until its environment role, hardening, backup, and deployment configuration are approved.
-- Use local Supabase CLI/Docker with fake seed data for development and database/policy testing.
-- Use the existing blank hosted project as non-production staging for device/remote/email/QR/offline/import/owner-acceptance testing.
-- Create a separate clean production project near cutover and apply the same reviewed version-controlled migrations/configuration; never rebuild production schema manually.
-- Keep production secrets/data out of local and staging; mark test users, emails, QR labels, and imports as non-production.
+- Reserve the existing blank hosted `PrintLab Suite` Supabase project as the real production project and leave it untouched until a separately approved production-release step.
+- Use a separate hosted `PrintLab Suite Development` project in the same organization and Frankfurt region for development, fake seed data, database/policy testing, and later separately approved non-production acceptance work.
+- Keep production secrets/data out of the development project; mark all test users, emails, QR labels, imports, and fixtures as non-production.
+- Treat version-controlled migrations/configuration as the source of truth and apply the exact reviewed set to production only after explicit release approval; never build or alter production manually through the dashboard.
+- The hosted-development exception under D-126 replaces the local CLI/Docker and former staging/production assignment in D-106 because the current Windows computer cannot install the required container runtime.
 - Do not deploy automatically to production; require validation evidence and explicit approval.
 - Present username/password login even though Supabase Auth internally authenticates by its supported identifier. A trusted adapter maps normalized username to a hidden internal Auth identity.
 - Never store/log passwords or hashes in Suite application/profile tables, logs, audit metadata, or Git; pass credentials only through the protected Auth verification flow.

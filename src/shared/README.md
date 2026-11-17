@@ -6,5 +6,6 @@ Reusable presentation primitives and narrowly scoped infrastructure live here. S
 - `i18n`: typed English/Danish message catalogues and language state.
 - `theme`: approved light/dark theme state.
 - `testing`: safe common test setup.
+- `api/contracts`: provider-neutral backend interfaces; Supabase details stay in adapters.
 
-Provider APIs, offline storage, and shared validation are introduced only in the implementation slices that approve them.
+Provider adapters, offline storage, and shared validation are introduced only in the implementation slices that approve them.

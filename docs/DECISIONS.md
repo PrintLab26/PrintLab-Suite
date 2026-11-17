@@ -1277,3 +1277,16 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Implementation detail boundary: Ordinary reversible code-level choices that do not change approved behavior or architecture may proceed within the active slice, but must follow the development standards and be documented when non-obvious.
 - No silent correction: Do not silently reinterpret requirements, optimize proven production logic, resolve record conflicts by guesswork, or use prototype behavior as authority where approval is absent.
 
+## D-126 — Hosted development and production Supabase projects are separated from the start
+
+- Date: 2026-11-17
+- Status: approved
+- Reason: The project owner cannot install the Docker-compatible runtime required for local Supabase on the current Windows computer.
+- Production designation: The existing blank hosted `PrintLab Suite` Supabase project is reserved as the real production project. Slice 2 must not link, migrate, seed, test, reset, or otherwise configure it.
+- Development designation: Create a separate hosted `PrintLab Suite Development` project in the `PrintLab` organization and Frankfurt (`eu-central-1`) region for Slice 2 development and database/policy testing.
+- Data boundary: The development project contains only clearly fake non-production users and data. Production credentials, customer information, operational records, and production secrets are prohibited.
+- Reproducibility: Schema, grants, RLS, trusted functions, tests, types, and safe fixtures remain version-controlled in Git and must be reproducible from a clean database. Hosted dashboard edits are not the source of truth.
+- Test boundary: Destructive resets and intentional allowed/denied policy tests are permitted only in the development project while it contains fake data. Every target must be verified before a destructive development action.
+- Production release: Production remains untouched until the separately reviewed release step applies the exact accepted migrations and configuration with explicit project-owner approval. Development access or a normal Git action never authorizes production deployment.
+- Supersession: This decision replaces D-106's environment assignment and local-Docker requirement where they conflict. D-105's managed-Supabase architecture, provider isolation, least privilege, tests, recovery evidence, and no-secret rules remain unchanged.
+

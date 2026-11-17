@@ -4,7 +4,7 @@ Last updated: 2026-11-17
 
 ## Current phase
 
-Phase 5 Slice 1 is implemented and locally validated for project-owner review. The React/TypeScript/Vite frontend foundation, responsive bilingual branded shell, strict checks, unit tests, and developer architecture map are present without external-service connections or operational data. Production service configuration, staging connection, deployment, and real data remain separately gated.
+Phase 5 Slice 2 is implemented and validated for project-owner review. The separate hosted Supabase development project contains versioned foundations and fake data only. The existing blank `PrintLab Suite` project remains reserved and untouched for production; no production configuration, deployment, or real data is authorized.
 
 ## Product identity
 
@@ -117,8 +117,8 @@ Phase 5 Slice 1 is implemented and locally validated for project-owner review. T
 - The MVP supports offline capture/sync of Receive and Pick only under D-103, with visible pending state, unique operation IDs, atomic server validation, and explicit conflict handling; administrative/stock-control actions remain online-only.
 - React, TypeScript, and Vite are approved for the portable static responsive frontend under D-104; SSR and a persistent Node frontend server are excluded, and compatible Simply.com hosting remains possible.
 - Managed Supabase is approved initially for PostgreSQL, Auth/TOTP, protected storage, and trusted functions under D-105, with RLS/atomic workflows, versioned local migrations, independent recovery evidence, and provider adapters for future company-server migration.
-- The project owner has a blank default Supabase project ready; its development/staging/production role and hardening are not yet approved, and it contains no approved production setup.
-- The existing blank Supabase project is reserved for staging under D-106; local CLI/Docker supports development, and a separate clean production project will be created near cutover from reviewed migrations with no automatic production deployment.
+- Under D-126, the existing blank hosted `PrintLab Suite` Supabase project is reserved as production and must remain untouched throughout Slice 2.
+- A separate hosted `PrintLab Suite Development` project in the `PrintLab` organization and Frankfurt region is approved for fake-data development and database/policy testing because Docker cannot be installed on the current Windows computer.
 - Username-first login is preserved through an isolated trusted Supabase Auth adapter under D-107; optional email is separate, passwords remain only in Auth, registration is closed, TOTP/recovery/audit rules remain enforced, and future provider replacement is contained.
 - Offline movements retain named/shared-session attribution but remain provisional until the server reauthorizes current identity, permission, context, and stock under D-108; revoked/conflicting actions are reviewed rather than accepted or lost.
 - Brevo is approved as the initial replaceable transactional provider under D-109, using a Suite-owned idempotent outbox, delivery webhooks/status, visible retryable failures, separated sender domain, and staging recipient controls.
@@ -155,7 +155,7 @@ Its values, sample records, formulas, actions, and workflows are illustrative. T
 
 - Final module list and names
 - Additional calculator modules or later production examples beyond the six approved initial regression baselines
-- Physical inventory database schema, QR encoding, scanner/camera implementation, and offline/error-recovery architecture
+- Remaining operational inventory schema extensions, QR encoding, scanner/camera implementation, and offline/error-recovery architecture beyond the approved Slice 2 foundation
 - Detailed Die Library implementation mapping beyond the approved Die Cut Designer baseline and initial usable-quantity lifecycle
 - Security operating-policy and architecture implementation details, including provider configuration, device recognition, break-glass operations, session metadata, and audit retention/export/storage controls
 - Exact offline export/import packaging, reconciliation procedure, and independent cutover/rollback operation
@@ -164,5 +164,5 @@ Its values, sample records, formulas, actions, and workflows are illustrative. T
 
 ## Immediate next milestone
 
-Review the complete Slice 1 diff and validation evidence, then explicitly approve or reject its local commit. Slice 2 does not begin until Slice 1 is accepted and the project owner instructs the work to continue.
+Review the complete Slice 2 diff and validation evidence. Commit only after explicit approval; do not push, publish, deploy, configure production, or begin Slice 3 as part of that approval.
 
