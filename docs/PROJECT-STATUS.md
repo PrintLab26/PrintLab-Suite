@@ -26,7 +26,7 @@ Phase 4 architecture is complete for local Operational Inventory MVP implementat
 - The initial launch supports up to five users on shared Windows PCs, personal PCs, and phones, with onsite and remote access and full application functionality on phones.
 - Unsigned ordinary access is limited to eligible onsite company workstations; every remote session requires named-user sign-in.
 - Eligible unsigned-access workstations are company-owned or explicitly approved Windows PCs on the onsite company network; personal PCs and phones always require sign-in.
-- Named users use PrintLab Suite-managed usernames and passwords. Supabase is the preferred initial provider, pending architecture review, and future migration to a company-managed server is required.
+- Named users use PrintLab Suite-managed usernames and passwords. Supabase is the approved initial provider behind migration-ready adapters, and future migration to a company-managed server remains required.
 - Registration is closed: the project owner manages account creation, deactivation, permissions, and password resets; signed-in users can change their own passwords.
 - Named users sign in with a project-owner-assigned unique username; email is optional account metadata and is not required for sign-in.
 - Passwords use a NIST-aligned policy: minimum 15 characters, support for at least 64 characters and passphrases, compromised-password screening, no composition formula, and no routine expiry.
@@ -137,6 +137,7 @@ Phase 4 architecture is complete for local Operational Inventory MVP implementat
 - D-122 defines Warning for successful degradation, Error for safe isolated failure, and Critical for integrity/security/core-availability/recovery risk, with trusted classification and immediate deduplicated Critical alerts only.
 - D-123 limits sanitized technical-log view/export to the protected Technical integrations permission, gives ordinary users only safe reference messages, keeps events read-only, and audits protected access without merging other permissions.
 - D-124 emails the first Critical incident immediately, groups identical repeats for 30 minutes, sends one four-hour unresolved reminder and one confirmed-recovery notice, and uses deterministic outbox identities to prevent duplicate logical emails.
+- D-125 requires rereading and following the implementation plan and governing records before every development task, prohibits invented requirements or silent deviations, and requires project-owner approval plus record updates before material uncovered cases are implemented.
 
 ## Prototype coverage
 

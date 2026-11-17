@@ -25,6 +25,7 @@ Before making changes, read this file and the following project records complete
 12. Preserve unrelated user changes.
 13. Prefer reversible, narrowly scoped changes.
 14. Do not introduce a frontend framework, backend, database, authentication system, or production architecture before requirements and architecture are approved.
+15. Before every implementation task, reread `docs/IMPLEMENTATION-PLAN.md` and the required project records above. Follow approved decisions and the active slice; never invent missing requirements or silently deviate. If a newly discovered issue would change behavior, scope, workflow, calculations, units, data, permissions, architecture, provider boundaries, or acceptance criteria, stop before implementing that change, explain it to the project owner, and obtain explicit approval first.
 
 ## Skills and Development Workflow
 

@@ -1266,3 +1266,14 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Delivery safety: Alert/reminder/recovery messages use deterministic outbox identities so retries do not duplicate the logical email. Delivery failure remains visible and retryable under D-109.
 - Content: Messages contain a safe summary, environment, incident/reference identity, timing, repeat count where useful, and owner action—not secrets, stack traces, complete payloads, or unnecessary production/customer content.
 
+## D-125 — Every implementation task must reread and follow the approved plan
+
+- Date: 2026-11-17
+- Status: approved
+- Mandatory review: Before starting or resuming an implementation task, reread `AGENTS.md`, `docs/IMPLEMENTATION-PLAN.md`, and the required project records named by `AGENTS.md`.
+- Traceability: Implement only the active approved slice and behavior supported by current requirements and decisions. Do not invent missing production rules, fields, calculations, units, permissions, workflows, integrations, provider behavior, or acceptance criteria.
+- New material issue: When development reveals an uncovered edge case, conflicting records, missing production value, or proposed deviation that can affect user-visible behavior, scope, workflow, calculations, units, data, permissions, architecture, provider boundaries, recovery, or acceptance evidence, stop before implementing that change.
+- Owner approval: Explain the evidence, practical effect, and available options to the project owner; obtain explicit approval and update the governing records before implementation resumes.
+- Implementation detail boundary: Ordinary reversible code-level choices that do not change approved behavior or architecture may proceed within the active slice, but must follow the development standards and be documented when non-obvious.
+- No silent correction: Do not silently reinterpret requirements, optimize proven production logic, resolve record conflicts by guesswork, or use prototype behavior as authority where approval is absent.
+

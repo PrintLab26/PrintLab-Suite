@@ -8,7 +8,7 @@ Status values: `Not started`, `In discovery`, `Draft`, `Validated`, `Approved`.
 | --- | --- | --- |
 | Users | Initial launch is limited to five users, with onsite and remote access from shared Windows PCs, personal PCs, and fully functional phones. Device-management and platform-support details remain unresolved. | In discovery |
 | Roles | Which actions require operator, manager, or administrator rights? | In discovery |
-| Authentication | Suite-managed named usernames and passwords with closed registration, TOTP MFA where required, owner-managed recovery, and migration-ready Supabase preference. Core requirements are defined; technical implementation is deferred to architecture review. | Draft |
+| Authentication | Suite-managed named usernames and passwords with closed registration, TOTP MFA where required, owner-managed recovery, and the approved migration-ready Supabase adapter architecture. | Approved |
 | Languages | Who approves Danish and English production terminology? | In discovery |
 | Units | Which units, precision, rounding, and conversion rules are authoritative? | Not started |
 | Audit | Named security and administrative events are traceable; ordinary operational work does not require employee attribution. Core scope is defined; retention, export, and storage controls are deferred. | Draft |
@@ -350,6 +350,8 @@ PrintLab Suite must remain technically independent from the existing PrintLab ap
 
 ## Maintainability and developer handoff
 
+- Before every implementation task, reread the approved implementation plan and mandatory project records; implement only the active slice and trace material behavior to approved requirements/decisions.
+- Do not invent uncovered production behavior. Stop before any material deviation or newly discovered case that affects behavior, calculations, units, data, permissions, workflow, architecture, provider boundaries, recovery, or acceptance; obtain project-owner approval and update the governing records first.
 - Follow `DEVELOPMENT-STANDARDS.md` for all production Suite code.
 - Organize code by clear domain/application responsibility with narrow documented interfaces and no hidden cross-module dependency.
 - Use descriptive names, explicit units, documented data ownership/permissions/failure behavior, and decision references for important business rules.

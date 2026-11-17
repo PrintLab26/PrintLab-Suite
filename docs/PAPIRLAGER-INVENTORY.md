@@ -137,10 +137,9 @@ Mark ordered with expected date → confirm delivered
 - Existing movements are imported as visibly labelled read-only Legacy Papirlager history when reliable structured export is available, preserving only source fields. Otherwise a dated protected CSV archive is retained. Legacy movements never determine Suite opening stock.
 - Before cutover, every migrated substrate and Lak & Lim product receives a tested Suite QR pair. At cutover, Suite labels replace active Papirlager labels; old mappings/printable artifacts remain only in the protected rollback archive and are not accepted by Suite.
 
-## Decisions still required
+## Implementation and cutover details still required
 
-1. Technical contact, server/database access, reliable export capability, and backup/restore evidence required for future architecture and migration planning.
+1. Owner-provided offline export samples and reliable export packaging for migration rehearsal; no direct Papirlager access or runtime connection is allowed.
 2. Exact rollback-period duration and operational success criteria before Papirlager retirement.
-3. Email provider, sender/domain configuration, delivery monitoring, and retry implementation.
-4. Final production database and hosting, offline export/import packaging, manual operational freeze/handover, monitoring, and rollback/reactivation procedures.
-
+3. Approved Brevo sender/domain/recipient configuration and delivery setup under the existing email decisions.
+4. Production Supabase configuration, company-host migration, offline import packaging, manual operational freeze/handover, monitoring, and rollback/reactivation procedures under the approved architecture.

@@ -1,10 +1,18 @@
 # PrintLab Suite Development Standards
 
-Status: Approved under D-095 on 2026-11-16. These standards are technology-neutral until the production architecture is approved.
+Status: Approved under D-095 on 2026-11-16 and reinforced by D-125 on 2026-11-17. Apply them with the approved architecture and active implementation slice.
 
 ## Purpose
 
 Code must be straightforward for a future developer to locate, understand, test, adjust, and extend. Working behavior alone is not sufficient; business intent, safety boundaries, provenance, and verification must travel with the implementation.
+
+## Plan adherence and change control
+
+- Before starting or resuming implementation, reread the current implementation plan and mandatory project records listed in `AGENTS.md`.
+- Trace each implementation task to an approved slice, requirement, and durable decision. If no approved source exists for a material behavior, do not invent one.
+- Treat an uncovered edge case, conflicting instruction, missing production value, or requested architectural deviation as a decision point when it can affect user-visible behavior, calculations, units, data, permissions, provider boundaries, recovery, or acceptance evidence.
+- Stop before implementing such a decision point, report the evidence and practical options to the project owner, obtain explicit approval, and update the governing records before resuming.
+- Ordinary code-level choices that do not change approved behavior or architecture remain implementation details, but they must stay simple, reversible, documented where non-obvious, and within the active slice.
 
 ## Organization
 

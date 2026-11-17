@@ -111,15 +111,15 @@ PrintLab Brand Kit v1.1 is the visual source of truth. Preserve the approved HTM
 
 ## Provisional
 
-Prototype records, metrics, formulas, calculation outputs, fields, actions, workflows, module names, administrative ownership and configuration permissions, data models, integrations, and technical architecture remain illustrative and unapproved.
+The static prototype's sample records, metrics, and any behavior not explicitly approved remain illustrative. Production service values, physical custody details, exact recipient addresses, and later calculator/die implementation remain gated. The Operational Inventory MVP requirements and local implementation architecture are approved only to the extent recorded in current decisions and `docs/IMPLEMENTATION-PLAN.md`.
 
 ## Current task
 
-Maintain the approved local prototype foundation and complete Papirlager inventory-model requirements without starting production architecture or modifying the existing Papirlager application.
+Review and commit the D-125 plan-adherence governance update, then begin only Slice 1 from `docs/IMPLEMENTATION-PLAN.md` locally with fake data and no external connections.
 
 ## Known blockers
 
-- Security implementation details remain for operating policy and Phase 4 architecture review but no longer block functional discovery.
+- Production operating values and external configuration remain gated, but they do not block the approved local Slice 1 scaffold.
 - The active calculator catalogue is initially inventoried, but operational ownership, authoritative formulas, lookup tables, exceptions, tolerances, rounding, and outputs have not been confirmed.
 - Five Label Calculator cases captured through the deployed application's real browser workflow are approved as the initial regression baseline; historical production examples may supplement them later.
 - Five Flowpack cases covering lookup, fractional table basis, multi-design lanes, lane enforcement, three-across mode, and zero-input validation are approved as the initial regression baseline.
@@ -174,8 +174,8 @@ Maintain the approved local prototype foundation and complete Papirlager invento
 - Material migration uses owner-provided offline files, an independent Suite test copy, physical reconciliation, separately approved manual operational freeze/export, explicit owner approval for Suite authority, and rollback readiness before ending Papirlager use under D-072. No connection or legacy change is authorized.
 - Papirlager movements migrate as visibly labelled read-only legacy history when reliably exportable, otherwise as a protected dated CSV archive under D-073. They never determine Suite opening stock.
 - Tested Suite QR pairs replace active Papirlager labels only at approved cutover under D-074. Old mappings/artifacts remain protected for rollback, Suite rejects old values, and no current label change is authorized.
-- Individual roll/container identities and partial-roll or partial-container tracking remain excluded initially. The Papirlager technical source, final database/hosting, backup and restore evidence, production stable-ID mapping, integration access, rollback duration, email provider, and retirement mechanics remain architecture or operating-policy decisions.
-- The consolidated initial Papirlager / Material Inventory functional baseline is approved under D-075. Final technical integration design remains unapproved.
+- Individual roll/container identities and partial-roll or partial-container tracking remain excluded initially. Offline export samples, production stable-ID mapping, rollback duration, exact service configuration, and retirement mechanics remain implementation or operating-policy work under the approved no-connection architecture.
+- The consolidated initial Papirlager / Material Inventory functional baseline is approved under D-075, with implementation governed by the approved architecture and offline migration boundaries.
 - Dashboard discovery started with D-076: actionable operational attention items and their direct workflows take priority over general totals; prototype cards remain illustrative.
 - Under D-077, low-stock materials with active orders stay visible at reduced urgency with remaining physical stock, ordered quantity, expected date, and direct order access; overdue open orders become high urgency again.
 - D-078 orders dashboard attention as Urgent, Needs attention, then Being handled; within a level, overdue and oldest unresolved items lead, and status never relies on colour alone.
@@ -226,10 +226,11 @@ Maintain the approved local prototype foundation and complete Papirlager invento
 - D-122 defines Warning, Error, and Critical technical severities; trusted rules classify them, isolated Errors do not email, Critical integrity/security/availability/recovery risks alert immediately, and repeated events require grouping rather than email storms.
 - D-123 gives ordinary users only safe reference messages, limits sanitized read-only technical-log view/export to Technical integrations permission, audits protected access, and preserves independent protected permissions.
 - D-124 immediately alerts the first Critical incident, groups identical repeats for 30 minutes, sends one four-hour unresolved reminder plus one confirmed-recovery notice, and prevents duplicate logical messages through deterministic outbox identity.
+- D-125 requires every implementation task to reread and follow the plan/governing records, prohibits invented material behavior and silent deviations, and requires owner approval plus documentation updates before implementing uncovered material cases.
 
 ## Last completed action
 
-Created the reviewed implementation sequence in `docs/IMPLEMENTATION-PLAN.md`, moved the roadmap to Phase 5 readiness, and limited the first coding batch to a local React/TypeScript/Vite branded bilingual shell with fake data and no external connections.
+Recorded the owner's mandatory plan-reread and no-invention/no-silent-deviation rule under D-125; the previously reviewed architecture checkpoint was committed locally as `914f51c` and not pushed.
 
 ## Next recommended action
 

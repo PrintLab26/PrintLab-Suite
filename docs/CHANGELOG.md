@@ -4,6 +4,10 @@ This file records completed project changes. Planned work belongs in `NEXT-STEPS
 
 ## 2026-11-17
 
+- Committed the reviewed requirements/architecture checkpoint locally as `914f51c` without pushing.
+- Added D-125 and mandatory project instructions requiring every implementation task to reread and follow the plan, prohibiting invented material requirements or silent deviations, and requiring owner approval before uncovered material cases are implemented.
+- Corrected stale current-state wording for approved Supabase/email/hosting architecture and Papirlager's remaining offline implementation/cutover details.
+- Removed Markdown whitespace reported only after the previously untracked documentation was staged.
 - Completed the local Operational Inventory MVP architecture baseline through D-124 and confirmed that remaining recipient/USB/runbook details are production setup rather than scaffolding blockers.
 - Added `docs/IMPLEMENTATION-PLAN.md` with feature-oriented source boundaries, nine gated delivery slices, verification strategy, external-service restrictions, and a narrowly scoped local-only first coding batch.
 - Advanced the roadmap and active queue from requirements/architecture discovery to the pre-implementation documentation checkpoint without configuring services, deploying, or adding production code.

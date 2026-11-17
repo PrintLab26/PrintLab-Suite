@@ -1,6 +1,6 @@
 # Operational Inventory MVP Implementation Plan
 
-Status: ready for pre-implementation review  
+Status: ready for pre-implementation review
 Last updated: 2026-11-17
 
 ## Purpose
@@ -9,6 +9,9 @@ This plan turns the approved requirements and architecture into small, locally t
 
 ## Non-negotiable boundaries
 
+- Before every implementation task, reread this plan plus `AGENTS.md`, `README.md`, `docs/MEMORY.md`, `docs/PROJECT-STATUS.md`, `docs/DECISIONS.md`, `docs/REQUIREMENTS.md`, and `docs/NEXT-STEPS.md`.
+- Implement only the active approved slice and its cited decisions. Do not invent missing production rules, fields, calculations, permissions, workflows, integrations, or acceptance criteria.
+- When development reveals an uncovered material case, conflicting records, or a proposed deviation, stop before changing behavior or architecture, present the finding and options to the project owner, and obtain explicit approval. Update the governing records before implementation resumes.
 - Keep PrintLab and Papirlager untouched, disconnected, and operationally independent.
 - Use only fake, clearly non-production data during local development.
 - Do not connect the blank hosted Supabase staging project until a separate implementation step is reviewed and approved.
@@ -184,4 +187,3 @@ It must not connect Supabase, Brevo, Vercel, GitHub Pages, company hosting, DNS,
 - Supplier ordering automation.
 - Native Windows/mobile applications or required PWA installation.
 - Paid monitoring, paid backup/PITR, or recurring Vercel hosting.
-
