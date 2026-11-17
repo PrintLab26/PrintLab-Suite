@@ -1,10 +1,10 @@
 # Project Memory
 
-Last updated: 2026-11-11
+Last updated: 2026-11-17
 
 ## Current project phase
 
-Phase 3 — requirements discovery. The visual foundation is approved; production implementation is gated by functional discovery and validation.
+Phase 4 architecture is complete for local Operational Inventory MVP implementation. Phase 5 Slice 1 may begin after the accumulated documentation/architecture checkpoint is reviewed and explicitly committed; production configuration and deployment remain separately gated.
 
 ## Approved product identity
 
@@ -115,7 +115,7 @@ Prototype records, metrics, formulas, calculation outputs, fields, actions, work
 
 ## Current task
 
-Maintain the approved local prototype foundation and begin Die Cut Designer characterization without starting production architecture.
+Maintain the approved local prototype foundation and complete Papirlager inventory-model requirements without starting production architecture or modifying the existing Papirlager application.
 
 ## Known blockers
 
@@ -137,16 +137,103 @@ Maintain the approved local prototype foundation and begin Die Cut Designer char
 - Corona & UV requires an explicit speed from `0` through `40 m/min` in `0.5 m/min` increments. Explicit `0` is valid as the stopped-web case; blank, negative, above-maximum, non-numeric, and off-step values are rejected without changing valid calculations.
 - The complete Corona & UV configured matrix and representative cases U-01 through U-06 are approved as the initial regression baseline; invalid speed acceptance remains excluded under D-037.
 - The approved user-facing module name is Die Cut Designer; `DieCutCalculator` remains only as a legacy source identifier where applicable.
-- Papirlager data ownership and workflows are not mapped.
-- Inventory, die-library, scanner, dashboard, and integration requirements remain unapproved.
+- Die Cut Designer source and representative live workflows are characterized at PrintLab-App commit `3d4ca9b`, including fixed margins, machine limits, geometry, purchase states, library persistence, and phone layout.
+- The current Die Cut Designer is approved as working correctly as-is. Its present Simple/Advanced behavior, purchase readiness, invalid-geometry messages, integer normalization, calculations, persistence, library, purchase, and export behavior must be preserved without correction under D-040.
+- Cases DD-01 through DD-08 plus the characterized library, persistence, purchase, and phone workflows are the approved initial Die Cut Designer regression baseline.
+- Papirlager's initial public and administrative workflow inventory is recorded in `docs/PAPIRLAGER-INVENTORY.md`. Current stock uses product-level whole-item counts across media, dies, and coatings/adhesives, with direct and QR movements, minimum thresholds, ordering/delivery state, movement history, and basic user administration.
+- Suite preserves Papirlager's whole-roll media counts. Metres per roll are specified by the project owner on each purchase order or receipt group rather than fixed on the substrate type; available metres are summed across received groups under D-041 and D-042.
+- Different full-roll lengths may coexist for one substrate and must remain separate stock groups with combined substrate totals under D-043.
+- Media picking automatically uses the only available length group or requires the operator to select the actual full-roll length when multiple groups exist under D-044. One roll is removed from that group and the movement retains its length and metre change.
+- Media purchase orders do not add stock until the operator confirms actual roll quantity and metres per roll. Only actual received stock is added, with ordered-versus-actual variance retained under D-045.
+- Media low-stock status uses a project-owner-editable full-roll count per substrate and triggers at or below that count. Metres remain informational under D-046.
+- Initial supplier purchasing remains external. Suite alerts the project owner and tracks the pending order after the external purchase, but sends nothing to the supplier under D-047.
+- The pending media order captures required roll quantity, metres per roll, order and expected-delivery dates; optional supplier, reference, and notes; and calculated total metres. Saving it does not add stock under D-048.
+- Inventory email policy is approved under D-050: first threshold crossing, expected-date reminder, daily overdue digest, and receipt variance; suppress repeat low-stock notices during active orders and skip matching-receipt emails.
+- Notification recipients are configurable from the initial release through protected audited settings. Multiple recipients independently subscribe to low stock, delivery reminders, overdue summaries, and receipt differences under D-051; substrate/category routing is excluded initially.
+- Pending media orders use awaiting, partially received, received, overdue, and cancelled states. Authorized audited actions include edit, date change, full/partial receipt, cancellation with reason, and closing an undelivered remainder with reason under D-052.
+- Material Inventory contains substrates and coatings/adhesives. Die cuts, physical quantities, technical data, geometry, specifications, and files belong only to the Die Cut Designer / Die Library under D-053.
+- Die migration is staged: Papirlager remains unchanged and authoritative through copy/reconciliation and physical validation; Suite authority and Papirlager die-section retirement require later explicit approval.
+- Identical physical dies use one shared usable-quantity record under D-054: one working die plus any new spares. Damaged dies are immediately discarded through an audited decrement; individual IDs, condition, maintenance, and repair tracking are excluded initially.
+- Each die has an owner-editable usable-quantity reorder trigger. Reaching it produces persistent in-app and configurable email alerts under D-055.
+- Lak & Lim tracks full-container count and kilograms per container, derives total kilograms, and uses an editable container-count threshold under D-056. Partial opened-container contents are excluded initially.
+- Each Lak & Lim product has one fixed kilograms-per-container value under D-057; multiple package-size groups are not required.
+- Substrates and Lak & Lim preserve separate product-level Receive and Pick QR workflows with exact pre-commit confirmation under D-058. Die cuts are excluded from material QR codes.
+- Suite embeds stable material QR generation with preview/test, PNG/PDF output, unchanged reprinting, and protected audited replacement that invalidates old codes under D-059.
+- Manual material corrections are protected append-only movements targeting exact groups/products, requiring approved reasons, preventing negative stock, and using a separately assignable permission held by the owner initially under D-060.
+- Inventory history removes Clear history and remains append-only, server-side, paginated/filterable, CSV-exportable to authorized users, backed up, and non-destructively archivable under D-061. Exact infrastructure and retention remain deferred.
+- Ordinary operational users may view/search inventory movements; CSV export uses a separate protected permission held by the owner initially, with every export audited under D-062.
+- Each substrate and Lak & Lim product has one fixed storage location shared by all of its groups/containers under D-063; per-item and multi-location tracking are excluded initially.
+- Each substrate product has one fixed width under D-064. A future width creates a separate same-name product with independent identity, stock, threshold, location, QR codes, orders, and history.
+- Evidence-based substrate master, conditional film/self-adhesive technical fields, purchase/receipt fields, and derived metres/m² are approved under D-065. Shipment/customer/pallet/reel/barcode and individual-roll details are excluded.
+- Distinct supplier constructions remain separate substrate products under D-066. They may share a reporting category but their stock, technical data, QR codes, thresholds, locations, orders, and history do not merge.
+- Planned jobs do not reserve or reduce substrate inventory under D-067. Full-roll quantity remains the physical storage count until a confirmed Pick movement.
+- Picked substrate rolls remain in the print room to climatize and never return to available warehouse stock under D-068. There is no substrate Return action and post-pick partial/unused state is outside the full-roll model.
+- Pick history alone records print-room transfer under D-069; no separate balance, climatization list/timer, readiness state, or job linkage is required initially.
+- Material Inventory includes a protected Stock count workflow under D-070: substrate length groups and Lak & Lim containers are physically counted, reviewed, and only differences append corrections; print-room rolls are excluded.
+- Inventory and Die Library use central Suite accounts and permissions under D-071. Papirlager credentials/user lists do not migrate; protected inventory permissions remain separately assignable and owner-held initially.
+- Material migration uses owner-provided offline files, an independent Suite test copy, physical reconciliation, separately approved manual operational freeze/export, explicit owner approval for Suite authority, and rollback readiness before ending Papirlager use under D-072. No connection or legacy change is authorized.
+- Papirlager movements migrate as visibly labelled read-only legacy history when reliably exportable, otherwise as a protected dated CSV archive under D-073. They never determine Suite opening stock.
+- Tested Suite QR pairs replace active Papirlager labels only at approved cutover under D-074. Old mappings/artifacts remain protected for rollback, Suite rejects old values, and no current label change is authorized.
+- Individual roll/container identities and partial-roll or partial-container tracking remain excluded initially. The Papirlager technical source, final database/hosting, backup and restore evidence, production stable-ID mapping, integration access, rollback duration, email provider, and retirement mechanics remain architecture or operating-policy decisions.
+- The consolidated initial Papirlager / Material Inventory functional baseline is approved under D-075. Final technical integration design remains unapproved.
+- Dashboard discovery started with D-076: actionable operational attention items and their direct workflows take priority over general totals; prototype cards remain illustrative.
+- Under D-077, low-stock materials with active orders stay visible at reduced urgency with remaining physical stock, ordered quantity, expected date, and direct order access; overdue open orders become high urgency again.
+- D-078 orders dashboard attention as Urgent, Needs attention, then Being handled; within a level, overdue and oldest unresolved items lead, and status never relies on colour alone.
+- D-079 allows ordinary users to see operational attention items and view their records, but every dashboard action keeps its destination permission and protected administrative details stay off shared onsite views.
+- D-080 refreshes dashboard data on open, after relevant actions, on tab/app return, and every 60 visible seconds; it includes manual refresh, last-update time, and an explicit stale warning after failure. Email covers approved events while the app is closed.
+- D-081 removes the dashboard's prototype quick calculator. Contextual, permission-aware shortcuts open the full approved calculator, scanner, delivery, inventory, and Die Cut Designer workflows instead.
+- D-082 adds at most five recent operational material/order/count/die events below the dashboard's primary content, using recorded actor or shared-session attribution and excluding protected security/account activity.
+- D-083 limits main dashboard summary cards to exact, selectable Urgent, Needs attention, and Being handled counts; general stock/die totals remain in their modules.
+- D-084 prohibits dashboard dismiss/snooze. Attention resolves only through source workflows; receipt variances require authorized audited review with an optional note and do not alter the physical receipt.
+- D-085 requires phone/desktop dashboard parity. Phones use a single-column priority-first flow, prominent scanning, direct primary actions, large touch targets, and expandable secondary detail.
+- D-086 keeps one non-customizable initial dashboard hierarchy across shared and personal devices; permissions and responsive layout may adapt without hiding required attention.
+- D-087 defines a verified all-clear state with zero counters, last-update time, shortcuts, and recent activity; stale data must warn and can never claim all clear.
+- D-088 uses Europe/Copenhagen for dashboard due/overdue boundaries and operational timestamps for all users, regardless of device-local timezone.
+- The consolidated initial dashboard functional baseline is approved under D-089; its technical data-query, event, cache, backend, and deployment implementation remains deferred.
+- D-090 requires complete runtime independence from PrintLab and Papirlager. Legacy source may be read and useful code/behavior copied into isolated Suite modules; approved improvements apply only in Suite; owner-provided offline files may support one-time migration/reconciliation; no connection, synchronization, shared service, or legacy edit is allowed.
+- D-091 makes Suite the sole authority for all records stored inside it. Approved offline imports become independent Suite records with no legacy identifier lookup, fallback request, runtime verification, or availability dependency.
+- D-092 requires owner-supplied offline files, validation without guessing, non-authoritative preview, physical reconciliation, owner approval, retained migration evidence, and step-by-step non-technical guidance when the migration is performed.
+- D-093 allows test imports and pre-live opening imports to be cancelled/rerun with retained evidence, but once real Suite operations depend on them, the opening record is immutable and errors use approved append-only corrections.
+- D-094 requires exact provenance, regression evidence, and approved-difference records for copied legacy modules; they evolve independently and never auto-update.
+- D-095 and `docs/DEVELOPMENT-STANDARDS.md` require clear domain organization, narrow documented interfaces, descriptive names/units, explanations of non-obvious business intent, decision links, tests, and maintained developer/operational handoff guidance.
+- D-096 approves D-090 through D-095 as the consolidated legacy-independence, offline-migration, copied-code, and future-developer maintainability baseline.
+- D-097 selects the Operational Inventory MVP first: Suite identity/permission/audit foundation, responsive bilingual shell, substrates/Lak & Lim inventory, orders/email/QR/history/counts/corrections, action dashboard, and guided offline import; calculators and Die Cut Designer/Die Library follow later.
+- D-098 excludes calculators, Die Cut Designer/Library, their dashboard content, coming-soon placeholders, fake/simulated production data, and every legacy-app link/handoff from MVP; navigation shows only completed inventory functionality.
+- D-099 requires evidence across five-user/device access, identity/permissions, complete inventory/QR/order/email/dashboard/history/import workflows, concurrency safety, bilingual/responsive/accessibility behavior, backup restoration, and an explicit owner end-to-end go-live approval.
+- D-100 blocks known stock-integrity, duplicate, authorization, audit/history, restore, credential/data-exposure, and core-workflow defects; minor issues require documented safe workarounds and owner acceptance; normal targets are three-second interactions, 60-second dashboard refresh, and five-minute immediate-email provider handoff.
+- D-101 approves D-097 through D-100 as the consolidated Operational Inventory MVP scope and release-readiness baseline; architecture, implementation evidence, owner acceptance, and explicit go-live approval remain required.
+- D-102 selects one responsive browser-based desktop/mobile web application; no native client or required PWA installation, with phone QR camera access through HTTPS browser permission.
+- D-103 permits offline Receive/Pick capture only, using a visible browser-local idempotent queue and server-side atomic validation/conflict results; corrections, counts, imports, QR replacement, orders, identity/permissions, recipients, and configuration remain online-only.
+- D-104 selects React, TypeScript, and Vite for a portable client-side responsive frontend that builds to static assets, can use compatible Simply.com HTTPS hosting, has no SSR/persistent Node frontend server, and supports service-worker/IndexedDB offline behavior without required installation.
+- D-105 selects managed Supabase initially for PostgreSQL, Auth/TOTP, protected storage, and trusted functions; requires RLS/least privilege, atomic stock workflows, versioned migrations/tests, independent recovery evidence, and provider adapters for later migration.
+- The owner has a blank Supabase project with default settings ready; its environment role and hardening remain undecided and no production data/configuration is approved yet.
+- D-106 reserves the blank hosted Supabase project for non-production staging, uses local CLI/Docker and fake data for development/tests, and requires a separate clean production project later from the same migrations with explicit deployment approval.
+- D-107 preserves username/password login through a trusted replaceable adapter to a hidden Supabase Auth identity; optional email is separate, passwords are never stored/logged by Suite, registration stays closed, and TOTP/recovery/revocation/audit rules remain.
+- D-108 permits offline capture only after approved online session establishment, records named/shared and device/session attribution, keeps actions provisional, reauthorizes everything on sync, and flags revoked/conflicting work without bypassing MFA or silently losing it.
+- D-109 selects Brevo behind a replaceable trusted adapter, with a Suite-owned deterministic outbox, validated delivery webhooks/status, safe retries, a separate authenticated sender domain, staging allowlist, and no browser/Git secrets.
+- D-110 selects Vercel for initial static frontend hosting, with portable output, staging-safe previews, environment separation, explicit promotion of the exact tested production build, and independent frontend rollback.
+- D-111 narrows Vercel use to the official 14-day Pro trial after local validation, excludes Hobby for company use, adds no payment method, and requires migration to the company host before expiry or a new decision.
+- D-112 selects free company-controlled local logical/database and Storage backups rather than paid Supabase backup/PITR; final implementation/runbook evidence remains required before production.
+- D-113 makes the project owner responsible for manually starting the documented backup tool after each working day with operational changes and before risky imports/migrations/configuration or platform moves; each complete database/authentication plus Storage set must report explicit success/failure.
+- D-114 retains four complete weekly-separated local backup sets per month for six rolling months, capped at 24, and permits oldest-month expiry only after a successful current backup and retained-set check.
+- D-115 keeps retained backup sets only on a designated removable USB drive, verifies the complete set before removing temporary PC files, disconnects it for storage, and explicitly retains the single-drive failure/loss risk.
+- D-116 encrypts USB backup content, keeps password/recovery material separately under company custody and outside USB/Suite/Git/Supabase/backup-PC retained files, and requires encrypted recovery verification.
+- D-117 requires a successful isolated full restore before go-live and every six months afterward, covering database/auth/Storage/application recovery with recorded non-secret evidence and corrective retesting after failure.
+- D-118 preserves every prior valid set after backup-run failure, shows safe corrective guidance, requires retry, forbids silent destination/encryption weakening, and keeps Suite operational while the recovery task remains unresolved.
+- D-119 checks both an owner-assigned USB label and stable unique device/volume identity, fails safely on mismatch, and keeps the exact secure physical location and custody secrets outside Git/Suite/committed records.
+- D-120 uses a free protected Supabase technical-event store with bilingual reference-ID errors, strict secret/content exclusions, separation from immutable audit/history, and deduplicated Brevo alerts for critical failures.
+- D-121 retains technical events for 90 days under a 10,000-event hard cap, cleans oldest noncritical entries first, and never applies that cleanup to audit, operational history, outbox, backup, or restore evidence.
+- D-122 defines Warning, Error, and Critical technical severities; trusted rules classify them, isolated Errors do not email, Critical integrity/security/availability/recovery risks alert immediately, and repeated events require grouping rather than email storms.
+- D-123 gives ordinary users only safe reference messages, limits sanitized read-only technical-log view/export to Technical integrations permission, audits protected access, and preserves independent protected permissions.
+- D-124 immediately alerts the first Critical incident, groups identical repeats for 30 minutes, sends one four-hour unresolved reminder plus one confirmed-recovery notice, and prevents duplicate logical messages through deterministic outbox identity.
 
 ## Last completed action
 
-Received project-owner approval for the complete Corona & UV regression baseline after approving the explicit `0–40 m/min` speed-validation rule.
+Created the reviewed implementation sequence in `docs/IMPLEMENTATION-PLAN.md`, moved the roadmap to Phase 5 readiness, and limited the first coding batch to a local React/TypeScript/Vite branded bilingual shell with fake data and no external connections.
 
 ## Next recommended action
 
-Begin Die Cut Designer characterization while preserving its established operational behavior and the approved Digital Die Designer production constraints.
+Review the complete documentation/architecture diff, obtain explicit commit approval, then implement Slice 1 locally under `docs/IMPLEMENTATION-PLAN.md`.
 
 ## Repository and deployment references
 
@@ -156,4 +243,4 @@ Begin Die Cut Designer characterization while preserving its established operati
 - Hosting configuration: `.openai/hosting.json`
 - Static prototype: `dist/`
 - Original brand archive: `brand/source/PrintLab-Brand-Kit-v1.1.zip`
-- No production deployment architecture has been selected.
+- No external hosting project, production deployment, or backup automation has been configured.

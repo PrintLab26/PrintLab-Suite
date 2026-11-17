@@ -1,7 +1,7 @@
 # Current PrintLab Calculator Inventory
 
-Status: Label, Flowpack, Candy Jar, Roll Length, and Corona & UV initial regression baselines approved
-Inventory date: 2026-11-11
+Status: Initial regression baselines approved for all six active production tools
+Inventory date: 2026-11-13
 
 ## Source boundary
 
@@ -31,7 +31,7 @@ This inventory describes implemented behaviour found in source code. The project
 | Candy Jar Calculator | Estimate candy weight and wrapper printing for Midi or Maxi jar quantities. | Product type (`midi` or `maxi`) and a positive whole-number jar quantity. | Approximate candy weight, adjustment weight, total calculation weight, clicks, length, die-cut stop, and the newly required printed-foil capacity in kilograms. | `src/components/CandyJarCalculator/CandyJarCalculator.tsx`, `src/config/jarConfig.ts` | Complete configured regression baseline approved by the project owner: all 14 overrides, both fallback paths, small-job boundaries, and validation. Fractional acceptance is excluded; Suite requires whole jars. The derived foil-capacity output is required without changing current calculations. |
 | Corona & UV Calculator | Suggest starting settings and warnings for DC330 Mini UV and corona treatment. | Substrate, coating, explicit speed from 0–40 metres per minute in 0.5 increments, and surface condition. | Target UV, minimum UV, gradient, predicted UV, heat-limit state, possible maximum speed, target dyne, corona recommendation, confidence, notes, and warnings. | `src/components/CoronaUvCalculator/CoronaUvCalculator.tsx`, `src/lib/dc330UvCalculator.ts`, `src/lib/dc330CoronaAdvisor.ts` | Complete configured matrix approved as the initial regression baseline: 99 substrate/coating/surface combinations at 15 m/min and 132 speed-boundary combinations matched the current source-backed rules. Invalid typed-speed acceptance is excluded under D-037. |
 | Roll Length Calculator | Estimate material length from roll and core geometry. | Total material thickness, variable core outer diameter and wall thickness or variable direct inner diameter, and roll outer diameter. | Estimated length in metres and core inner diameter used. | `src/components/RollLengthCalculator/RollLengthCalculator.tsx` | Initial multi-core-size regression baseline approved: six positive formula cases, four validation paths, and reset behavior. Formula, unit conversion, and rounding matched current source with zero mismatches. The raw explanatory-line floating-point artifact is explicitly excluded. |
-| Die Cut Designer | Design, validate, save, visualize, and export semi-rotary die specifications and layouts. | Die geometry and layout, gaps, margins, press profile, finisher and cylinder profile, certificate/supplier information, and other simple or advanced settings. | Fit and validation results, label and press utilization, plate and cut positions, repeat limits, warnings/errors, saved die data, visual layout, and export/purchase information. | `src/components/DieCutCalculator/`, `src/features/dieCut/` | Operational baseline approved by the project owner; parity examples not yet captured. The user-facing name is Die Cut Designer under D-039; legacy source identifiers remain unchanged. Its domain model, calculations, optimization, persistence, tests, and integration contract must be preserved as a bounded module rather than rewritten. |
+| Die Cut Designer | Design, validate, save, visualize, and export semi-rotary die specifications and layouts. | Die geometry and layout, gaps, margins, press profile, finisher and cylinder profile, certificate/supplier information, and other simple or advanced settings. | Fit and validation results, label and press utilization, plate and cut positions, repeat limits, warnings/errors, saved die data, visual layout, and export/purchase information. | `src/components/DieCutCalculator/`, `src/features/dieCut/` | Current behavior and representative live workflows at commit `3d4ca9b` are approved as the no-change migration baseline under D-040. The user-facing name is Die Cut Designer under D-039; legacy source identifiers remain unchanged. |
 
 ## Cross-cutting implementation observations
 
@@ -320,6 +320,85 @@ U-03 displayed both the heat-limited and curl-risk warnings. U-04 displayed the 
 - Migration must preserve the complete configured substrate references, coating modifiers, thermal caps, speed scaling, rounding, UV limits, recommended-speed behavior, dyne rules, corona recommendations, confidence levels, notes, and warnings.
 - This evidence does not authorize changing any UV or corona calculation.
 - This is the approved initial Corona & UV regression baseline under D-038; speed-input validation is approved separately under D-037.
+
+## Die Cut Designer live characterization evidence
+
+Test date: 2026-11-13
+Tested application: `https://madfox88.github.io/PrintLab-App/`
+Reviewed source: `Madfox88/PrintLab-App` commit `3d4ca9bf7181d08f15926e3b471812799d481cbc`
+Primary sources: `src/features/dieCut/app/DigitalDieDesigner.tsx`, `src/features/dieCut/src/domain/`, `src/features/dieCut/src/data/`, `src/features/dieCut/src/integration/die-cut-tab-contract.ts`, and `src/components/DieCutCalculator/`
+Method: read-only source inspection plus real browser workflows using synthetic/default data; no source, deployment, production data, or external system was changed
+Console evidence: no browser warnings or errors were reported
+Approval state: approved as the authoritative no-change migration baseline under D-040
+
+### Module and data boundaries
+
+- The module contains four user workflows: calculator/designer, reusable die library, machine profiles, and purchase specification.
+- The integration contract accepts optional initial state, die, press profiles, and finisher profiles and emits active die, layout calculation, purchase specification, supplier-copy text, dirty state, blocking state, saves, and JSON/CSV export payloads.
+- Browser persistence uses schema-versioned local storage under `digital-die-designer-v1`. Invalid saved data enters a recovery screen and is not overwritten automatically.
+- The library supports search, load, duplicate, archive/restore, JSON import/export, and permanent deletion while preventing deletion of the final remaining die.
+- The current seed contains one verified HP Indigo WS6600 press profile, one GM DC330 Mini finisher profile, one certified 200Z/635 mm cylinder profile, and one sample die.
+
+### Authoritative configured constraints
+
+- Press printable width: `317 mm`; maximum print repeat: `980 mm`.
+- Certified cylinder: `200Z`, `635.0 mm` circumference.
+- Semi-rotary recommended plate-repeat range: `190.5–520.7 mm`.
+- Machine software maximum: `558.8 mm`; this is not the normal recommended maximum.
+- Reserved semi-rotary motion zone: `114.3 mm` (`635.0 − 520.7`).
+- Cutting plate margin: fixed `10.0 mm` outside the occupied cut layout on the left, right, leading, and trailing sides.
+- Required plate width is occupied width plus `20 mm`; required plate length is occupied label length plus `20 mm`. The fixed margin is not editable in the designer.
+
+### Calculation rules captured
+
+- Effective label width/length swap when orientation is `90°`.
+- Occupied width = `labels across × effective width + (labels across − 1) × across gap`.
+- Occupied label length = `labels around × effective length + (labels around − 1) × around gap`.
+- Calculated plate repeat = leading cut spacing + occupied label length + trailing cut spacing.
+- When configured, registration-mark pitch replaces calculated plate repeat for machine-limit validation, but cut geometry may not extend beyond that pitch.
+- Layout counts are normalized to positive whole numbers by integer truncation; dimensions must be positive; gaps and cut-position spacing must be zero or greater.
+- Circle diameter is coupled across and around, and its radius is half the diameter. Rounded-rectangle radius may not exceed half the shortest label dimension.
+- Validation separately covers printable width, press repeat, recommended cylinder range, physical web allowance, selected cylinder, supported cutting mode, and fixed plate margin.
+- Geometry status is `invalid` when errors exist, `requiresVerification` when configured verification warnings remain, and otherwise `valid`.
+
+### Representative live cases
+
+| Case | Mode and geometry | Expected/observed result |
+| --- | --- | --- |
+| DD-01 | Simple; seed `48 × 196 mm`, rounded rectangle, `6 × 1`, gaps `4 / 0 mm` | Valid; occupied width `308.0 mm`, width remaining `9.0 mm`, repeat `196.0 mm`, `6` labels/repeat, width use `97.16%`, required plate `328 × 216 mm`, fixed 10 mm margin. |
+| DD-02 | Advanced; same seed with verification states unknown | Geometry calculable; status `requiresVerification`; cut-position and physical-web warnings shown; five required purchase checks incomplete; purchase output is a machine-verification draft. |
+| DD-03 | Advanced; DD-02 plus confirmed cut spacing, registration and sensor requirements, physical web `333 mm` with `5 mm` left/right allowances, and `approved-dieline.pdf` reference | All required checks complete; purchase specification becomes `READY FOR HUMAN REVIEW` and copy/CSV/JSON/print actions are enabled. |
+| DD-04 | Simple; seed changed to `7 × 1` | Invalid; occupied width `360.0 mm`, width remaining `−43.0 mm`, side offset `−21.5 mm`, width use `113.56%`; printable-width and negative-offset errors; all purchase export/print actions disabled. |
+| DD-05 | Simple; seed length changed to `100 mm` | Invalid; repeat `100.0 mm`, below the `190.5 mm` recommended minimum; displayed maximum around count `5`. |
+| DD-06 | Simple; seed changed to `6 × 3` | Invalid; repeat `588.0 mm`, `18` labels/repeat, above the `520.7 mm` recommended maximum. |
+| DD-07 | Simple; `48 × 196 mm` rotated, `1 × 6`, gaps `4 / 4 mm` | Valid; occupied width `196.0 mm`, repeat `308.0 mm`, width remaining `121.0 mm`, side clearance `60.5 mm`, `6` labels/repeat, width use `61.83%`. |
+| DD-08 | Simple; circle diameter `60 mm`, `5 × 3`, gaps `4 / 5.25 mm` | Valid exactly at the `190.5 mm` minimum; occupied width `316.0 mm`, side clearance `0.5 mm`, `15` labels/repeat; purchase output reports diameter `60.0 mm`, machine-direction gap `5.3 mm`, and radius `30.0 mm`. |
+
+### Purchase specification and human-review boundary
+
+- `invalid` geometry blocks copy, CSV, JSON, print, and the header print-summary action.
+- Valid geometry with incomplete machine or supplier checks may be exported only as a visibly labelled draft.
+- A fully checked specification is labelled `READY FOR HUMAN REVIEW`; the application states that a person reviews and sends it manually. It does not send an order automatically.
+- Advanced mode requires the configured machine, cylinder, cut-spacing, registration, sensor, physical-web, material, and dieline checks. Tolerance, supplier-note, and operator-review requirements are configurable in the machine profile.
+
+### Library, persistence, and phone workflow
+
+- New-from-current created a distinct copy; archive hid it from the default list; Show archived exposed it with a Restore action; restore returned it to the active list.
+- Save changes reported `Die saved on this device`; both dies remained after page reload.
+- At a `390 × 844` phone viewport, calculator/designer, library, machines, and purchase-spec navigation remained available, controls remained accessible, and document width equalled viewport width (`390 px`) with no horizontal overflow.
+
+### Preserved observed behavior
+
+1. **Simple-mode purchase readiness:** Simple mode internally marks advanced verification states as not required and disables the finisher's configured purchase-review requirements. The unchanged seed therefore becomes `READY FOR HUMAN REVIEW` in Simple mode even though Advanced mode reports five incomplete required checks. Geometry values are identical; only purchase readiness changes. This current behavior is approved for preservation.
+2. **Invalid-specification reason text:** DD-04 correctly blocks every export, while the banner displays `Exports are disabled until the geometry is valid. .` and disabled-control help ends after `Resolve blocking geometry issues:`. Calculation errors are not included in the policy's displayed reason list. This current behavior is approved for preservation.
+3. **Fractional layout counts:** Entering `2.9` labels across is silently truncated to `2` on commit and calculations proceed. The source intentionally applies integer truncation. This current behavior is approved for preservation.
+
+### Regression-use notes
+
+- The fixed 10 mm all-around cutting-plate margin is already enforced by calculation, import normalization, machine profiles, purchase checks, and the visualizer; it must remain fixed.
+- Geometry validity, purchase readiness, and manual human approval are separate states and must remain distinguishable.
+- No formula, machine limit, saved-data rule, purchase rule, source file, or deployment was changed during characterization.
+- The full characterized current behavior, including the three observations above, is the approved initial Die Cut Designer regression baseline under D-040.
 
 ## Information still required for every calculator
 

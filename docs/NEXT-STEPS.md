@@ -1,15 +1,11 @@
 # Next Steps
 
-This queue is ordered. Each discovery area should produce reviewed requirements and clearly distinguish validated facts from prototype assumptions.
+The Operational Inventory MVP requirements and local implementation architecture are approved. The active queue now follows `IMPLEMENTATION-PLAN.md`.
 
-1. **User, access, and security baseline** — Core requirements approved. Initial scope is up to five users with onsite and remote full functionality on shared Windows PCs, personal PCs, and phones. Named accounts, permissions, TOTP MFA, recovery, persistent-session controls, audit boundaries, and initial ownership are defined. Remaining technical and operating-policy details are deferred to Phase 4 and do not block functional discovery.
-2. **Current PrintLab production-tool inventory** — Initial six-tool source catalogue completed. Label, corrected Flowpack, Candy Jar, multi-core-size Roll Length, and Corona & UV baselines are approved. Continue with Die Cut Designer.
-3. **Formula and example validation** — Capture Die Cut Designer regression evidence. Historical production examples may supplement approved baselines later.
-4. **Papirlager workflow and data mapping** — Map materials, identifiers, stock transactions, locations, ownership, interfaces, and the actual receiving/picking/adjustment workflows without changing Papirlager.
-5. **Material inventory requirements** — Define material types, rolls, batches, suppliers, quantities, units, thresholds, reservations, returns, counts, write-offs, and audit needs.
-6. **Die-library requirements** — Define identifiers, dimensions, shapes, lanes, pitch, equipment compatibility, location, condition, maintenance, files, availability, and retirement.
-7. **Scanner and barcode requirements** — Confirm barcode standards, devices, camera support, scan actions, offline needs, error recovery, and label printing.
-8. **Dashboard requirements** — Define the decisions, real metrics, alerts, permissions, refresh behaviour, and linked actions the dashboard must support.
-9. **Integration boundaries** — Confirm system ownership, stable identifiers, APIs/exports/databases, authentication, read/write limits, synchronization, failure handling, testing, rollback, and support.
-10. **MVP prioritization** — Select the smallest valuable release from approved requirements and define measurable acceptance criteria.
-11. **Technical architecture** — Only after requirements approval, select and review frontend, backend, database, authentication, hosting, integration, observability, backup, recovery, and deployment approaches.
+1. **Review the documentation/architecture checkpoint** — Validate the complete accumulated diff and confirm that it contains requirements, architecture, inventories, standards, and the implementation plan only.
+2. **Commit the checkpoint only after explicit approval** — Do not combine the reviewed baseline with production source code.
+3. **Implement Slice 1 locally** — Scaffold React/TypeScript/Vite, establish the documented feature/domain/shared structure, configure strict build/lint/unit-test commands, and implement the branded responsive bilingual shell with fake content only.
+4. **Validate Slice 1** — Run local automated checks and real desktop/phone browser workflows; report evidence and the complete diff before requesting the next commit.
+5. **Proceed one reviewed slice at a time** — Local Supabase and every later external/staging/production action retain their separate approval gates.
+
+Production setup details such as exact recipient addresses, the physical USB identity/location, secrets, staging connection, DNS, hosting, and deployment are intentionally not required for Slice 1 and remain outside Git.

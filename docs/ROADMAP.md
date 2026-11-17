@@ -25,7 +25,7 @@ Status: complete as a visual foundation
 
 ## Phase 3 — Requirements discovery
 
-Status: next
+Status: complete for the Operational Inventory MVP
 
 - Map users, roles, terminology, and daily workflows
 - Inventory all existing PrintLab calculations
@@ -39,7 +39,7 @@ Deliverable: approved functional specification and MVP scope.
 
 ## Phase 4 — Technical architecture
 
-Status: blocked by Phase 3
+Status: complete for local MVP implementation; production setup remains gated
 
 - Select frontend, backend, database, authentication, hosting, and observability
 - Define bilingual content architecture
@@ -51,9 +51,11 @@ Deliverable: reviewed architecture and implementation plan.
 
 ## Phase 5 — MVP implementation
 
-Status: not started
+Status: ready to start after the documentation/architecture checkpoint is reviewed and explicitly committed
 
 Implement only approved modules and validated calculations. Use staged releases and representative test data.
+
+The ordered implementation slices, validation gates, external-service boundaries, and initial coding batch are defined in `IMPLEMENTATION-PLAN.md`.
 
 ## Phase 6 — Pilot and integration
 
@@ -61,9 +63,9 @@ Status: not started
 
 - Department pilot
 - Calculation reconciliation
-- Read-only legacy integrations first
+- Guided owner-provided offline migration/reconciliation only; no runtime legacy integration
 - Operational monitoring and support process
-- Controlled write integrations where approved
+- Controlled Suite-only corrections and cutover workflows where approved; no legacy writes
 
 ## Phase 7 — Expansion
 

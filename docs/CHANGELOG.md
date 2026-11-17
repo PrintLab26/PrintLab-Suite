@@ -2,6 +2,119 @@
 
 This file records completed project changes. Planned work belongs in `NEXT-STEPS.md` or the requirements records.
 
+## 2026-11-17
+
+- Completed the local Operational Inventory MVP architecture baseline through D-124 and confirmed that remaining recipient/USB/runbook details are production setup rather than scaffolding blockers.
+- Added `docs/IMPLEMENTATION-PLAN.md` with feature-oriented source boundaries, nine gated delivery slices, verification strategy, external-service restrictions, and a narrowly scoped local-only first coding batch.
+- Advanced the roadmap and active queue from requirements/architecture discovery to the pre-implementation documentation checkpoint without configuring services, deploying, or adding production code.
+
+## 2026-11-16
+
+- Approved importing reliable Papirlager movement exports as visibly labelled read-only legacy history, preserving only source fields and excluding any effect on reconciled opening stock.
+- Required a protected dated CSV archive fallback when structured legacy-history import is unavailable or unreliable.
+- Approved generating and test-scanning Suite QR pairs before cutover, replacing active Papirlager labels at cutover, rejecting old values in Suite, and retaining legacy mappings only for protected rollback.
+- Approved the consolidated initial Papirlager / Material Inventory functional baseline while preserving separate architecture, migration, cutover, and legacy-change approval gates.
+- Approved an action-first dashboard direction that prioritizes directly resolvable operational attention items over general totals.
+- Approved keeping low-stock materials with active orders visible at reduced urgency, including physical-stock and delivery context, with overdue orders escalated again.
+- Approved Urgent, Needs attention, and Being handled dashboard levels with overdue/oldest-first ordering and text/icon accessibility cues.
+- Approved ordinary-user visibility of operational dashboard attention while retaining destination permissions and hiding protected administrative details on shared screens.
+- Approved dashboard refresh on open, after relevant actions, on tab return, and every 60 visible seconds, with manual refresh, last-update time, and explicit stale-data warnings.
+- Excluded the prototype's partial quick calculator from the production dashboard and approved contextual shortcuts into complete permission-controlled workflows.
+- Approved a five-event operational recent-activity dashboard section with accurate actor/shared-session attribution, protected-event exclusion, and links to full history.
+- Approved exact selectable Urgent, Needs attention, and Being handled counters while removing decorative general inventory/die totals from the main dashboard.
+- Prohibited dashboard dismiss/snooze and required source-workflow resolution, including authorized audited review of receipt variances without changing physical receipts.
+- Approved full operational dashboard parity on phones and desktops, with single-column mobile priority, prominent scanning, and direct touch-friendly actions.
+- Approved one consistent non-customizable initial dashboard hierarchy across shared/personal devices, with permission and responsive adaptations only.
+- Approved an explicit verified all-clear dashboard state and prohibited stale data from claiming that no items require attention.
+- Approved Europe/Copenhagen as the shared dashboard operational timezone and due/overdue day boundary for onsite and remote users.
+- Approved the consolidated initial dashboard functional baseline while deferring query, event, cache, backend, database, and deployment implementation to architecture.
+- Prohibited every runtime connection, synchronization, shared service, direct access, and legacy edit between Suite and PrintLab/Papirlager while allowing read-only source inspection, isolated code reuse, approved Suite-only improvements, and owner-provided offline migration files.
+- Established PrintLab Suite as the sole authority for all records inside its boundary, including independent records created from approved offline imports without legacy lookup or availability dependencies.
+- Approved an owner-initiated offline import workflow with validation, non-authoritative preview, reconciliation, explicit approval, retained evidence, and required step-by-step non-technical migration guidance.
+- Approved cancellation/rerun of test or pre-live opening imports with retained evidence, while requiring append-only corrections after real Suite operations begin.
+- Required exact source provenance, regression evidence, approved-difference records, and no automatic legacy updates for copied modules.
+- Added approved technology-neutral development standards for modular organization, naming/units, business-rule explanations, contracts, tests, operations, and future-developer handoff.
+- Approved the consolidated legacy-independence, offline-migration, copied-code provenance, and future-developer maintainability baseline.
+- Selected an Operational Inventory MVP as the first release target, including the Suite foundation, substrates/Lak & Lim inventory, orders/email/QR/history/counts/corrections, action dashboard, and guided offline migration while deferring calculator and die modules to later releases.
+- Excluded calculators/die modules and their dashboard content, unfinished placeholders, fake/simulated production data, and all legacy-app links or handoffs from the Operational Inventory MVP.
+- Approved an evidence-based Operational Inventory MVP functional go-live gate covering users/devices, full workflows, permissions, concurrency, accessibility, backup restoration, and explicit owner acceptance.
+- Approved a practical MVP quality/reliability gate blocking operationally serious defects, allowing only owner-accepted minor issues, and setting response, dashboard-refresh, and email-provider-handoff targets.
+- Approved the consolidated Operational Inventory MVP scope, exclusions, functional evidence, and quality/reliability baseline while retaining separate architecture, implementation, acceptance, and go-live gates.
+- Selected one responsive browser-based desktop/mobile web application and excluded native clients and required PWA installation from the MVP.
+- Approved limited offline Receive/Pick capture with visible pending state, idempotent atomic synchronization, and conflict review while keeping administrative and stock-control actions online-only.
+- Selected React, TypeScript, and Vite for a portable static responsive frontend compatible with conventional HTTPS hosting such as Simply.com, without SSR or a persistent Node frontend server.
+- Selected managed Supabase initially for PostgreSQL, Auth/TOTP, protected storage, and trusted functions with RLS, atomic workflows, versioned migrations/tests, independent recovery, and future-provider portability; recorded the existing blank default project without configuring it.
+- Reserved the existing blank Supabase project for staging, required local CLI/Docker fake-data development, and deferred a separate migration-built production project to the approved cutover phase with no automatic production deployment.
+- Approved a username-first trusted Supabase Auth adapter with hidden internal identity, separate optional email, no Suite password storage/logging, closed registration, TOTP/recovery/audit preservation, and future provider portability.
+- Approved provisional attributed offline movements with browser persistence and full server-side identity/permission/stock reauthorization, including safe rejection/review after revocation or conflicts.
+- Selected Brevo for replaceable transactional email delivery with a Suite-owned idempotent outbox, webhook status, retryable failures, sender-domain separation, and staging controls.
+- Selected Vercel for portable static frontend hosting with staging-safe previews, separated environments, explicit tested-build production promotion, and independent frontend rollback.
+- Limited Vercel use to the official 14-day Pro trial after local validation, prohibited Hobby for company use, prohibited a payment method under the zero-recurring-cost path, and required migration to the company host before expiry.
+- Selected free company-controlled local database and Storage backups instead of paid Supabase backup/PITR, with exact operating schedule and retention still gated before production.
+- Approved manual project-owner backups after each working day with operational changes and before risky imports, migrations, configuration changes, or platform moves, requiring explicit complete-set success/failure and first-restore guidance.
+- Approved retention of four complete weekly-separated local backup sets per month for six rolling months, capped at 24 with safe expiry only after a successful replacement and inventory check.
+- Approved USB-only retained-backup storage with intended-drive and complete-set verification, removal of temporary PC files only after success, disconnected custody, and an explicit single-drive failure/loss limitation.
+- Approved encryption of retained USB backups with password/recovery material stored separately under company custody, excluded from code/logs/backups, and verified through the restore procedure.
+- Required an isolated successful full encrypted-backup restore before go-live and every six months afterward, with recorded evidence and immediate corrective retesting after failure.
+- Approved preserving prior valid backups after a failed run, showing safe corrective guidance, requiring retry, and keeping Suite operational without weakening destination or encryption rules.
+- Approved dual identification of the designated backup USB by label and stable device identity, safe failure on mismatch, disconnected company custody, and exclusion of its exact physical location and custody secrets from Git/application records.
+- Selected free protected Supabase technical error monitoring with bilingual reference IDs, sanitized diagnostics, separation from immutable records, and deduplicated Brevo alerts to configurable recipients for critical failures.
+- Approved 90-day technical-event retention with a hard 10,000-event cap, oldest-noncritical-first cleanup, and strict protection of audit, operational history, outbox, backup, and restore evidence.
+- Defined trusted Warning, Error, and Critical technical severities, limiting immediate email to Critical integrity/security/availability/recovery risks and requiring grouped escalation for repeated events.
+- Limited sanitized read-only technical-log view/export to the protected Technical integrations permission, kept ordinary users on safe reference messages, audited protected access, and preserved independent permission boundaries.
+- Approved immediate first-Critical email, 30-minute identical-event grouping, one four-hour unresolved reminder, one confirmed-recovery notice, and deterministic outbox identities preventing duplicate logical alerts.
+
+## 2026-11-13
+
+- Characterized Die Cut Designer source and live workflows at legacy commit `3d4ca9b` without modifying the existing application.
+- Captured fixed 10 mm plate margins, configured press/cylinder limits, representative valid and invalid geometry, advanced purchase-readiness checks, blocked/draft/ready export states, library persistence, and phone layout behavior.
+- Verified save/reload persistence, duplication, archive/restore visibility, no horizontal overflow at `390 × 844`, and a clean browser console.
+- Approved the current Die Cut Designer behavior as the authoritative no-change migration baseline, including Simple-mode purchase readiness, current invalid-geometry messages, and integer normalization of fractional layout counts.
+- Approved cases DD-01 through DD-08 plus the characterized library, persistence, purchase, and phone workflows as the initial regression baseline.
+- Completed an initial read-only Papirlager workflow and data inventory without changing operational data.
+- Documented current product-level whole-item stock across media, dies, and coatings/adhesives; direct and QR movements; low-stock and ordering/delivery state; movement history; users; and observed browser-visible interfaces.
+- Recorded the mismatch between current Papirlager whole-item counts and the Suite prototype's illustrative roll-length, location, and kilometre data.
+- Approved preservation of whole-roll media counts plus a configured full-roll length in metres per media/substrate type, with available metres derived from count times length.
+- Excluded individual roll identities and partial-roll remaining-length tracking from the initial inventory scope.
+- Clarified that metres per roll are chosen on each media purchase order rather than fixed permanently on the substrate type.
+- Required available metres to sum count times metres per roll across received purchase groups, including special-order lengths.
+- Approved simultaneous different-length full-roll stock groups for one substrate, with separate group counts and combined roll/metre totals.
+- Approved automatic single-length media picking and required operator selection of the actual full-roll length when multiple groups are available.
+- Required media-pick history to retain the selected roll length and metre change.
+- Required operator confirmation of actual media quantity and metres per roll before a purchase delivery increases stock.
+- Required ordered-versus-actual receipt variances to remain recorded, with only confirmed physical stock added.
+- Required an owner-editable low-stock roll count for each substrate, triggering at or below the configured number of full rolls.
+- Kept available metres informational rather than using them as the media low-stock trigger.
+- Kept initial supplier purchasing external while requiring Suite to alert the project owner and track the pending order after it is placed.
+- Excluded automatic supplier communication and recorded the current date-only `Bestilt` prompt as insufficient for the desired tracking workflow.
+- Approved structured pending-media-order fields for quantity, roll length, order/delivery dates, optional supplier/reference/notes, and calculated total metres.
+- Required selected inventory notifications to be available by email because Suite may not remain open continuously; technical provider selection remains deferred.
+- Approved immediate low-stock and receipt-variance emails, expected-date reminders, and a daily overdue digest, with suppression of duplicate low-stock notices during active orders.
+- Required inventory email recipients to be configurable through protected audited settings from the initial release.
+- Approved multiple recipients with independent subscriptions for each inventory email event type; substrate- and category-specific routing are excluded initially.
+- Approved awaiting, partially received, received, overdue, and cancelled media-order states with audited edit, full/partial receipt, cancellation, and close-remainder actions.
+- Separated substrates and coatings/adhesives into Material Inventory and die cuts into the Die Cut Designer / Die Library.
+- Approved staged die migration with Papirlager unchanged and authoritative through reconciliation and project-owner approval before Suite authority.
+- Approved one usable-quantity record per die design/type: one working die plus new spares, with damaged dies immediately discarded through audited decrements and no individual asset or repair tracking.
+- Approved an editable usable-quantity reorder trigger per die with persistent in-app and configurable email alerts at or below the threshold.
+- Approved Lak & Lim full-container counts plus kilograms per container, derived total kilograms, editable container-count low-stock triggers, and no partial opened-container tracking initially.
+- Approved one fixed kilograms-per-container value per Lak & Lim product, without multiple package-size stock groups.
+- Approved separate product-level Receive and Pick QR workflows for substrates and Lak & Lim, with exact confirmation before stock changes and no material QR codes for die cuts.
+- Approved an embedded stable QR generator with green Receive/red Pick labels, preview/test, PNG/PDF output, safe reprinting, and protected audited replacement that invalidates old codes.
+- Approved protected append-only material stock corrections with exact group/product targeting, required reasons, non-negative validation, and owner-held initial permission.
+- Removed the destructive Clear history concept and approved server-side append-only movement history with pagination, filters, authorized CSV export, backups, monitoring, and non-destructive archiving.
+- Approved ordinary-user movement-history viewing and a separate owner-held initial CSV-export permission with audited exports.
+- Approved one fixed storage location per substrate and Lak & Lim product, shared by all groups/containers without per-item or multi-location tracking initially.
+- Approved one fixed width per substrate product, with future widths created as separate same-name products with independent stock and workflows.
+- Approved evidence-based substrate master and receipt-group fields, conditional film/self-adhesive specifications, and derived metres/m² while excluding customer, shipment, pallet, reel, barcode, and individual-roll details.
+- Approved separate substrate products for distinct supplier constructions, with optional shared reporting categories but no merged stock or operational records.
+- Excluded planned-job material reservations; substrate stock remains the physical full-roll count until confirmed picking.
+- Excluded substrate returns after picking; picked rolls remain in the print room for climatization and post-pick usage is outside available-stock tracking.
+- Limited print-room transfer tracking to Pick movement history; excluded separate climatization balances, lists, timers, readiness states, and job links initially.
+- Approved a protected material Stock count workflow with per-length-group/container physical counts, difference review, and append-only corrections only where counts differ.
+- Approved central Suite accounts and separately assignable inventory permissions without importing Papirlager credentials or retaining a separate inventory user list.
+- Approved a reconciled staged material migration: non-authoritative test copy, physical count, separately approved final freeze/export, explicit owner approval for Suite authority, and read-only legacy rollback before retirement.
+
 ## 2026-11-11
 
 - Confirmed an initial launch scope of up to five users.
