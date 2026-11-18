@@ -1,6 +1,6 @@
 # Operational Inventory MVP Implementation Plan
 
-Status: active implementation; D-128 account creation implemented and hosted-development validated
+Status: active implementation; D-129 through D-133 recovery requirements approved, implementation not started
 Last updated: 2026-11-18
 
 ## Purpose

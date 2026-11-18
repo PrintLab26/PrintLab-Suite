@@ -40,6 +40,11 @@ PrintLab Brand Kit v1.1 is the visual source of truth. Preserve the approved HTM
 - Passwords require at least 15 characters; at least 64 characters, spaces, and passphrases are supported.
 - Character-composition formulas are not required, and new or changed passwords are checked against common, expected, and known-compromised values.
 - D-128 performs account-creation screening locally inside the trusted server boundary with a versioned common/known-compromised list, predictable-pattern checks, and expected PrintLab/company/user context. No external password-screening request is made, and the local list is not represented as an exhaustive live breach feed.
+- D-129 resets passwords only after direct in-person or known-phone identity verification. Reset immediately revokes all sessions; Suite shows the owner a temporary password once; the owner delivers it privately in person or during that call; it expires after 24 hours or first use and forces a screened replacement before application access.
+- D-130 recovers a lost MFA factor only after owner verification in person or by known phone. It revokes all sessions and the lost factor, uses another verified factor if available or otherwise permits only recovery TOTP enrollment, and requires verified replacement before normal access. An owner with no working factor must use break-glass.
+- D-131 uses a sealed printed one-time owner break-glass envelope kept outside Suite, Git, email, and the backup USB. The once-shown key has only a non-reversible verifier in Suite; use invalidates it, revokes owner sessions/MFA, forces a new screened password and TOTP, and requires a printed replacement pack before access resumes.
+- D-132 replaces a lost/damaged/suspected-opened pack through protected AAL2 invalidation when the owner still has access. A locked-out owner without a pack uses a guided company-controlled provider-administrator recovery; if that is unavailable, provider/company infrastructure support is required. Suite has no hidden bypass.
+- D-133 requires a complete pre-go-live production-pack recovery rehearsal, sealed-pack inspection with each six-month backup restore, an annual full rehearsal, and another full rehearsal after provider migration or material recovery changes. Every full test ends with a replacement pack.
 - Passwords do not expire routinely; changes are required after suspected compromise or a project-owner-initiated reset.
 - The project owner directly verifies identity before a password or MFA reset.
 - Password resets use a single-use temporary password delivered through a separate trusted channel and force a change at the next sign-in.
@@ -85,7 +90,7 @@ PrintLab Brand Kit v1.1 is the visual source of truth. Preserve the approved HTM
 - Access is required both onsite and remotely.
 - Phones must support the full application, not only selected mobile workflows.
 - Protected functions retain their authentication and permission requirements across all devices and locations.
-- Username change rules, password rate limiting, temporary-password expiry and trusted delivery channels, TOTP recovery, break-glass pack generation/custody/testing, technical workstation/network recognition, device-management expectations, supported browser/operating-system versions, and audit export/retention/integrity controls remain for operating policy and architecture review.
+- Username change rules, password rate limiting, technical workstation/network recognition, device-management expectations, supported browser/operating-system versions, remaining session metadata, and audit export/retention/integrity controls remain for operating policy and architecture review. D-129 through D-133 resolve the recovery details previously listed here.
 
 ## Protected legacy applications
 
@@ -122,7 +127,7 @@ The static prototype's sample records, metrics, and any behavior not explicitly 
 
 ## Current task
 
-Present the complete uncommitted D-128/account-creation diff and hosted validation evidence for review. Do not commit, push, publish, deploy, or configure production without explicit approval.
+Present the complete uncommitted D-129 through D-133 recovery-requirements documentation diff for review. Do not implement, commit, push, publish, deploy, or configure production without explicit approval.
 
 ## Known blockers
 
@@ -237,11 +242,11 @@ Present the complete uncommitted D-128/account-creation diff and hosted validati
 
 ## Last completed action
 
-Applied D-128 only to `PrintLab Suite Development`: migration `20261118071237 managed_user_creation` and JWT-protected `create-managed-user` v1 are active. All three hosted SQL suites pass after correcting test assertions to use protected management RPCs instead of RLS-hidden base tables. A real fake-user username-login/TOTP/AAL2/account-creation path returned HTTP 201, preserved the hidden Auth identity, assigned `audit.view`, and wrote immutable audit evidence. The created user was removed; the temporary owner is inactive, permanently banned, permissionless, sessionless, and retained only because immutable audit evidence restricts actor deletion. Health is clear, function logs have no errors or password values, and production remains at zero migrations and zero public tables.
+Approved D-133 recovery rehearsal: complete pre-go-live production-pack test, six-month sealed-pack inspection with backup restore, annual full break-glass test, change-triggered retesting, secret-free evidence, and mandatory replacement packs.
 
 ## Next recommended action
 
-Review this complete diff and hosted evidence. If accepted, explicitly approve commit and push; production remains untouched. After that, continue the separately gated recovery and remaining Slice 3 scenarios. Every completion handoff must recommend the next action without waiting for the project owner to ask.
+Review the complete D-129 through D-133 recovery baseline and documentation diff before implementing recovery. Every completion handoff must recommend the next action without waiting for the project owner to ask.
 
 ## Repository and deployment references
 

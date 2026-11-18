@@ -31,6 +31,11 @@ Phase 5 Slice 3 is in progress. Username-first development login, TOTP browser f
 - Named users sign in with a project-owner-assigned unique username; email is optional account metadata and is not required for sign-in.
 - Passwords use a NIST-aligned policy: minimum 15 characters, support for at least 64 characters and passphrases, compromised-password screening, no composition formula, and no routine expiry.
 - D-128 implements password screening locally in the trusted server boundary with a versioned common/compromised list plus predictable and expected-context checks. It makes no external screening request and is explicitly not an exhaustive live breach feed.
+- D-129 defines owner-managed password reset: direct in-person/known-phone identity verification, immediate session revocation, a once-shown temporary password delivered privately in person or during the verified call, 24-hour-or-first-use expiry, and forced screened replacement before application access.
+- D-130 defines lost-factor recovery: owner verification in person or by known phone, immediate session and lost-factor revocation, remaining-factor use where available, recovery-only TOTP enrollment where not, and verified replacement before normal access. The owner uses break-glass when no factor works.
+- D-131 defines the owner break-glass pack as a sealed printed one-time envelope, separated from Suite/Git/email/backup media, with a once-shown key, atomic owner session/MFA revocation, forced password/TOTP recovery, and replacement-pack confirmation before normal access.
+- D-132 invalidates and replaces lost/damaged/suspected-opened packs through AAL2 when possible; when locked out without a pack, it uses a guided company-controlled provider-administrator recovery and explicitly prohibits any hidden Suite bypass.
+- D-133 requires one complete pre-go-live production-pack rehearsal, six-month sealed-pack inspection alongside backup restore, annual full recovery rehearsal, and retesting after provider migration/material recovery changes.
 - Password and MFA recovery require direct identity verification, controlled reset or revocation, forced credential replacement or re-enrollment, and security-event logging.
 - Named security and administrative events are audited; ordinary operational work may remain under a shared/general identity without individual attribution.
 - Audit access is separately assignable for viewing and export; individual audit events are immutable through the application for every user.
@@ -158,12 +163,12 @@ Its values, sample records, formulas, actions, and workflows are illustrative. T
 - Additional calculator modules or later production examples beyond the six approved initial regression baselines
 - Remaining operational inventory schema extensions, QR encoding, scanner/camera implementation, and offline/error-recovery architecture beyond the approved Slice 2 foundation
 - Detailed Die Library implementation mapping beyond the approved Die Cut Designer baseline and initial usable-quantity lifecycle
-- Security operating-policy and architecture implementation details, including provider configuration, device recognition, break-glass operations, session metadata, and audit retention/export/storage controls
+- Security implementation and remaining operating details, including provider configuration, device recognition, recovery code/runbook implementation, session metadata, and audit retention/export/storage controls
 - Exact offline export/import packaging, reconciliation procedure, and independent cutover/rollback operation
 - Exact production environment configuration, deployment procedure, backup tool implementation, and owner runbooks
 - Suite-wide reporting beyond the approved inventory movement-history viewing/export rules
 
 ## Immediate next milestone
 
-Review the complete current D-128/account-creation diff and hosted validation evidence. If approved, commit and push the reviewed change; then continue the separately gated recovery and remaining Slice 3 scenarios. Do not commit, push, publish, deploy, or configure production without explicit approval.
+Review the complete D-129 through D-133 recovery baseline and documentation diff before approving any implementation. Do not implement, commit, push, publish, deploy, or configure production without explicit approval.
 

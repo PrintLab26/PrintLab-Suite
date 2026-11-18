@@ -103,14 +103,14 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Date: 2026-11-11
 - Status: approved
 - Decision: PrintLab Suite will not offer public self-registration. The project owner creates and deactivates named-user accounts, assigns their permissions, and can initiate password resets. Signed-in users can change their own passwords.
-- Boundary: Username format, password-policy implementation controls, temporary-password expiry and trusted delivery channels, TOTP implementation, session-identification fields, revocation propagation, event-driven reauthentication, and any further sign-in protections remain for operating policy and architecture review. Implementation remains gated by the technical architecture review.
+- Boundary: D-129 through D-133 later resolve temporary-password delivery/expiry, TOTP recovery, break-glass operations, and rehearsal. Username-change rules, password rate limiting, production workstation/network recognition, remaining session metadata, and further unapproved sign-in protections remain for operating policy or later architecture review.
 
 ## D-015 — Multi-factor authentication boundary
 
 - Date: 2026-11-11
 - Status: approved
 - Decision: Multi-factor authentication enrollment is mandatory for every named account used remotely and every named account holding one or more protected permissions. Unsigned ordinary access on an eligible onsite company workstation does not require MFA.
-- Boundary: TOTP enrollment and recovery implementation, session-identification fields, revocation propagation, event-driven reauthentication, and emergency recovery controls remain for architecture review.
+- Boundary: D-130 through D-133 later resolve TOTP recovery and emergency owner-recovery behavior. Remaining session-identification fields, production revocation propagation evidence, and unapproved event-driven reauthentication details remain for architecture review.
 
 ## D-016 — Eligible onsite workstation boundary
 
@@ -124,7 +124,7 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Date: 2026-11-11
 - Status: approved
 - Decision: Named users sign in with a unique username assigned by the project owner, not with an email address. Email is optional account metadata for recovery or contact purposes.
-- Boundary: Username format and change rules, temporary-password delivery when no email is stored, and the provider-specific mapping needed to support username-based sign-in remain in discovery and architecture review.
+- Boundary: D-129 later resolves temporary-password delivery without requiring email, and D-107/D-128 resolve the initial provider mapping/account-creation boundary. Username-change rules remain in discovery.
 
 ## D-018 — Password policy
 
@@ -133,7 +133,7 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Decision: Passwords require at least 15 characters; the system supports at least 64 characters, spaces, and passphrases. Character-composition formulas are not required. New and changed passwords are screened against common, expected, and known-compromised values.
 - Lifecycle: Passwords do not expire on a routine schedule. A change is required after suspected compromise or a project-owner-initiated reset.
 - Basis: The policy follows the password guidance in NIST SP 800-63B-4: https://pages.nist.gov/800-63-4/sp800-63b.html
-- Boundary: Password blocklist source and update process, rate limiting, reset delivery, and secure verifier configuration remain for architecture and security review.
+- Boundary: D-128 later resolves the initial local blocklist/update approach and D-129 resolves reset delivery. Rate limiting and production provider verifier configuration remain for architecture and security review.
 
 ## D-019 — Password and MFA recovery
 
@@ -141,7 +141,7 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Status: approved
 - Decision: Before a password or MFA reset, the project owner verifies the user's identity directly. Password recovery uses a single-use temporary password delivered through a separate trusted channel and forces replacement at the next sign-in. A lost MFA factor may be revoked only after identity verification, and the user must enroll a replacement factor before resuming access that requires MFA.
 - Audit: Password-reset and MFA-recovery events are recorded in the security audit history.
-- Boundary: Temporary-password expiry, approved delivery channels, identity-verification procedure, TOTP implementation, security-log retention, and emergency owner-account recovery remain for operating policy and architecture review.
+- Boundary: D-129 through D-133 later resolve temporary-password expiry/delivery, identity-verification procedure, TOTP recovery, and emergency owner recovery. Security-audit retention/export/storage remains for operating policy and architecture review.
 
 ## D-020 — Security and administrative audit boundary
 
@@ -167,7 +167,7 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Status: approved
 - Decision: At initial launch, the project owner holds every protected permission: user and permission management, system configuration, technical integrations, formula editing, formula approval/activation, and audit access.
 - Granularity: Every protected permission remains independently assignable to other named users. Initial ownership does not merge permissions or remove the separate formula editing and approval/activation actions.
-- Boundary: Delegation procedures, owner-account emergency recovery, temporary access, and periodic access review remain in discovery.
+- Boundary: D-127 and D-129 through D-133 later resolve the initial owner lifecycle/recovery and temporary recovery access. Periodic access review and any future delegation procedure remain in discovery.
 
 ## D-023 — No second human recovery administrator at launch
 
@@ -175,7 +175,7 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Status: approved
 - Decision: No second trusted person will act as a recovery administrator for the initial launch.
 - Consequence: Owner-account recovery is a single-person availability risk. The architecture must provide a secure emergency recovery method that does not depend on another PrintLab Suite user.
-- Boundary: Break-glass pack generation, custody, storage medium, identity verification, rotation, testing, provider-support escalation, and technical implementation remain in discovery and architecture review.
+- Boundary: D-131 through D-133 later resolve pack format/generation/custody/use/replacement, loss escalation, and rehearsal. Technical implementation remains separately gated.
 
 ## D-024 — Company-owned break-glass recovery pack
 
@@ -184,7 +184,7 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Decision: Owner-account emergency recovery uses a company-owned break-glass recovery pack stored securely outside PrintLab Suite, its application data, and the Git repository. Recovery material is one-time use.
 - Recovery effects: Use revokes existing owner sessions, resets the owner password and MFA enrollment, records the incident in the security audit history, and requires immediate generation and secure storage of a replacement recovery pack.
 - Secret boundary: Credentials, recovery codes, customer information, and recovery-pack secrets must never be stored in Git.
-- Boundary: Pack generation, custody, storage medium, authorized physical access, identity verification, test schedule, provider-support escalation, and technical implementation remain in discovery and architecture review.
+- Boundary: D-131 through D-133 later resolve pack generation/custody/use/replacement, provider escalation, and testing. Technical implementation and production setup remain separately gated.
 
 ## D-025 — No automatic session timeouts
 
@@ -1313,4 +1313,64 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Update model: The local list/rules are reviewed and versioned with application changes. They are not a real-time global breach feed and must not be represented as exhaustive coverage of every newly leaked password.
 - Account creation: An authenticated AAL2 user holding `users.manage` may create a named account through the trusted function. The function creates a hidden Supabase Auth identity, atomically finalizes the Suite profile/initial permissions/audit record, and removes the Auth identity if finalization fails.
 - Environment boundary: Implementation and fake-data validation belong only to the approved development environment until a separate production-release approval. No real user, production identity, or production configuration is authorized by this decision.
+
+## D-129 — Password reset uses a 24-hour single-use temporary password
+
+- Date: 2026-11-18
+- Status: approved
+- Identity verification: Before initiating a reset, the project owner verifies the user directly in person or through a call to the user's known phone number.
+- Reset effect: Starting the reset immediately revokes every active session for the affected account.
+- Temporary credential: PrintLab Suite generates a temporary password, shows it to the project owner once, and never stores or logs its readable value in Suite records.
+- Delivery: The project owner gives the temporary password privately, either in person or during the verified direct phone call. Ordinary email, in-app messaging, and unattended electronic delivery are excluded.
+- Lifetime: The temporary password expires after 24 hours or immediately after its first successful use, whichever happens first. An unused expired password requires a new owner-initiated reset.
+- Forced replacement: The temporary password permits only the recovery sign-in and creation of a new D-128-screened password. The user cannot access the application until replacement succeeds.
+- Audit: Reset initiation, session revocation, successful temporary-password use, expiry/failure where applicable, and successful permanent-password replacement are recorded as sanitized security events without credential values.
+
+## D-130 — Lost MFA factors require owner-verified recovery and replacement
+
+- Date: 2026-11-18
+- Status: approved
+- Identity verification: Before revoking a lost authenticator factor, the project owner verifies the user directly in person or through a call to the user's known phone number.
+- Immediate containment: Recovery revokes every active session for the affected account and revokes the identified lost authenticator factor.
+- Remaining factor: If another verified authenticator factor remains, the user uses it to continue the recovery process.
+- No remaining factor: The user's existing password may establish only a restricted recovery session that exposes authenticator enrollment. It grants no ordinary, remote, or protected application access.
+- Replacement gate: The user must enroll and successfully verify a new TOTP authenticator before normal application access resumes, including when another factor was available to continue recovery.
+- Exclusions: Recovery never uses SMS, email verification codes, or custom application recovery codes. A password reset is not performed unless the password is also lost or compromised.
+- Owner boundary: If the project owner's account has no working verified factor, ordinary MFA recovery is unavailable; the separately approved company break-glass process is required.
+- Audit: Recovery initiation, session and factor revocation, replacement enrollment/verification, failure, and completion are recorded as sanitized security events without MFA secrets or codes.
+
+## D-131 — Owner break-glass uses a sealed printed one-time pack
+
+- Date: 2026-11-18
+- Status: approved
+- Format: The company break-glass pack is a sealed printed envelope containing a pack identifier, a high-strength one-time recovery key, and the minimum recovery instructions. It is not stored in email, PrintLab Suite, Git, or on the backup USB drive.
+- Generation: During owner setup, the trusted recovery boundary generates the pack. The readable key is shown once for printing; Suite retains only a non-reversible verification value and non-secret pack status/identifier.
+- Custody: The project owner seals the printed pack and stores it in a secure company location chosen by the owner. The exact physical location is never recorded in Suite, Git, screenshots, or committed documentation.
+- Entry point: A public owner-emergency-recovery page accepts the owner username and one-time key. Visibility of the page does not grant recovery without the high-strength key and approved rate/abuse controls.
+- Successful use: The trusted backend atomically invalidates the pack, revokes every owner session, revokes existing owner MFA factors, and restricts the owner to recovery only.
+- Recovery gate: The owner must create a new D-128-screened password and verify a new TOTP authenticator. Suite then generates a replacement one-time pack, and the owner confirms that it has been printed, sealed, and stored before normal access resumes.
+- Separation: The break-glass key must never be placed on the designated backup USB or with its encryption/recovery material. Backup possession must not also provide owner-account recovery.
+- Audit: Pack generation/status, successful or failed use, session/factor revocation, credential recovery, and replacement-pack completion are recorded without the readable key, password, MFA secret, or one-time code.
+
+## D-132 — Lost or compromised break-glass packs have no hidden bypass
+
+- Date: 2026-11-18
+- Status: approved
+- Replacement while signed in: If the pack is lost, damaged, or appears opened while the owner still has an AAL2 session, the owner uses the protected replacement action. It immediately invalidates the old pack, audits the event, and generates a new D-131 pack for printing and secure storage.
+- Locked out without a pack: PrintLab Suite cannot recover itself when the owner has no usable account access and no usable pack. Recovery instead uses a separately documented provider-administrator procedure through the company-controlled Supabase project account.
+- Provider procedure: The guided provider-level procedure verifies the intended project and owner, revokes owner sessions and MFA, establishes recovery-only access, writes an emergency audit event, and requires a new screened password, verified TOTP, and replacement pack before normal access.
+- Migration: After migration to a company server, the same boundary becomes a documented company-server administrator procedure rather than a Supabase-specific application dependency.
+- Final escalation: If neither the pack nor the provider/company administrator account is available, recovery requires the provider or company infrastructure-support ownership process. The application must not contain a hidden credential, master password, undocumented endpoint, or authorization bypass.
+- Secret boundary: Provider/company administrator credentials and recovery material remain outside PrintLab Suite, Git, committed runbooks, screenshots, and the break-glass envelope.
+
+## D-133 — Break-glass recovery is rehearsed before go-live and yearly
+
+- Date: 2026-11-18
+- Status: approved
+- Pre-go-live: Before production accepts real operational data, perform one complete recovery rehearsal using the first production break-glass pack. The rehearsal consumes that pack, verifies owner password/TOTP recovery and audit behavior, and ends with a final sealed replacement pack.
+- Six-month inspection: Alongside each existing six-month backup-restore rehearsal, confirm that the sealed envelope is present, undamaged, and labelled with the currently active non-secret pack identifier. Do not open or consume it for this inspection.
+- Annual rehearsal: Once per year, perform a complete break-glass recovery during planned downtime and generate, seal, and store the required replacement pack.
+- Change trigger: Repeat the complete rehearsal after changing authentication providers, migrating to the company server, or materially changing the break-glass/recovery implementation.
+- Evidence: Record only date, environment, non-secret pack identifier, operator, result, checks, problems, corrective action, retest result, and replacement-pack confirmation. Never record the key, password, MFA secret/code, provider credential, or physical storage location.
+- Failure: A failed or incomplete initial rehearsal blocks go-live. A later failure is a Critical recovery issue that requires correction and a successful retest, but it does not automatically stop ordinary work while the owner still has verified safe access.
 

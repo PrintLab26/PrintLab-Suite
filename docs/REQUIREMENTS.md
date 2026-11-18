@@ -47,8 +47,14 @@ Status values: `Not started`, `In discovery`, `Draft`, `Validated`, `Approved`.
 - The local screen is intentionally not a live exhaustive breach feed. Its reviewed list and rules are updated through versioned application changes and remain portable to the future company server.
 - Passwords must not expire on a routine schedule. A password change must be required when compromise is suspected or following a project-owner-initiated reset.
 - Before resetting a password or MFA enrollment, the project owner must verify the user's identity directly.
-- A password reset must issue a single-use temporary password through a separate trusted channel and require the user to replace it at the next sign-in.
-- When an MFA factor is lost, the project owner may revoke the old factor only after identity verification; the user must enroll a new factor before resuming access that requires MFA.
+- A password reset must immediately revoke all affected sessions and issue a single-use temporary password that is shown to the project owner once.
+- The owner must first verify the user directly in person or by calling the user's known phone number, then deliver the temporary password privately in person or during that verified call. Ordinary email, in-app messaging, and unattended electronic delivery are excluded.
+- A temporary password expires after 24 hours or its first successful use, whichever occurs first. It permits only recovery sign-in and creation of a new D-128-screened password; no application access is allowed before replacement succeeds.
+- An unused expired temporary password requires a new owner-initiated reset. Credential values must never appear in Suite records, logs, or audit metadata.
+- When an MFA factor is lost, the project owner must verify the user directly in person or by calling the user's known phone number, then revoke every active session and the identified lost factor.
+- If another verified authenticator factor remains, the user must use it to continue recovery. Otherwise the existing password permits only a restricted authenticator-enrollment session with no ordinary, remote, or protected application access.
+- The user must enroll and successfully verify a replacement TOTP factor before normal access resumes. MFA recovery must not use SMS, email codes, or custom recovery codes, and it must not reset the password unless the password is also lost or compromised.
+- If the project owner's account has no working factor, ordinary MFA recovery is unavailable and the company break-glass process is required.
 - Password-reset and MFA-recovery events must be recorded in the security audit history.
 - The security and administrative audit history must record successful and failed sign-in attempts; account and permission changes; password and MFA recovery; formula edits and approval or activation; system-configuration changes; and technical-integration changes.
 - Each audit record must include a timestamp, action, result, affected target, and the named actor or attempted account identifier where available.
@@ -83,10 +89,22 @@ Status values: `Not started`, `In discovery`, `Draft`, `Validated`, `Approved`.
 - Each protected permission must remain independently assignable to other named users; initial ownership must not merge the permissions or remove the separate formula editing and approval/activation actions.
 - No second trusted person will act as a recovery administrator at initial launch.
 - The architecture must therefore provide a secure owner-account emergency recovery method that does not depend on another PrintLab Suite user.
-- A company-owned break-glass recovery pack must be stored securely outside PrintLab Suite, its application data, and the Git repository.
-- Break-glass recovery material must be one-time use. Using it must revoke existing owner sessions, reset the owner password and MFA enrollment, record the incident in the security audit history, and require immediate generation and secure storage of a replacement recovery pack.
+- A company-owned break-glass recovery pack must be a sealed printed envelope stored securely outside PrintLab Suite, its application data, Git, email, and the designated backup USB.
+- During owner setup, Suite must generate a pack identifier and high-strength one-time recovery key, show the readable key once for printing, and retain only a non-reversible verification value plus non-secret status.
+- The owner chooses the secure company storage location; its exact physical location must not be recorded in Suite, Git, screenshots, or committed documentation.
+- A public owner-emergency-recovery page must accept the owner username and one-time key under approved rate/abuse controls. Successful use must atomically invalidate the pack, revoke every owner session and MFA factor, and permit recovery only.
+- The owner must create a new D-128-screened password, verify a new TOTP authenticator, and generate and confirm secure storage of a replacement printed pack before normal access resumes.
+- The break-glass key must remain separate from the backup USB and its encryption/recovery material so one stored item cannot provide both data restoration and owner-account recovery.
+- If a pack is lost, damaged, or suspected opened while the owner still has AAL2 access, a protected replacement action must immediately invalidate the old pack, audit the event, and generate a new D-131 pack.
+- If the owner is locked out without a usable pack, PrintLab Suite must not provide an internal bypass. A separately documented company-controlled Supabase provider-administrator procedure must verify the project/owner, revoke owner sessions and MFA, establish recovery-only access, audit the emergency, and require a new password, TOTP, and pack.
+- After migration to a company server, the provider-administrator boundary becomes the equivalent company-server administrator procedure. If that administrator access is also unavailable, recovery requires the provider/company infrastructure ownership-support process.
+- Provider/company administrator credentials and recovery material must remain outside Suite, Git, committed runbooks, screenshots, and the printed break-glass pack.
 - Credentials, recovery codes, customer information, and other recovery-pack secrets must never be stored in Git.
-- Remaining username-change details, temporary-password expiry and delivery, TOTP implementation, break-glass pack operations, session metadata, workstation recognition, audit retention/export/storage controls, and related technical safeguards are deferred to operating policy and Phase 4 architecture review. They do not block continued functional requirements discovery.
+- Before production accepts real operational data, a complete break-glass rehearsal must consume the first production pack, verify password/TOTP recovery and audit behavior, and finish with a sealed replacement pack.
+- Every six months alongside the backup-restore rehearsal, the owner must confirm that the sealed pack is present, undamaged, and matches the active non-secret pack identifier without opening it.
+- Once yearly, and after an authentication-provider migration or material recovery change, a complete break-glass rehearsal must be performed during planned downtime and followed by pack replacement.
+- Rehearsal evidence must exclude every secret and physical storage location. A failed initial rehearsal blocks go-live; a later failure is Critical and requires correction and successful retesting without automatically stopping ordinary work while verified owner access remains safe.
+- Remaining username-change details, session metadata, workstation recognition, audit retention/export/storage controls, and related technical safeguards are deferred to operating policy and architecture review. They do not block continued functional requirements discovery.
 
 ### Confirmed initial user and device scope
 

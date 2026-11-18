@@ -41,9 +41,9 @@ assurance checks to every existing authenticated Suite read policy.
 
 ## Incomplete gates
 
-- Remaining approved access and recovery scenarios before Slice 3 acceptance.
+- Recovery implementation and regression evidence for D-129 through D-133.
+- Remaining approved access scenarios before Slice 3 acceptance.
 - Production workstation and trusted-network recognition.
-- Break-glass operating details and temporary-password expiry/delivery policy.
 
 No incomplete item is treated as production-ready or exposed as an ordinary
 operational workflow.

@@ -4,6 +4,11 @@ This file records completed project changes. Planned work belongs in `NEXT-STEPS
 
 ## 2026-11-18
 
+- Approved D-133 recovery rehearsal schedule: complete pre-go-live production-pack test, six-month sealed-pack inspection with backup restore, annual full break-glass rehearsal, change-triggered retesting, secret-free evidence, and mandatory replacement packs.
+- Approved D-132 lost/compromised break-glass handling: protected invalidation/replacement while signed in, guided company-controlled provider-administrator recovery when locked out without a pack, provider/company support as the final escalation, and no hidden Suite bypass.
+- Approved D-131 owner break-glass recovery: a sealed printed one-time pack separated from Suite/Git/email/backup media, once-shown key with only a non-reversible verifier retained, atomic owner session/MFA revocation, forced new screened password and TOTP, and replacement-pack confirmation before normal access.
+- Approved D-130 lost-MFA recovery: direct owner verification, immediate session and lost-factor revocation, use of a remaining verified factor or a restricted password-authenticated enrollment session, mandatory verified TOTP replacement before normal access, and break-glass for an owner with no working factor.
+- Approved D-129 password-reset behavior: direct in-person/known-phone identity verification, immediate session revocation, a once-shown temporary password privately delivered through that direct contact, 24-hour-or-first-use expiry, and forced screened replacement before application access.
 - Approved D-128: free local server-side password screening with no HIBP/external request, a versioned common/known-compromised list, predictable-pattern checks, and PrintLab/company/user-context rejection.
 - Added authenticated AAL2 `users.manage` account creation with a hidden Supabase Auth identity, atomic Suite profile/initial-permission/audit finalization, and compensating Auth cleanup after finalization failure.
 - Added a bilingual responsive owner creation form, safe password/username errors, database regression coverage, and local screening/UI tests.
