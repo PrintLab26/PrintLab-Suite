@@ -242,11 +242,11 @@ Prepare Slice 3R-1 locally: implement the approved provider-neutral recovery sta
 
 ## Last completed action
 
-Completed Slice 3R-0. Supabase factor removal left the provider session physically present, while Suite revocation denied access-context/session/managed-user rows and `users.manage`. A temporary JWT-protected development function then proved Admin password replacement: the old password failed and the new password plus TOTP reached AAL2. The temporary function and local diagnostic code were removed. Because immutable audit/revocation evidence restricts profile deletion, the owner approved retaining the fake identity as an inert fixture: Auth banned until 2126, Suite profile inactive, zero permissions/factors, and every provider session Suite-revoked. Production remains blank.
+Implemented and development-verified Slice 3R-1. The provider-neutral recovery module defines the approved kinds, unfinished/terminal states, expiry behavior, purposes, and forward transitions. The additive migration adds non-secret recovery cases, digest-only capabilities and break-glass packs, one-unfinished-case and one-active-pack concurrency invariants, recovery-only session purpose/binding, direct-access denial, narrowly held trusted transitions, and an ordinary-access gate that denies users with unfinished recovery. Lint/build and all 31 TypeScript tests pass. After a successful rollback-only proof, the owner approved durable application only to `PrintLab Suite Development`; hosted migration `20261118114007_slice3r_recovery_state_and_gates` and the installed SQL regression passed. Security advisors reported the existing intentional protected-RPC/D-128 warnings but no exposed recovery helper; performance reported expected unused-index information in the nearly empty database; health was clear. Production remains blank at zero migrations/zero public tables.
 
 ## Next recommended action
 
-Review the complete current documentation diff and validation evidence, then begin Slice 3R-1 locally after the next explicit implementation approval. Every completion handoff must recommend the next action without waiting for the project owner to ask.
+Review the final Slice 3R-1 diff and development evidence, then request explicit commit/push approval. Do not start Slice 3R-2 until the checkpoint is accepted and the owner separately approves the next slice. Every completion handoff must recommend the next action without waiting for the project owner to ask.
 
 ## Repository and deployment references
 

@@ -172,5 +172,5 @@ Its values, sample records, formulas, actions, and workflows are illustrative. T
 
 ## Immediate next milestone
 
-Slice 3R-0 is complete. Review its provider-capability, D-135 denial, temporary-boundary removal, inert-fixture cleanup, and production blank-state evidence, then begin Slice 3R-1 locally only after explicit implementation approval. Production, commit, push, publish, and deployment remain separately gated.
+Slice 3R-1 is implemented, applied only to `PrintLab Suite Development`, and verified by the installed SQL regression plus security/performance/health advisors. Security reported only the existing intentional protected-RPC and D-128 provider-option warnings; performance reported expected unused-index information in the nearly empty development database; health was clear. Review the final diff and evidence, then explicitly approve commit/push if accepted. Production remains at zero migrations and zero public tables; publish, deployment, and Slice 3R-2 remain separately gated.
 

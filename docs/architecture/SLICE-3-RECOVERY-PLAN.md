@@ -1,6 +1,6 @@
 # Slice 3 Recovery Implementation Plan
 
-Status: approved under D-134 and D-135; Slice 3R-0 complete, Slice 3R-1 next
+Status: approved under D-134 and D-135; Slice 3R-1 applied and verified in development, pending commit/push approval
 Decision references: D-014, D-015, D-018 through D-027, D-105, D-107, D-125, D-128 through D-135
 Last updated: 2026-11-18
 
@@ -329,6 +329,24 @@ or the plan returns for owner review without changing approved behavior.
 
 Gate: allowed/denied, expiry, one-time use, concurrency, secret-exclusion, and
 ordinary-access denial tests pass locally/test SQL before hosted application.
+
+Implementation evidence on 2026-11-18: the provider-neutral TypeScript state
+module and additive database migration were implemented locally. A rollback-only
+transaction against `PrintLab Suite Development` applied the migration and ran
+the SQL regression successfully, then left the project unchanged at its prior
+twelve migrations and seventeen public tables. The regression covered case
+supersession/uniqueness, expiry, capability and pack one-time consumption,
+replacement-pack activation, direct-access denial, trusted-operation denial,
+secret-bearing-column exclusion, recovery-session authorization, and ordinary
+operational/RPC denial. Durable development application was then approved and
+applied only to `PrintLab Suite Development` as hosted
+migration `20261118114007_slice3r_recovery_state_and_gates`. The installed SQL
+regression passed. Security advisors reported only the existing intentionally
+callable protected RPCs and the intentionally unused external leaked-password
+option under D-128; no recovery helper was exposed. Performance findings were
+unused-index informational notices expected in the fake, nearly empty database,
+and health reported no findings. Production stayed at zero migrations and zero
+public tables.
 
 ### Slice 3R-2 — Password recovery
 

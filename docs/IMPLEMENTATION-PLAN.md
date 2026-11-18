@@ -1,6 +1,6 @@
 # Operational Inventory MVP Implementation Plan
 
-Status: active implementation; Slice 3R-0 complete and Slice 3R-1 is next
+Status: active implementation; Slice 3R-1 applied and verified in development, pending commit/push approval
 Last updated: 2026-11-18
 
 ## Purpose
@@ -109,8 +109,9 @@ Gate: browser/API/database tests cover named, shared, remote, protected, revoked
 Recovery implementation is split into the separately gated 3R-0 through 3R-5
 sequence approved under D-134 in
 `docs/architecture/SLICE-3-RECOVERY-PLAN.md`. Local and fake-data development
-work passed the 3R-0 provider-capability proof and proceeds next to 3R-1 only
-after explicit implementation approval. Production, real recovery
+work passed the 3R-0 provider-capability proof. The approved 3R-1 state and
+database gates are implemented locally, durably applied to the fake-data
+development project, and passed the installed SQL regression. Production, real recovery
 material, deployment/release, commit, and push remain separately gated.
 
 ### Slice 4 — Inventory catalogue and stock model
