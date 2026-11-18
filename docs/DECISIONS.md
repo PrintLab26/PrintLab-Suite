@@ -1374,3 +1374,22 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Evidence: Record only date, environment, non-secret pack identifier, operator, result, checks, problems, corrective action, retest result, and replacement-pack confirmation. Never record the key, password, MFA secret/code, provider credential, or physical storage location.
 - Failure: A failed or incomplete initial rehearsal blocks go-live. A later failure is a Critical recovery issue that requires correction and a successful retest, but it does not automatically stop ordinary work while the owner still has verified safe access.
 
+## D-134 — Slice 3 recovery architecture and staged implementation are approved
+
+- Date: 2026-11-18
+- Status: approved
+- Implementation plan: `docs/architecture/SLICE-3-RECOVERY-PLAN.md` is the approved architecture and staged 3R-0 through 3R-5 implementation sequence for D-129 through D-133.
+- Designated owner: Break-glass is bound to one fixed owner account at initial launch. There is no in-app ownership-transfer workflow. A future transfer requires a separately approved provider-administrator procedure and a new break-glass pack.
+- Public abuse control: The public break-glass endpoint allows 10 failed attempts per keyed network-source digest in 15 minutes and 60 total failed attempts per hour. Exceeding either limit returns the same generic temporary-unavailable result. Only expiring keyed digests/counters are retained; raw IP addresses, keys, username/key pairs, and browser fingerprints are excluded. The owner account is not locked merely because an attacker knows its username.
+- Cross-provider atomicity: The approved atomic security outcome is access-deny-first. One PostgreSQL transaction consumes the pack, revokes Suite sessions, and blocks ordinary access; Supabase Auth factor/session cleanup follows as a recoverable provider operation. Failure remains safely locked, emits Critical evidence, and requires trusted repair. Direct mutation of provider-owned Auth tables is excluded.
+- Authorization boundary: Local and fake-data hosted-development work may proceed through the approved 3R gates, beginning with 3R-0. Production configuration, real recovery material, deployment/release, commit, and push remain separately gated.
+
+## D-135 — Immediate Suite denial is the authoritative recovery revocation
+
+- Date: 2026-11-18
+- Status: approved
+- Decision: For password reset, MFA recovery, break-glass, and related security revocation, inserting every known affected session into the protected `session_revocations` boundary is the authoritative immediate revocation for PrintLab Suite.
+- Provider behavior: A Supabase session token may remain physically present until provider expiry or cleanup, and the browser may retain cached content, but it must be unable to read, write, call ordinary/protected RPCs, refresh Suite state, or resume operational/offline work after Suite revocation.
+- MFA cleanup: Removing the lost factor and lowering provider assurance remain required. Physical deletion of every Supabase provider session is best-effort cleanup rather than a precondition for the immediate Suite security outcome.
+- Boundary: Recovery implementation must prove denial at every Suite server boundary and must never describe a still-present but Suite-denied provider token as active PrintLab Suite access. Direct mutation of provider-owned Auth tables remains excluded.
+

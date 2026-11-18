@@ -41,7 +41,8 @@ assurance checks to every existing authenticated Suite read policy.
 
 ## Incomplete gates
 
-- Recovery implementation and regression evidence for D-129 through D-133.
+- Implementation and regression evidence for the approved D-129 through D-134
+  plan in `SLICE-3-RECOVERY-PLAN.md`, beginning with Slice 3R-0.
 - Remaining approved access scenarios before Slice 3 acceptance.
 - Production workstation and trusted-network recognition.
 

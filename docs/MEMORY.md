@@ -127,7 +127,7 @@ The static prototype's sample records, metrics, and any behavior not explicitly 
 
 ## Current task
 
-Present the complete uncommitted D-129 through D-133 recovery-requirements documentation diff for review. Do not implement, commit, push, publish, deploy, or configure production without explicit approval.
+Prepare Slice 3R-1 locally: implement the approved provider-neutral recovery state and database gates, then validate allowed/denied, expiry, one-time, concurrency, and secret-exclusion behavior before any hosted application. Production, commit, push, publish, and deployment remain separately gated.
 
 ## Known blockers
 
@@ -242,11 +242,11 @@ Present the complete uncommitted D-129 through D-133 recovery-requirements docum
 
 ## Last completed action
 
-Approved D-133 recovery rehearsal: complete pre-go-live production-pack test, six-month sealed-pack inspection with backup restore, annual full break-glass test, change-triggered retesting, secret-free evidence, and mandatory replacement packs.
+Completed Slice 3R-0. Supabase factor removal left the provider session physically present, while Suite revocation denied access-context/session/managed-user rows and `users.manage`. A temporary JWT-protected development function then proved Admin password replacement: the old password failed and the new password plus TOTP reached AAL2. The temporary function and local diagnostic code were removed. Because immutable audit/revocation evidence restricts profile deletion, the owner approved retaining the fake identity as an inert fixture: Auth banned until 2126, Suite profile inactive, zero permissions/factors, and every provider session Suite-revoked. Production remains blank.
 
 ## Next recommended action
 
-Review the complete D-129 through D-133 recovery baseline and documentation diff before implementing recovery. Every completion handoff must recommend the next action without waiting for the project owner to ask.
+Review the complete current documentation diff and validation evidence, then begin Slice 3R-1 locally after the next explicit implementation approval. Every completion handoff must recommend the next action without waiting for the project owner to ask.
 
 ## Repository and deployment references
 

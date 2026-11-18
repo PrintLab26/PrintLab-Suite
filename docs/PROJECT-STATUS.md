@@ -36,6 +36,8 @@ Phase 5 Slice 3 is in progress. Username-first development login, TOTP browser f
 - D-131 defines the owner break-glass pack as a sealed printed one-time envelope, separated from Suite/Git/email/backup media, with a once-shown key, atomic owner session/MFA revocation, forced password/TOTP recovery, and replacement-pack confirmation before normal access.
 - D-132 invalidates and replaces lost/damaged/suspected-opened packs through AAL2 when possible; when locked out without a pack, it uses a guided company-controlled provider-administrator recovery and explicitly prohibits any hidden Suite bypass.
 - D-133 requires one complete pre-go-live production-pack rehearsal, six-month sealed-pack inspection alongside backup restore, annual full recovery rehearsal, and retesting after provider migration/material recovery changes.
+- D-134 approves the full Slice 3R recovery architecture and staged implementation. Break-glass is bound to one fixed initial owner with no in-app transfer; the public endpoint uses the approved 10-per-source/15-minute and 60-total/hour failed-attempt limits; and cross-provider recovery uses the access-deny-first transaction plus safely locked provider-cleanup saga.
+- D-135 makes Suite's protected session-revocation boundary the authoritative immediate recovery revocation. A Supabase token may remain until expiry or supported cleanup but must have no Suite data, RPC, protected, operational, refresh, or offline-sync access; physical provider-session deletion is best-effort.
 - Password and MFA recovery require direct identity verification, controlled reset or revocation, forced credential replacement or re-enrollment, and security-event logging.
 - Named security and administrative events are audited; ordinary operational work may remain under a shared/general identity without individual attribution.
 - Audit access is separately assignable for viewing and export; individual audit events are immutable through the application for every user.
@@ -170,5 +172,5 @@ Its values, sample records, formulas, actions, and workflows are illustrative. T
 
 ## Immediate next milestone
 
-Review the complete D-129 through D-133 recovery baseline and documentation diff before approving any implementation. Do not implement, commit, push, publish, deploy, or configure production without explicit approval.
+Slice 3R-0 is complete. Review its provider-capability, D-135 denial, temporary-boundary removal, inert-fixture cleanup, and production blank-state evidence, then begin Slice 3R-1 locally only after explicit implementation approval. Production, commit, push, publish, and deployment remain separately gated.
 

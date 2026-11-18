@@ -68,6 +68,8 @@ Status values: `Not started`, `In discovery`, `Draft`, `Validated`, `Approved`.
 - Each named user must be able to view their active signed-in devices or sessions and revoke one session or all of their sessions.
 - The project owner must be able to view and revoke active sessions for any named user.
 - Account deactivation, password reset, MFA reset, and break-glass recovery must revoke all affected sessions.
+- Recovery revocation is immediate when every known affected session is recorded in Suite's protected revocation boundary and all Suite data, RPC, protected, refresh, operational, and offline-sync paths reject it. A provider token may remain physically present until expiry or supported cleanup, but it must not retain PrintLab Suite access.
+- Physical deletion of every Supabase provider session is best-effort cleanup rather than a precondition for the immediate Suite security outcome. Lost-factor removal and assurance downgrade remain required, and direct mutation of provider-owned Auth tables is prohibited.
 - A lost or stolen device must be handled through immediate manual revocation of its session or, when identification is uncertain, all sessions for the affected user.
 - Session creation and revocation events must be recorded in the security audit history.
 - MFA must use standard authenticator-app time-based one-time passwords (TOTP).
@@ -100,6 +102,10 @@ Status values: `Not started`, `In discovery`, `Draft`, `Validated`, `Approved`.
 - After migration to a company server, the provider-administrator boundary becomes the equivalent company-server administrator procedure. If that administrator access is also unavailable, recovery requires the provider/company infrastructure ownership-support process.
 - Provider/company administrator credentials and recovery material must remain outside Suite, Git, committed runbooks, screenshots, and the printed break-glass pack.
 - Credentials, recovery codes, customer information, and other recovery-pack secrets must never be stored in Git.
+- The initial break-glass pack must be bound to one fixed designated owner account. PrintLab Suite must not provide an in-app ownership-transfer workflow; a future transfer requires a separately approved provider-administrator procedure and a new pack.
+- The public break-glass endpoint must allow no more than 10 failed attempts per keyed network-source digest in 15 minutes and 60 total failed attempts per hour. Exceeding either limit must return the same generic temporary-unavailable result without locking the owner account solely because an attacker knows the username.
+- Abuse-control storage may retain only expiring keyed network-source digests, time windows, and counters/results. It must not retain raw IP addresses, submitted keys, username/key pairs, browser fingerprints, or other recovery secrets.
+- Break-glass must apply the access-deny-first atomic security boundary: consume the pack, revoke Suite sessions, and block ordinary access in one PostgreSQL transaction before Supabase Auth cleanup. Provider cleanup failure must remain safely locked, create Critical evidence, and require trusted repair; direct mutation of provider-owned Auth tables is excluded.
 - Before production accepts real operational data, a complete break-glass rehearsal must consume the first production pack, verify password/TOTP recovery and audit behavior, and finish with a sealed replacement pack.
 - Every six months alongside the backup-restore rehearsal, the owner must confirm that the sealed pack is present, undamaged, and matches the active non-secret pack identifier without opening it.
 - Once yearly, and after an authentication-provider migration or material recovery change, a complete break-glass rehearsal must be performed during planned downtime and followed by pack replacement.

@@ -9,6 +9,7 @@ must come from a replaceable `WorkstationEligibilityProvider`; `unknown` fails
 safely by requiring named sign-in. Supabase login, TOTP, session storage, and
 revocation transport belong to the infrastructure adapter, not this module.
 
-Compromised-password screening remains unresolved after the project owner
-declined the proposed external screening service. No code in this module claims
-that gate is complete.
+D-128 password screening is implemented locally in the trusted server boundary
+with the reviewed versioned list, predictable-pattern checks, and expected
+PrintLab/company/user context. It deliberately makes no external password
+screening request and does not claim to be an exhaustive live breach feed.
