@@ -5,7 +5,9 @@ insert into auth.users (id, instance_id, aud, role, email, encrypted_password, c
 values
   ('32000000-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'slice3-owner@example.invalid', '', now(), now()),
   ('32000000-0000-4000-8000-000000000002', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'slice3-user@example.invalid', '', now(), now()),
-  ('32000000-0000-4000-8000-000000000003', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'slice3-regular@example.invalid', '', now(), now());
+  ('32000000-0000-4000-8000-000000000003', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'slice3-regular@example.invalid', '', now(), now()),
+  ('32000000-0000-4000-8000-000000000004', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'slice3-new@example.invalid', '', now(), now()),
+  ('32000000-0000-4000-8000-000000000005', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'slice3-duplicate@example.invalid', '', now(), now());
 insert into public.user_profiles (user_id, username, normalized_username, display_name)
 values
   ('32000000-0000-4000-8000-000000000001', 'slice3.owner', 'slice3.owner', 'Slice 3 Owner'),
@@ -58,6 +60,41 @@ begin
   if (select count(*) from public.list_user_sessions('32000000-0000-4000-8000-000000000002')) <> 1 then
     raise exception 'Owner session-list visibility failed';
   end if;
+
+  perform public.complete_managed_user_creation(
+    '32000000-0000-4000-8000-000000000004',
+    'slice3.new',
+    'Slice 3 New User',
+    '',
+    array['audit.view']
+  );
+  if not exists (
+    select 1 from public.list_managed_users() managed_user
+    where managed_user.user_reference = '32000000-0000-4000-8000-000000000004'
+      and managed_user.username = 'slice3.new'
+  ) then
+    raise exception 'Managed-user profile creation failed';
+  end if;
+  if not exists (
+    select 1 from public.list_managed_users() managed_user
+    where managed_user.user_reference = '32000000-0000-4000-8000-000000000004'
+      and 'audit.view' = any(managed_user.permission_codes)
+  ) then
+    raise exception 'Initial managed-user permission creation failed';
+  end if;
+
+  begin
+    perform public.complete_managed_user_creation(
+      '32000000-0000-4000-8000-000000000005',
+      'SLICE3.NEW',
+      'Duplicate User',
+      '',
+      '{}'::text[]
+    );
+    raise exception 'Duplicate normalized username was not blocked';
+  exception when unique_violation then
+    if sqlerrm <> 'PRINTLAB_USERNAME_UNAVAILABLE' then raise; end if;
+  end;
 
   begin
     perform public.set_managed_user_active('32000000-0000-4000-8000-000000000001', false);
@@ -129,9 +166,9 @@ begin
     '32000000-0000-4000-8000-000000000002', array['users.manage']
   );
   if exists (
-    select 1 from public.user_permissions
-    where user_id = '32000000-0000-4000-8000-000000000002'
-      and permission_code = 'audit.view'
+    select 1 from public.list_managed_users() managed_user
+    where managed_user.user_reference = '32000000-0000-4000-8000-000000000002'
+      and 'audit.view' = any(managed_user.permission_codes)
   ) then
     raise exception 'Independent permission removal failed';
   end if;
@@ -151,8 +188,8 @@ reset role;
 do $$
 begin
   if (select count(*) from public.security_audit_events where action_code in (
-    'permissions.replaced', 'account.deactivated', 'account.activated'
-  )) < 5 then
+    'permissions.replaced', 'account.deactivated', 'account.activated', 'account.created'
+  )) < 6 then
     raise exception 'Owner lifecycle audit evidence is incomplete';
   end if;
 end;

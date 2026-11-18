@@ -43,6 +43,8 @@ Status values: `Not started`, `In discovery`, `Draft`, `Validated`, `Approved`.
 - Spaces and passphrases must be accepted.
 - Passwords must not be subject to character-composition rules such as mandatory uppercase, lowercase, number, or symbol combinations.
 - New and changed passwords must be checked against a blocklist of common, expected, or known-compromised values.
+- Initial account creation performs that check locally inside the trusted server-side boundary using a versioned common/known-compromised-value list, predictable-pattern checks, and company/product/user context. It makes no external password-screening request and never logs or stores the submitted password in Suite records.
+- The local screen is intentionally not a live exhaustive breach feed. Its reviewed list and rules are updated through versioned application changes and remain portable to the future company server.
 - Passwords must not expire on a routine schedule. A password change must be required when compromise is suspected or following a project-owner-initiated reset.
 - Before resetting a password or MFA enrollment, the project owner must verify the user's identity directly.
 - A password reset must issue a single-use temporary password through a separate trusted channel and require the user to replace it at the next sign-in.

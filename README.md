@@ -6,7 +6,7 @@ PrintLab Suite is a bilingual production workspace for the printing department. 
 
 ## Current status
 
-The branding, Operational Inventory MVP architecture, Slice 1 frontend foundation, Slice 2 trusted data foundation, and the reviewed Slice 3 access foundation are implemented locally. The separate hosted development Supabase project contains fake data and development-only functions; the reserved production project remains untouched.
+The branding, Operational Inventory MVP architecture, Slice 1 frontend foundation, Slice 2 trusted data foundation, and the reviewed Slice 3 access foundation are implemented locally. D-128 adds a free local password screen and protected account-creation path; its migration, JWT-protected Edge Function, SQL regressions, and real fake-user/AAL2 account-creation path are validated in the separate hosted development Supabase project. The reserved production project remains untouched.
 
 - Approved: product name, supporting line, brand system, desktop-first layout, navigation direction, and overall visual language.
 - Adjustable through approval: workflows, fields, terminology, permissions, Suite data models, and module behavior. Proven production calculations remain unchanged unless a specific difference is approved.

@@ -1,6 +1,6 @@
 # Operational Inventory MVP Implementation Plan
 
-Status: active implementation; Slice 3 owner mutation safeguards implemented and validated under D-127
+Status: active implementation; D-128 account creation implemented and hosted-development validated
 Last updated: 2026-11-18
 
 ## Purpose

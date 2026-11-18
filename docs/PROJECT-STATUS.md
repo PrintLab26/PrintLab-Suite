@@ -4,7 +4,7 @@ Last updated: 2026-11-18
 
 ## Current phase
 
-Phase 5 Slice 3 is in progress. Username-first development login, TOTP browser flows, provider-neutral access rules, immediate Suite session revocation, protected AAL2 permission checks, responsive bilingual sign-in, owner user/session visibility, session revocation, account activation/deactivation, and independent permission assignment are implemented and validated against the separate fake-data Supabase development project. Owner-lockout prevention is enforced atomically under D-127. Account creation remains incomplete because the required free compromised-password screening method is unresolved. The reserved production project remains untouched.
+Phase 5 Slice 3 is in progress. Username-first development login, TOTP browser flows, provider-neutral access rules, immediate Suite session revocation, protected AAL2 permission checks, responsive bilingual sign-in, owner user/session visibility, session revocation, account activation/deactivation, and independent permission assignment are implemented and validated against the separate fake-data Supabase development project. Owner-lockout prevention is enforced atomically under D-127. D-128 free server-side password screening and owner-controlled account creation are implemented and validated through hosted migration, SQL regression, real fake-user AAL2 creation, audit, and cleanup evidence. The reserved production project remains untouched.
 
 ## Product identity
 
@@ -30,6 +30,7 @@ Phase 5 Slice 3 is in progress. Username-first development login, TOTP browser f
 - Registration is closed: the project owner manages account creation, deactivation, permissions, and password resets; signed-in users can change their own passwords.
 - Named users sign in with a project-owner-assigned unique username; email is optional account metadata and is not required for sign-in.
 - Passwords use a NIST-aligned policy: minimum 15 characters, support for at least 64 characters and passphrases, compromised-password screening, no composition formula, and no routine expiry.
+- D-128 implements password screening locally in the trusted server boundary with a versioned common/compromised list plus predictable and expected-context checks. It makes no external screening request and is explicitly not an exhaustive live breach feed.
 - Password and MFA recovery require direct identity verification, controlled reset or revocation, forced credential replacement or re-enrollment, and security-event logging.
 - Named security and administrative events are audited; ordinary operational work may remain under a shared/general identity without individual attribution.
 - Audit access is separately assignable for viewing and export; individual audit events are immutable through the application for every user.
@@ -164,5 +165,5 @@ Its values, sample records, formulas, actions, and workflows are illustrative. T
 
 ## Immediate next milestone
 
-Review the complete current diff and validation evidence, then resolve the unapproved compromised-password screening method before implementing account creation. Do not commit, push, publish, deploy, or configure production without explicit approval.
+Review the complete current D-128/account-creation diff and hosted validation evidence. If approved, commit and push the reviewed change; then continue the separately gated recovery and remaining Slice 3 scenarios. Do not commit, push, publish, deploy, or configure production without explicit approval.
 

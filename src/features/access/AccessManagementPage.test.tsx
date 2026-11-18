@@ -10,6 +10,7 @@ const adapter = vi.hoisted(() => ({
   revokeUserSessions: vi.fn(),
   setManagedUserActive: vi.fn(),
   replaceManagedUserPermissions: vi.fn(),
+  createManagedUser: vi.fn(),
 }));
 
 vi.mock("./infrastructure/supabaseAccessAdapter", () => {
@@ -27,6 +28,7 @@ vi.mock("./infrastructure/supabaseAccessAdapter", () => {
       revokeUserSessions = adapter.revokeUserSessions;
       setManagedUserActive = adapter.setManagedUserActive;
       replaceManagedUserPermissions = adapter.replaceManagedUserPermissions;
+      createManagedUser = adapter.createManagedUser;
     },
   };
 });
@@ -63,6 +65,50 @@ function renderPage() {
 }
 
 describe("protected access management", () => {
+  it("creates a named user through the protected adapter", async () => {
+    const user = userEvent.setup();
+    adapter.createManagedUser.mockResolvedValue("new-user-id");
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Create user" }));
+    const dialog = screen.getByRole("dialog", { name: "Create a named user" });
+    const usernameInput = within(dialog).getByLabelText("Username");
+    expect(usernameInput).toHaveFocus();
+    await user.type(usernameInput, "new.operator");
+    await user.type(within(dialog).getByLabelText("Display name"), "New Operator");
+    await user.type(within(dialog).getByLabelText("Initial password"), "violet crane measures seven quiet windows");
+    await user.type(within(dialog).getByLabelText("Confirm password"), "violet crane measures seven quiet windows");
+    await user.click(within(dialog).getByLabelText(/audit\.view/i));
+    await user.click(within(dialog).getByRole("button", { name: "Create user" }));
+
+    await waitFor(() => {
+      expect(adapter.createManagedUser).toHaveBeenCalledWith({
+        username: "new.operator",
+        displayName: "New Operator",
+        contactEmail: "",
+        password: "violet crane measures seven quiet windows",
+        permissionCodes: ["audit.view"],
+      });
+    });
+  });
+
+  it("keeps a password-confirmation error visible inside the creation dialog", async () => {
+    const user = userEvent.setup();
+    adapter.createManagedUser.mockClear();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Create user" }));
+    const dialog = screen.getByRole("dialog", { name: "Create a named user" });
+    await user.type(within(dialog).getByLabelText("Username"), "new.operator");
+    await user.type(within(dialog).getByLabelText("Display name"), "New Operator");
+    await user.type(within(dialog).getByLabelText("Initial password"), "violet crane measures seven quiet windows");
+    await user.type(within(dialog).getByLabelText("Confirm password"), "different phrase with enough characters");
+    await user.click(within(dialog).getByRole("button", { name: "Create user" }));
+
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("The two password entries do not match.");
+    expect(adapter.createManagedUser).not.toHaveBeenCalled();
+  });
+
   it("saves independently selected permissions through the protected adapter", async () => {
     const user = userEvent.setup();
     adapter.replaceManagedUserPermissions.mockResolvedValue(undefined);

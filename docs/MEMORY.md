@@ -4,7 +4,7 @@ Last updated: 2026-11-18
 
 ## Current project phase
 
-Phase 5 Slice 3 is in progress after committed Slices 1 and 2. The fake-data development project now has live-session/AAL2 enforcement, a development username-login function, protected owner visibility/session revocation, and atomic D-127 lifecycle/permission administration; the responsive bilingual frontend has the matching username/TOTP and owner access-management flows. Production remains untouched.
+Phase 5 Slice 3 is in progress after committed Slices 1 and 2. The fake-data development project has live-session/AAL2 enforcement, username login, protected owner visibility/session revocation, atomic D-127 lifecycle/permission administration, and hosted-validated D-128 password screening/account creation. Production remains untouched.
 
 ## Approved product identity
 
@@ -39,6 +39,7 @@ PrintLab Brand Kit v1.1 is the visual source of truth. Preserve the approved HTM
 - Email is optional account metadata for recovery or contact and is not required for sign-in.
 - Passwords require at least 15 characters; at least 64 characters, spaces, and passphrases are supported.
 - Character-composition formulas are not required, and new or changed passwords are checked against common, expected, and known-compromised values.
+- D-128 performs account-creation screening locally inside the trusted server boundary with a versioned common/known-compromised list, predictable-pattern checks, and expected PrintLab/company/user context. No external password-screening request is made, and the local list is not represented as an exhaustive live breach feed.
 - Passwords do not expire routinely; changes are required after suspected compromise or a project-owner-initiated reset.
 - The project owner directly verifies identity before a password or MFA reset.
 - Password resets use a single-use temporary password delivered through a separate trusted channel and force a change at the next sign-in.
@@ -84,7 +85,7 @@ PrintLab Brand Kit v1.1 is the visual source of truth. Preserve the approved HTM
 - Access is required both onsite and remotely.
 - Phones must support the full application, not only selected mobile workflows.
 - Protected functions retain their authentication and permission requirements across all devices and locations.
-- Supabase implementation details, username format and change rules, password blocklist and rate-limiting implementation, temporary-password expiry and trusted delivery channels, TOTP implementation, break-glass pack generation, custody, storage medium, verification and testing, session-identification fields, revocation propagation, event-driven reauthentication, technical workstation and trusted-network recognition, additional remote-access controls, device-management expectations, supported browser or operating-system versions, and audit export format, retention, system-level archival and integrity controls remain for operating policy and architecture review.
+- Username change rules, password rate limiting, temporary-password expiry and trusted delivery channels, TOTP recovery, break-glass pack generation/custody/testing, technical workstation/network recognition, device-management expectations, supported browser/operating-system versions, and audit export/retention/integrity controls remain for operating policy and architecture review.
 
 ## Protected legacy applications
 
@@ -112,6 +113,7 @@ PrintLab Brand Kit v1.1 is the visual source of truth. Preserve the approved HTM
 - Implemented Slice 1 locally with React/TypeScript/Vite, strict lint/type/build checks, four passing shell tests, typed English/Danish catalogues, persisted light/dark themes, portable hash routing, and accessible responsive desktop/mobile navigation.
 - Preserved `dist/` as the protected approved prototype, configured generated application output in `build/`, reused unchanged Brand Kit v1.1 runtime assets in `public/`, and documented the frontend module/dependency boundaries.
 - Verified the Slice 1 shell in a real browser at `1019 × 883` and `390 × 844` with clean console output, no phone horizontal overflow, responsive navigation, language/theme switching, and keyboard skip focus.
+- Approved D-128 and locally implemented a free portable password screen, authenticated owner-only account-creation function, atomic Suite profile/permission finalization, Auth cleanup on finalization failure, bilingual responsive form, and local regressions without touching hosted projects.
 - Completed an initial read-only source inventory of the six active calculators in `Madfox88/PrintLab-App` at commit `3d4ca9bf7181d08f15926e3b471812799d481cbc` and recorded it in `docs/PRINTLAB-CALCULATOR-INVENTORY.md`.
 
 ## Provisional
@@ -120,7 +122,7 @@ The static prototype's sample records, metrics, and any behavior not explicitly 
 
 ## Current task
 
-Present the complete uncommitted Slice 3 diff and validation evidence for review. Keep account creation, workstation recognition, and any replacement password-screening provider out of scope until separately approved. Do not commit, push, publish, deploy, or configure production without explicit approval.
+Present the complete uncommitted D-128/account-creation diff and hosted validation evidence for review. Do not commit, push, publish, deploy, or configure production without explicit approval.
 
 ## Known blockers
 
@@ -235,11 +237,11 @@ Present the complete uncommitted Slice 3 diff and validation evidence for review
 
 ## Last completed action
 
-Implemented and validated D-127 owner administration: atomic account activation/deactivation, automatic session revocation on deactivation, independently replaceable permissions, self-deactivation protection, last-active-manager protection, and verified-TOTP successor enforcement for owner self-demotion. Added bilingual responsive controls, friendly safe errors, audit evidence, UI regressions, and hosted development SQL regressions. The owner rejected the proposed HIBP password-screening adapter; account creation therefore remains explicitly incomplete. Production still has zero PrintLab migrations and remains untouched.
+Applied D-128 only to `PrintLab Suite Development`: migration `20261118071237 managed_user_creation` and JWT-protected `create-managed-user` v1 are active. All three hosted SQL suites pass after correcting test assertions to use protected management RPCs instead of RLS-hidden base tables. A real fake-user username-login/TOTP/AAL2/account-creation path returned HTTP 201, preserved the hidden Auth identity, assigned `audit.view`, and wrote immutable audit evidence. The created user was removed; the temporary owner is inactive, permanently banned, permissionless, sessionless, and retained only because immutable audit evidence restricts actor deletion. Health is clear, function logs have no errors or password values, and production remains at zero migrations and zero public tables.
 
 ## Next recommended action
 
-Review this complete Slice 3 diff. Next, agree a free compromised-password screening method before account creation can be implemented and the remaining Slice 3 gate can close. Every completion handoff must recommend the next action without waiting for the project owner to ask.
+Review this complete diff and hosted evidence. If accepted, explicitly approve commit and push; production remains untouched. After that, continue the separately gated recovery and remaining Slice 3 scenarios. Every completion handoff must recommend the next action without waiting for the project owner to ask.
 
 ## Repository and deployment references
 

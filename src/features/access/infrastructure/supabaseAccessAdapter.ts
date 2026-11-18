@@ -35,12 +35,25 @@ export interface PermissionDefinition {
   readonly description: string;
 }
 
+export interface CreateManagedUserInput {
+  readonly username: string;
+  readonly displayName: string;
+  readonly contactEmail: string;
+  readonly password: string;
+  readonly permissionCodes: readonly string[];
+}
+
 export type AccessManagementErrorCode =
   | "OWNER_SELF_DEACTIVATION_DENIED"
   | "LAST_MANAGER_PROTECTED"
   | "VERIFIED_MANAGER_SUCCESSOR_REQUIRED"
   | "MANAGED_USER_NOT_FOUND"
   | "UNKNOWN_PERMISSION"
+  | "INVALID_USER_DETAILS"
+  | "PASSWORD_TOO_SHORT"
+  | "PASSWORD_REJECTED"
+  | "PASSWORD_CONFIRMATION_MISMATCH"
+  | "USERNAME_UNAVAILABLE"
   | "MANAGEMENT_OPERATION_FAILED";
 
 export class AccessManagementError extends Error {
@@ -95,6 +108,10 @@ function mapManagementError(message: string): AccessManagementError {
     PRINTLAB_VERIFIED_MANAGER_SUCCESSOR_REQUIRED: "VERIFIED_MANAGER_SUCCESSOR_REQUIRED",
     PRINTLAB_MANAGED_USER_NOT_FOUND: "MANAGED_USER_NOT_FOUND",
     PRINTLAB_UNKNOWN_PERMISSION: "UNKNOWN_PERMISSION",
+    INVALID_USER_DETAILS: "INVALID_USER_DETAILS",
+    PASSWORD_TOO_SHORT: "PASSWORD_TOO_SHORT",
+    PASSWORD_REJECTED: "PASSWORD_REJECTED",
+    USERNAME_UNAVAILABLE: "USERNAME_UNAVAILABLE",
   };
   const matched = Object.entries(knownErrors).find(([databaseCode]) => message.includes(databaseCode));
   return new AccessManagementError(matched?.[1] ?? "MANAGEMENT_OPERATION_FAILED");
@@ -266,6 +283,27 @@ export class SupabaseAccessAdapter {
       requested_active: isActive,
     });
     if (error) throw mapManagementError(error.message);
+  }
+
+  async createManagedUser(input: CreateManagedUserInput): Promise<string> {
+    const { data: sessionData } = await this.#client.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (!accessToken) throw new AccessManagementError("MANAGEMENT_OPERATION_FAILED");
+
+    const response = await fetch(`${this.#url}/functions/v1/create-managed-user`, {
+      method: "POST",
+      headers: {
+        apikey: this.#publishableKey,
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    });
+    const payload = await response.json() as { code?: string; userReference?: string };
+    if (!response.ok || !payload.userReference) {
+      throw mapManagementError(payload.code ?? "MANAGEMENT_OPERATION_FAILED");
+    }
+    return payload.userReference;
   }
 
   async replaceManagedUserPermissions(

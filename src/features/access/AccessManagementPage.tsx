@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import { useI18n } from "../../shared/i18n/I18nContext";
 import {
   AccessManagementError,
@@ -36,7 +36,15 @@ export function AccessManagementPage() {
   const [pendingActiveChange, setPendingActiveChange] = useState<ManagedUserSummary | null>(null);
   const [editingPermissions, setEditingPermissions] = useState<ManagedUserSummary | null>(null);
   const [selectedPermissions, setSelectedPermissions] = useState<readonly string[]>([]);
+  const [creatingUser, setCreatingUser] = useState(false);
+  const [newUsername, setNewUsername] = useState("");
+  const [newDisplayName, setNewDisplayName] = useState("");
+  const [newContactEmail, setNewContactEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newPasswordConfirmation, setNewPasswordConfirmation] = useState("");
+  const [newPermissionCodes, setNewPermissionCodes] = useState<readonly string[]>([]);
   const [operationError, setOperationError] = useState<string | null>(null);
+  const newUsernameRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "denied" | "working">(
     adapter ? "loading" : "denied",
   );
@@ -56,6 +64,10 @@ export function AccessManagementPage() {
     });
     return () => { active = false; };
   }, [adapter]);
+
+  useEffect(() => {
+    if (creatingUser) newUsernameRef.current?.focus();
+  }, [creatingUser]);
 
   async function inspectSessions(user: ManagedUserSummary) {
     if (!adapter) return;
@@ -125,6 +137,48 @@ export function AccessManagementPage() {
       : [...current, code].sort());
   }
 
+  function toggleNewPermission(code: string) {
+    setNewPermissionCodes((current) => current.includes(code)
+      ? current.filter((item) => item !== code)
+      : [...current, code].sort());
+  }
+
+  function resetCreateForm() {
+    setCreatingUser(false);
+    setNewUsername("");
+    setNewDisplayName("");
+    setNewContactEmail("");
+    setNewPassword("");
+    setNewPasswordConfirmation("");
+    setNewPermissionCodes([]);
+  }
+
+  async function submitNewUser(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!adapter) return;
+    setOperationError(null);
+    if (newPassword !== newPasswordConfirmation) {
+      showOperationError(new AccessManagementError("PASSWORD_CONFIRMATION_MISMATCH"));
+      return;
+    }
+    setStatus("working");
+    try {
+      await adapter.createManagedUser({
+        username: newUsername,
+        displayName: newDisplayName,
+        contactEmail: newContactEmail,
+        password: newPassword,
+        permissionCodes: newPermissionCodes,
+      });
+      await refreshUsers();
+      resetCreateForm();
+    } catch (error) {
+      showOperationError(error);
+    } finally {
+      setStatus("ready");
+    }
+  }
+
   async function savePermissions() {
     if (!adapter || !editingPermissions) return;
     setStatus("working");
@@ -143,15 +197,22 @@ export function AccessManagementPage() {
   return (
     <section className="management-page" aria-labelledby="management-title">
       <div className="environment-note" role="note">{t("access.developmentNote")}</div>
-      <header className="management-heading">
-        <p className="eyebrow">{t("management.eyebrow")}</p>
-        <h2 id="management-title">{t("management.title")}</h2>
-        <p>{t("management.lead")}</p>
-      </header>
+      <div className="management-toolbar">
+        <header className="management-heading">
+          <p className="eyebrow">{t("management.eyebrow")}</p>
+          <h2 id="management-title">{t("management.title")}</h2>
+          <p>{t("management.lead")}</p>
+        </header>
+        {status === "ready" || status === "working" ? (
+          <button className="primary-action" type="button" onClick={() => { setCreatingUser(true); setOperationError(null); }}>
+            {t("management.createUser")}
+          </button>
+        ) : null}
+      </div>
 
       {status === "loading" ? <p role="status">{t("management.loading")}</p> : null}
       {status === "denied" ? <p className="form-error" role="alert">{t("management.denied")}</p> : null}
-      {operationError ? <p className="form-error" role="alert">{operationError}</p> : null}
+      {operationError && !creatingUser ? <p className="form-error" role="alert">{operationError}</p> : null}
 
       {status !== "loading" && status !== "denied" ? (
         <div className="management-grid">
@@ -255,6 +316,56 @@ export function AccessManagementPage() {
               {t("management.savePermissions")}
             </button>
           </div>
+        </div>
+      ) : null}
+
+      {creatingUser && (status === "ready" || status === "working") ? (
+        <div
+          className="confirmation-panel permission-editor"
+          role="dialog"
+          aria-labelledby="create-user-title"
+          aria-describedby="create-user-help"
+          aria-modal="true"
+          onKeyDown={(event) => { if (event.key === "Escape") resetCreateForm(); }}
+        >
+          <h3 id="create-user-title">{t("management.createTitle")}</h3>
+          <p id="create-user-help">{t("management.createHelp")}</p>
+          {operationError ? <p className="form-error" role="alert">{operationError}</p> : null}
+          <form className="user-create-form" onSubmit={(event) => { void submitNewUser(event); }}>
+            <label>
+              <span>{t("management.username")}</span>
+              <input ref={newUsernameRef} required autoComplete="off" value={newUsername} pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,63}" onChange={(event) => { setNewUsername(event.target.value); }} />
+            </label>
+            <label>
+              <span>{t("management.displayName")}</span>
+              <input required autoComplete="off" value={newDisplayName} onChange={(event) => { setNewDisplayName(event.target.value); }} />
+            </label>
+            <label>
+              <span>{t("management.contactEmail")}</span>
+              <input type="email" autoComplete="off" value={newContactEmail} onChange={(event) => { setNewContactEmail(event.target.value); }} />
+            </label>
+            <label>
+              <span>{t("management.initialPassword")}</span>
+              <input required type="password" minLength={15} autoComplete="new-password" value={newPassword} onChange={(event) => { setNewPassword(event.target.value); }} />
+            </label>
+            <label>
+              <span>{t("management.confirmPassword")}</span>
+              <input required type="password" minLength={15} autoComplete="new-password" value={newPasswordConfirmation} onChange={(event) => { setNewPasswordConfirmation(event.target.value); }} />
+            </label>
+            <fieldset className="permission-options">
+              <legend>{t("management.initialPermissions")}</legend>
+              {permissionDefinitions.map((permission) => (
+                <label key={permission.code}>
+                  <input type="checkbox" checked={newPermissionCodes.includes(permission.code)} onChange={() => { toggleNewPermission(permission.code); }} />
+                  <span><strong>{permission.code}</strong><small>{permission.description}</small></span>
+                </label>
+              ))}
+            </fieldset>
+            <div className="confirmation-actions">
+              <button type="button" onClick={resetCreateForm}>{t("management.cancel")}</button>
+              <button className="primary-action" type="submit" disabled={status === "working"}>{t("management.createUser")}</button>
+            </div>
+          </form>
         </div>
       ) : null}
     </section>

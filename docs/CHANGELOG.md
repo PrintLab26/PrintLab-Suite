@@ -4,12 +4,19 @@ This file records completed project changes. Planned work belongs in `NEXT-STEPS
 
 ## 2026-11-18
 
+- Approved D-128: free local server-side password screening with no HIBP/external request, a versioned common/known-compromised list, predictable-pattern checks, and PrintLab/company/user-context rejection.
+- Added authenticated AAL2 `users.manage` account creation with a hidden Supabase Auth identity, atomic Suite profile/initial-permission/audit finalization, and compensating Auth cleanup after finalization failure.
+- Added a bilingual responsive owner creation form, safe password/username errors, database regression coverage, and local screening/UI tests.
+- Passed local lint, 27 tests in 4 files, and the production build.
+- Applied D-128 only to hosted development: migration `20261118071237 managed_user_creation`, JWT-protected `create-managed-user` v1, all three SQL regressions, real fake-owner username/TOTP/AAL2 account creation, protected management visibility, hidden Auth identity, immutable audit evidence, and safe cleanup all passed.
+- Corrected the Slice 3 SQL regression to verify post-creation state through protected management RPCs instead of RLS-hidden base tables. The created fake user was removed; its temporary owner fixture is inactive, permanently banned, permissionless, and retained only by immutable actor evidence.
+- Re-ran hosted advisors and logs: health is clear, function logs contain no errors or submitted password values, expected protected-RPC and unused-index notices remain, and the reserved production project still has zero migrations and zero public tables.
 - Implemented D-127 atomic owner lifecycle and permission RPCs in the development Supabase project, including self-deactivation, last-active-manager, and verified-TOTP successor safeguards.
 - Added automatic all-session revocation on deactivation, immutable security-audit evidence, independently replaceable permissions, and serialized manager-state changes.
 - Added responsive bilingual owner controls for activation/deactivation and permission editing with safe explanations for backend-enforced lockout denials.
 - Added two interface regressions and expanded the hosted Slice 3 database regression; validated 16 local tests, lint, production build, all three hosted SQL test scripts, desktop/phone layouts, horizontal overflow, protected denial behavior, and a clean browser console.
 - Re-ran Supabase health, security, and performance advisors: health is clear; security reports only the intentional permission-gated `SECURITY DEFINER` RPC entry points; performance reports unused-index information expected in the fresh development database.
-- Kept account creation and compromised-password screening incomplete, and left the reserved production project untouched.
+- At the D-127 checkpoint, kept account creation and compromised-password screening incomplete; D-128 resolved that design blocker later without touching production.
 
 ## 2026-11-17
 

@@ -15,5 +15,11 @@ shared-workstation context requires named sign-in.
 Owner lifecycle and permission changes use only the protected RPC boundary.
 The database serializes manager-state changes, audits successful mutations,
 revokes every session on deactivation, and enforces D-127 even if a client is
-modified or two tabs submit changes concurrently. Account creation remains
-absent until the approved password-screening requirement is resolved.
+modified or two tabs submit changes concurrently.
+
+Account creation uses the authenticated `create-managed-user` Edge Function.
+It requires a live AAL2 `users.manage` session, applies the D-128 local password
+screen before Auth creation, and never logs or stores the password in Suite
+records. A database RPC atomically creates the profile, initial permissions,
+and audit event. If that step fails, the function deletes the just-created Auth
+identity so provider and Suite records do not remain partially configured.

@@ -1301,3 +1301,16 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Enforcement: The trusted backend applies these checks atomically and records successful account-status and permission changes in the immutable security audit history. The browser is not the authorization boundary.
 - Scope boundary: This decision authorizes activation/deactivation and permission-assignment safeguards. Account creation remains separately incomplete until the approved compromised-password screening requirement has an explicitly approved implementation.
 
+## D-128 — Password screening is local, free, and server-side
+
+- Date: 2026-11-18
+- Status: approved
+- Decision: New account passwords are screened inside the trusted account-creation boundary using a versioned local common/known-compromised-value list, predictable-pattern checks, and expected-context checks. No password or derived password value is sent to an external screening service.
+- Existing policy: The 15-character minimum, support for at least 64 characters, spaces/passphrases, no composition formula, no routine expiry, and Supabase Auth-only password storage remain unchanged under D-018.
+- Expected context: Reject passwords containing normalized PrintLab Suite/MultiMarketing terms or the new user's username, display name, or contact-email local part. Reject reviewed common values and obvious repeated, numeric, keyboard, or sequential patterns.
+- Privacy: Screening runs before Auth user creation; submitted passwords are never logged, audited, stored in Suite tables, or included in error/technical metadata.
+- Portability: Keep the pure screening rule independent from Supabase provider payloads so it can move to the future company server with the identity adapter.
+- Update model: The local list/rules are reviewed and versioned with application changes. They are not a real-time global breach feed and must not be represented as exhaustive coverage of every newly leaked password.
+- Account creation: An authenticated AAL2 user holding `users.manage` may create a named account through the trusted function. The function creates a hidden Supabase Auth identity, atomically finalizes the Suite profile/initial permissions/audit record, and removes the Auth identity if finalization fails.
+- Environment boundary: Implementation and fake-data validation belong only to the approved development environment until a separate production-release approval. No real user, production identity, or production configuration is authorized by this decision.
+
