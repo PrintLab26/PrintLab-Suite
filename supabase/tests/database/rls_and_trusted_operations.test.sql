@@ -8,6 +8,14 @@ insert into public.user_profiles (user_id, username, normalized_username, displa
 values
   ('30000000-0000-4000-8000-000000000001', 'demo.owner', 'demo.owner', 'DEMO Owner'),
   ('30000000-0000-4000-8000-000000000002', 'demo.operator', 'demo.operator', 'DEMO Operator');
+insert into auth.sessions (id, user_id, created_at, updated_at, refreshed_at, aal)
+values
+  ('31000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', now(), now(), now(), 'aal2'),
+  ('31000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000002', now(), now(), now(), 'aal1');
+insert into public.session_access_contexts (session_id, user_id, access_mode)
+values
+  ('31000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', 'named_onsite'),
+  ('31000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000002', 'named_onsite');
 insert into public.user_permissions (user_id, permission_code, granted_by)
 values
   ('30000000-0000-4000-8000-000000000001', 'audit.view', '30000000-0000-4000-8000-000000000001'),
@@ -40,13 +48,13 @@ begin
 end;
 $$;
 set local role authenticated;
-set local request.jwt.claim.sub = '30000000-0000-4000-8000-000000000002';
+set local request.jwt.claims = '{"sub":"30000000-0000-4000-8000-000000000002","session_id":"31000000-0000-4000-8000-000000000002","aal":"aal1"}';
 do $$
 begin
   if (select count(*) from public.user_profiles) <> 1 then raise exception 'Operator profile RLS failed'; end if;
   if (select count(*) from public.material_products) <> 2 then raise exception 'Material read policy failed'; end if;
-  if (select count(*) from public.security_audit_events) <> 0 then raise exception 'Audit denial policy failed'; end if;
-  if (select count(*) from public.technical_events) <> 0 then raise exception 'Technical denial policy failed'; end if;
+  if (select count(*) from public.security_audit_events where action_code = 'test.event') <> 0 then raise exception 'Audit denial policy failed'; end if;
+  if (select count(*) from public.technical_events where operation_name = 'test') <> 0 then raise exception 'Technical denial policy failed'; end if;
   begin
     perform count(*) from public.email_outbox;
     raise exception 'Direct outbox read unexpectedly succeeded';
@@ -65,11 +73,33 @@ begin
   end;
 end;
 $$;
-set local request.jwt.claim.sub = '30000000-0000-4000-8000-000000000001';
+set local request.jwt.claims = '{"sub":"30000000-0000-4000-8000-000000000001","session_id":"31000000-0000-4000-8000-000000000001","aal":"aal1"}';
 do $$
 begin
-  if (select count(*) from public.security_audit_events) <> 1 then raise exception 'Audit allow policy failed'; end if;
-  if (select count(*) from public.technical_events) <> 1 then raise exception 'Technical allow policy failed'; end if;
+  if (select count(*) from public.security_audit_events where action_code = 'test.event') <> 0 then
+    raise exception 'AAL1 protected audit read unexpectedly succeeded';
+  end if;
+  if public.has_current_permission('audit.view') then
+    raise exception 'AAL1 protected permission unexpectedly succeeded';
+  end if;
+end;
+$$;
+set local request.jwt.claims = '{"sub":"30000000-0000-4000-8000-000000000001","session_id":"31000000-0000-4000-8000-000000000001","aal":"aal2"}';
+do $$
+begin
+  if (select count(*) from public.security_audit_events where action_code = 'test.event') <> 1 then raise exception 'Audit allow policy failed'; end if;
+  if (select count(*) from public.technical_events where operation_name = 'test') <> 1 then raise exception 'Technical allow policy failed'; end if;
+  if not public.has_current_permission('audit.view') then raise exception 'AAL2 protected permission failed'; end if;
+  if (select count(*) from public.list_my_sessions()) <> 1 then raise exception 'Own-session list failed'; end if;
+end;
+$$;
+set local request.jwt.claims = '{"sub":"30000000-0000-4000-8000-000000000002","session_id":"31000000-0000-4000-8000-000000000002","aal":"aal1"}';
+select public.revoke_my_session('31000000-0000-4000-8000-000000000002');
+do $$
+begin
+  if (select count(*) from public.material_products) <> 0 then
+    raise exception 'Revoked session retained Suite data access';
+  end if;
 end;
 $$;
 reset role;

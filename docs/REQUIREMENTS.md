@@ -31,6 +31,10 @@ Status values: `Not started`, `In discovery`, `Draft`, `Validated`, `Approved`.
 - The authentication design must preserve a practical future migration path from Supabase to a company-managed server.
 - Public self-registration must not be available.
 - The project owner must create and deactivate named-user accounts and assign their permissions.
+- A user holding `users.manage`, including the initial project owner, must not be able to deactivate their own account through ordinary administration.
+- The final active user holding `users.manage` must not be deactivated or lose that permission.
+- Removing `users.manage` from the acting owner requires another active `users.manage` user with at least one verified authenticator-app factor.
+- These safeguards must be enforced atomically by the trusted backend and successful account-status and permission changes must be security-audited.
 - The project owner must be able to initiate password resets.
 - A signed-in user must be able to change their own password.
 - Each named user must sign in with a unique username assigned by the project owner rather than an email address.

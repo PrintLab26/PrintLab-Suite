@@ -1290,3 +1290,14 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Production release: Production remains untouched until the separately reviewed release step applies the exact accepted migrations and configuration with explicit project-owner approval. Development access or a normal Git action never authorizes production deployment.
 - Supersession: This decision replaces D-106's environment assignment and local-Docker requirement where they conflict. D-105's managed-Supabase architecture, provider isolation, least privilege, tests, recovery evidence, and no-secret rules remain unchanged.
 
+## D-127 — Owner administration prevents the last user-management lockout
+
+- Date: 2026-11-17
+- Status: approved
+- Self-deactivation: A user holding `users.manage`, including the initial project owner, cannot deactivate their own account through ordinary administration.
+- Last-manager protection: The final active user holding `users.manage` cannot lose that permission or be deactivated.
+- Owner demotion: Removing `users.manage` from the acting owner is allowed only after another active user already holds `users.manage` and has at least one verified authenticator-app factor.
+- Other permissions: Protected permissions remain independently assignable and removable under the existing permission model; this safeguard does not merge them with `users.manage`.
+- Enforcement: The trusted backend applies these checks atomically and records successful account-status and permission changes in the immutable security audit history. The browser is not the authorization boundary.
+- Scope boundary: This decision authorizes activation/deactivation and permission-assignment safeguards. Account creation remains separately incomplete until the approved compromised-password screening requirement has an explicitly approved implementation.
+

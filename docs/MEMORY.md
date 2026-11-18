@@ -1,10 +1,10 @@
 # Project Memory
 
-Last updated: 2026-11-17
+Last updated: 2026-11-18
 
 ## Current project phase
 
-Phase 5 Slice 1 is implemented and locally validated for review. The React/TypeScript/Vite frontend foundation, branded responsive bilingual shell, checks, tests, and developer map are present without operational data or external connections; production configuration and deployment remain separately gated.
+Phase 5 Slice 3 is in progress after committed Slices 1 and 2. The fake-data development project now has live-session/AAL2 enforcement, a development username-login function, protected owner visibility/session revocation, and atomic D-127 lifecycle/permission administration; the responsive bilingual frontend has the matching username/TOTP and owner access-management flows. Production remains untouched.
 
 ## Approved product identity
 
@@ -32,6 +32,8 @@ PrintLab Brand Kit v1.1 is the visual source of truth. Preserve the approved HTM
 - Authentication must retain a practical future migration path to a company-managed server.
 - Public self-registration is disabled.
 - The project owner creates and deactivates named-user accounts, assigns permissions, and can initiate password resets.
+- A `users.manage` user cannot deactivate their own account; the final active `users.manage` holder cannot be deactivated or lose that permission.
+- Removing `users.manage` from the acting owner requires another active `users.manage` user with a verified authenticator-app factor. Other protected permissions remain independently assignable.
 - Signed-in users can change their own passwords.
 - Named users sign in with a unique project-owner-assigned username rather than an email address.
 - Email is optional account metadata for recovery or contact and is not required for sign-in.
@@ -118,7 +120,7 @@ The static prototype's sample records, metrics, and any behavior not explicitly 
 
 ## Current task
 
-Review the complete local Slice 1 implementation diff and validation evidence. Do not begin Slice 2, connect a hosted service, commit, push, publish, or deploy without the required explicit approval.
+Present the complete uncommitted Slice 3 diff and validation evidence for review. Keep account creation, workstation recognition, and any replacement password-screening provider out of scope until separately approved. Do not commit, push, publish, deploy, or configure production without explicit approval.
 
 ## Known blockers
 
@@ -233,11 +235,11 @@ Review the complete local Slice 1 implementation diff and validation evidence. D
 
 ## Last completed action
 
-Implemented and validated Slice 2 in the separate hosted development project under D-126. Seven version-aligned migrations, fake fixtures, RLS/grants, immutable evidence, trusted monitoring/outbox operations, core material foundations, policy tests, provider contracts, and architecture/validation records are present. Security and health advisors are clear; production has zero PrintLab migrations and remains untouched.
+Implemented and validated D-127 owner administration: atomic account activation/deactivation, automatic session revocation on deactivation, independently replaceable permissions, self-deactivation protection, last-active-manager protection, and verified-TOTP successor enforcement for owner self-demotion. Added bilingual responsive controls, friendly safe errors, audit evidence, UI regressions, and hosted development SQL regressions. The owner rejected the proposed HIBP password-screening adapter; account creation therefore remains explicitly incomplete. Production still has zero PrintLab migrations and remains untouched.
 
 ## Next recommended action
 
-Review the complete Slice 2 diff and validation evidence, then obtain explicit approval before committing. Do not push, deploy, configure production, or begin Slice 3 in the same approval.
+Review this complete Slice 3 diff. Next, agree a free compromised-password screening method before account creation can be implemented and the remaining Slice 3 gate can close. Every completion handoff must recommend the next action without waiting for the project owner to ask.
 
 ## Repository and deployment references
 

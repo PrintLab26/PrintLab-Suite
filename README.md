@@ -6,7 +6,7 @@ PrintLab Suite is a bilingual production workspace for the printing department. 
 
 ## Current status
 
-The branding, Operational Inventory MVP architecture, and Slice 1 local frontend foundation are implemented for review. The repository contains both the protected interactive HTML design prototype and the new React/TypeScript/Vite application foundation. No external service is connected.
+The branding, Operational Inventory MVP architecture, Slice 1 frontend foundation, Slice 2 trusted data foundation, and the reviewed Slice 3 access foundation are implemented locally. The separate hosted development Supabase project contains fake data and development-only functions; the reserved production project remains untouched.
 
 - Approved: product name, supporting line, brand system, desktop-first layout, navigation direction, and overall visual language.
 - Adjustable through approval: workflows, fields, terminology, permissions, Suite data models, and module behavior. Proven production calculations remain unchanged unless a specific difference is approved.
@@ -25,7 +25,7 @@ npm install
 npm run dev
 ```
 
-The local application defaults to `http://localhost:5173/`. It uses clearly non-operational local content and does not connect to Supabase, Brevo, Vercel, either legacy application, or production data.
+The local application defaults to `http://localhost:5173/`. With a local ignored `.env.local`, the access adapter may connect only to the fake-data Supabase development project. It never connects to either legacy application or production data.
 
 Validation commands:
 

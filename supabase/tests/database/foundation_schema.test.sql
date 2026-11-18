@@ -5,7 +5,8 @@ do $$
 declare required_table text; rls_enabled boolean;
 begin
   foreach required_table in array array[
-    'user_profiles', 'security_audit_events', 'technical_events',
+    'user_profiles', 'session_access_contexts', 'session_revocations',
+    'security_audit_events', 'technical_events',
     'email_outbox', 'material_products', 'substrate_stock_groups',
     'coating_adhesive_stock', 'inventory_movements'
   ] loop
@@ -14,7 +15,8 @@ begin
     end if;
   end loop;
   foreach required_table in array array[
-    'user_profiles', 'security_audit_events', 'technical_events',
+    'user_profiles', 'session_access_contexts', 'session_revocations',
+    'security_audit_events', 'technical_events',
     'email_outbox', 'material_products', 'substrate_specifications',
     'coating_adhesive_specifications', 'substrate_stock_groups',
     'coating_adhesive_stock', 'inventory_movements'

@@ -1,0 +1,262 @@
+import { useEffect, useMemo, useState } from "react";
+import { useI18n } from "../../shared/i18n/I18nContext";
+import {
+  AccessManagementError,
+  type ManagedSessionSummary,
+  type ManagedUserSummary,
+  type PermissionDefinition,
+  SupabaseAccessAdapter,
+} from "./infrastructure/supabaseAccessAdapter";
+
+function formatDate(value: string, language: "en" | "da") {
+  return new Intl.DateTimeFormat(language === "da" ? "da-DK" : "en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
+
+/**
+ * Protected owner administration. The database remains authoritative for all
+ * lockout safeguards; client-side confirmations only make the consequences clear.
+ */
+export function AccessManagementPage() {
+  const { language, t } = useI18n();
+  const adapter = useMemo(() => {
+    try {
+      return new SupabaseAccessAdapter();
+    } catch {
+      return null;
+    }
+  }, []);
+  const [users, setUsers] = useState<readonly ManagedUserSummary[]>([]);
+  const [sessions, setSessions] = useState<readonly ManagedSessionSummary[]>([]);
+  const [permissionDefinitions, setPermissionDefinitions] = useState<readonly PermissionDefinition[]>([]);
+  const [selectedUser, setSelectedUser] = useState<ManagedUserSummary | null>(null);
+  const [pendingRevocation, setPendingRevocation] = useState<ManagedUserSummary | null>(null);
+  const [pendingActiveChange, setPendingActiveChange] = useState<ManagedUserSummary | null>(null);
+  const [editingPermissions, setEditingPermissions] = useState<ManagedUserSummary | null>(null);
+  const [selectedPermissions, setSelectedPermissions] = useState<readonly string[]>([]);
+  const [operationError, setOperationError] = useState<string | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "denied" | "working">(
+    adapter ? "loading" : "denied",
+  );
+
+  useEffect(() => {
+    let active = true;
+    if (!adapter) {
+      return () => { active = false; };
+    }
+    void Promise.all([adapter.listManagedUsers(), adapter.listPermissionDefinitions()]).then(([rows, definitions]) => {
+      if (!active) return;
+      setUsers(rows);
+      setPermissionDefinitions(definitions);
+      setStatus("ready");
+    }).catch(() => {
+      if (active) setStatus("denied");
+    });
+    return () => { active = false; };
+  }, [adapter]);
+
+  async function inspectSessions(user: ManagedUserSummary) {
+    if (!adapter) return;
+    setSelectedUser(user);
+    setSessions([]);
+    setStatus("working");
+    try {
+      setSessions(await adapter.listUserSessions(user.userReference));
+      setStatus("ready");
+    } catch {
+      setStatus("denied");
+    }
+  }
+
+  async function confirmRevocation() {
+    if (!adapter || !pendingRevocation) return;
+    setStatus("working");
+    try {
+      await adapter.revokeUserSessions(pendingRevocation.userReference);
+      setSessions([]);
+      setSelectedUser(null);
+      setPendingRevocation(null);
+      const refreshedUsers = await adapter.listManagedUsers();
+      setUsers(refreshedUsers);
+      setStatus("ready");
+    } catch {
+      setStatus("denied");
+    }
+  }
+
+  async function refreshUsers() {
+    if (!adapter) return;
+    setUsers(await adapter.listManagedUsers());
+  }
+
+  function showOperationError(error: unknown) {
+    const key = error instanceof AccessManagementError
+      ? `management.error.${error.code}` as const
+      : "management.error.MANAGEMENT_OPERATION_FAILED" as const;
+    setOperationError(t(key));
+  }
+
+  async function confirmActiveChange() {
+    if (!adapter || !pendingActiveChange) return;
+    setStatus("working");
+    setOperationError(null);
+    try {
+      await adapter.setManagedUserActive(pendingActiveChange.userReference, !pendingActiveChange.isActive);
+      await refreshUsers();
+      setPendingActiveChange(null);
+    } catch (error) {
+      showOperationError(error);
+    } finally {
+      setStatus("ready");
+    }
+  }
+
+  function openPermissionEditor(user: ManagedUserSummary) {
+    setEditingPermissions(user);
+    setSelectedPermissions(user.permissionCodes);
+    setOperationError(null);
+  }
+
+  function togglePermission(code: string) {
+    setSelectedPermissions((current) => current.includes(code)
+      ? current.filter((item) => item !== code)
+      : [...current, code].sort());
+  }
+
+  async function savePermissions() {
+    if (!adapter || !editingPermissions) return;
+    setStatus("working");
+    setOperationError(null);
+    try {
+      await adapter.replaceManagedUserPermissions(editingPermissions.userReference, selectedPermissions);
+      await refreshUsers();
+      setEditingPermissions(null);
+    } catch (error) {
+      showOperationError(error);
+    } finally {
+      setStatus("ready");
+    }
+  }
+
+  return (
+    <section className="management-page" aria-labelledby="management-title">
+      <div className="environment-note" role="note">{t("access.developmentNote")}</div>
+      <header className="management-heading">
+        <p className="eyebrow">{t("management.eyebrow")}</p>
+        <h2 id="management-title">{t("management.title")}</h2>
+        <p>{t("management.lead")}</p>
+      </header>
+
+      {status === "loading" ? <p role="status">{t("management.loading")}</p> : null}
+      {status === "denied" ? <p className="form-error" role="alert">{t("management.denied")}</p> : null}
+      {operationError ? <p className="form-error" role="alert">{operationError}</p> : null}
+
+      {status !== "loading" && status !== "denied" ? (
+        <div className="management-grid">
+          <div className="user-list" aria-label={t("management.userList") }>
+            {users.map((user) => (
+              <article className="user-card" key={user.userReference}>
+                <div>
+                  <h3>{user.displayName}</h3>
+                  <p>@{user.username} · {user.isActive ? t("management.active") : t("management.inactive")}</p>
+                  <p>{t("management.sessions")}: {user.activeSessionCount}</p>
+                  <p className="permission-list">{user.permissionCodes.join(", ") || t("management.noPermissions")}</p>
+                </div>
+                <div className="user-actions">
+                  <button type="button" onClick={() => { void inspectSessions(user); }}>{t("management.inspect")}</button>
+                  <button type="button" onClick={() => { openPermissionEditor(user); }}>{t("management.editPermissions")}</button>
+                  <button
+                    className={user.isActive ? "danger-action" : undefined}
+                    type="button"
+                    onClick={() => { setPendingActiveChange(user); setOperationError(null); }}
+                  >
+                    {user.isActive ? t("management.deactivate") : t("management.activate")}
+                  </button>
+                  {user.activeSessionCount > 0 ? (
+                    <button className="danger-action" type="button" onClick={() => { setPendingRevocation(user); }}>
+                      {t("management.revoke")}
+                    </button>
+                  ) : null}
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <aside className="session-panel" aria-live="polite">
+            <h3>{selectedUser ? `${t("management.sessionTitle")}: ${selectedUser.displayName}` : t("management.sessionTitle")}</h3>
+            {!selectedUser ? <p>{t("management.selectUser")}</p> : null}
+            {selectedUser && sessions.length === 0 && status === "ready" ? <p>{t("management.noSessions")}</p> : null}
+            {sessions.map((session) => (
+              <div className="session-row" key={session.sessionReference}>
+                <strong>{session.assuranceLevel.toUpperCase()}</strong>
+                <span>{formatDate(session.createdAt, language)}</span>
+                <span>{session.isRevoked ? t("management.revoked") : t("management.available")}</span>
+              </div>
+            ))}
+          </aside>
+        </div>
+      ) : null}
+
+      {pendingRevocation ? (
+        <div className="confirmation-panel" role="alertdialog" aria-labelledby="revoke-title" aria-modal="true">
+          <h3 id="revoke-title">{t("management.confirmTitle")}</h3>
+          <p>{t("management.confirmBody").replace("{name}", pendingRevocation.displayName)}</p>
+          <div className="confirmation-actions">
+            <button type="button" onClick={() => { setPendingRevocation(null); }}>{t("management.cancel")}</button>
+            <button className="danger-action" type="button" onClick={() => { void confirmRevocation(); }}>{t("management.confirm")}</button>
+          </div>
+        </div>
+      ) : null}
+
+      {pendingActiveChange ? (
+        <div className="confirmation-panel" role="alertdialog" aria-labelledby="active-change-title" aria-modal="true">
+          <h3 id="active-change-title">
+            {pendingActiveChange.isActive ? t("management.deactivateTitle") : t("management.activateTitle")}
+          </h3>
+          <p>
+            {(pendingActiveChange.isActive ? t("management.deactivateBody") : t("management.activateBody"))
+              .replace("{name}", pendingActiveChange.displayName)}
+          </p>
+          <div className="confirmation-actions">
+            <button type="button" onClick={() => { setPendingActiveChange(null); }}>{t("management.cancel")}</button>
+            <button
+              className={pendingActiveChange.isActive ? "danger-action" : undefined}
+              type="button"
+              disabled={status === "working"}
+              onClick={() => { void confirmActiveChange(); }}
+            >
+              {pendingActiveChange.isActive ? t("management.deactivate") : t("management.activate")}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {editingPermissions ? (
+        <div className="confirmation-panel permission-editor" role="dialog" aria-labelledby="permission-editor-title" aria-modal="true">
+          <h3 id="permission-editor-title">{t("management.permissionTitle").replace("{name}", editingPermissions.displayName)}</h3>
+          <p>{t("management.permissionHelp")}</p>
+          <div className="permission-options">
+            {permissionDefinitions.map((permission) => (
+              <label key={permission.code}>
+                <input
+                  type="checkbox"
+                  checked={selectedPermissions.includes(permission.code)}
+                  onChange={() => { togglePermission(permission.code); }}
+                />
+                <span><strong>{permission.code}</strong><small>{permission.description}</small></span>
+              </label>
+            ))}
+          </div>
+          <div className="confirmation-actions">
+            <button type="button" onClick={() => { setEditingPermissions(null); }}>{t("management.cancel")}</button>
+            <button type="button" disabled={status === "working"} onClick={() => { void savePermissions(); }}>
+              {t("management.savePermissions")}
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}

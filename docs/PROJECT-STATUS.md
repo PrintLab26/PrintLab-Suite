@@ -1,10 +1,10 @@
 # Project Status
 
-Last updated: 2026-11-17
+Last updated: 2026-11-18
 
 ## Current phase
 
-Phase 5 Slice 2 is implemented and validated for project-owner review. The separate hosted Supabase development project contains versioned foundations and fake data only. The existing blank `PrintLab Suite` project remains reserved and untouched for production; no production configuration, deployment, or real data is authorized.
+Phase 5 Slice 3 is in progress. Username-first development login, TOTP browser flows, provider-neutral access rules, immediate Suite session revocation, protected AAL2 permission checks, responsive bilingual sign-in, owner user/session visibility, session revocation, account activation/deactivation, and independent permission assignment are implemented and validated against the separate fake-data Supabase development project. Owner-lockout prevention is enforced atomically under D-127. Account creation remains incomplete because the required free compromised-password screening method is unresolved. The reserved production project remains untouched.
 
 ## Product identity
 
@@ -164,5 +164,5 @@ Its values, sample records, formulas, actions, and workflows are illustrative. T
 
 ## Immediate next milestone
 
-Review the complete Slice 2 diff and validation evidence. Commit only after explicit approval; do not push, publish, deploy, configure production, or begin Slice 3 as part of that approval.
+Review the complete current diff and validation evidence, then resolve the unapproved compromised-password screening method before implementing account creation. Do not commit, push, publish, deploy, or configure production without explicit approval.
 

@@ -275,6 +275,254 @@ button {
   gap: 20px;
 }
 
+.access-page {
+  display: grid;
+  gap: 20px;
+}
+
+.access-panel {
+  width: min(100%, 560px);
+  margin: 30px auto 0;
+  padding: clamp(24px, 5vw, 44px);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--cyan);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.access-heading h2 {
+  margin: 0;
+  font-size: clamp(1.7rem, 4vw, 2.35rem);
+  letter-spacing: -0.035em;
+}
+
+.access-heading > p:last-child {
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+
+.access-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 26px;
+}
+
+.access-form label {
+  display: grid;
+  gap: 7px;
+  font-weight: 700;
+}
+
+.access-form input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+}
+
+.primary-action {
+  min-height: 46px;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--cyan);
+  color: var(--graphite);
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.primary-action:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.access-management-link {
+  display: block;
+  margin-top: 24px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.management-page {
+  display: grid;
+  gap: 22px;
+}
+
+.management-heading h2 {
+  margin: 0;
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
+}
+
+.management-heading > p:last-child {
+  max-width: 760px;
+  margin: 10px 0 0;
+  color: var(--muted);
+}
+
+.management-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.75fr);
+  gap: 18px;
+}
+
+.user-list,
+.session-panel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.user-card,
+.session-panel,
+.confirmation-panel {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.user-card {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.user-card h3,
+.session-panel h3,
+.confirmation-panel h3 {
+  margin: 0 0 6px;
+}
+
+.user-card p,
+.session-panel p,
+.confirmation-panel p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.permission-list {
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+}
+
+.user-actions,
+.confirmation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.user-actions button,
+.confirmation-actions button {
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-raised);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.danger-action {
+  border-color: #c43832 !important;
+  color: #c43832;
+}
+
+.session-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 10px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+
+.session-row span:last-child {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.confirmation-panel {
+  position: fixed;
+  z-index: 80;
+  inset: 50% auto auto 50%;
+  width: min(calc(100% - 32px), 480px);
+  transform: translate(-50%, -50%);
+  border-top: 4px solid #c43832;
+}
+
+.permission-editor {
+  width: min(calc(100% - 32px), 620px);
+  max-height: min(82vh, 760px);
+  overflow: auto;
+  border-top-color: var(--accent);
+}
+
+.permission-options {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0;
+}
+
+.permission-options label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 10px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.permission-options input {
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+}
+
+.permission-options span,
+.permission-options small {
+  display: block;
+}
+
+.permission-options small {
+  margin-top: 3px;
+  color: var(--muted);
+}
+
+.form-error {
+  margin: 0;
+  color: #c43832;
+  font-weight: 600;
+}
+
+.totp-enrollment {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.totp-enrollment img {
+  width: min(240px, 100%);
+  padding: 10px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.totp-enrollment code {
+  overflow-wrap: anywhere;
+}
+
 .environment-note {
   display: flex;
   align-items: center;
@@ -425,8 +673,25 @@ button {
   }
 
   .foundation-grid,
-  .foundation-scope {
+  .foundation-scope,
+  .management-grid {
     grid-template-columns: 1fr;
+  }
+
+  .user-card {
+    display: grid;
+  }
+
+  .user-actions {
+    justify-content: stretch;
+  }
+
+  .user-actions button {
+    flex: 1;
+  }
+
+  .access-panel {
+    margin-top: 8px;
   }
 
   .foundation-card {
@@ -444,6 +709,7 @@ button {
     inset: auto 0 0;
     z-index: 30;
     display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
     min-height: 66px;
     border-top: 1px solid var(--line);
     background: var(--panel);

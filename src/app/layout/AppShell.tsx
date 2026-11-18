@@ -37,6 +37,10 @@ export function AppShell({ children }: AppShellProps) {
             <Icon name="home" />
             <span>{t("navigation.home")}</span>
           </NavLink>
+          <NavLink className="navigation-item" to="/sign-in">
+            <Icon name="shield" />
+            <span>{t("navigation.signIn")}</span>
+          </NavLink>
         </nav>
 
         <div className="sidebar-promise" aria-label={t("brand.promiseLabel")}>
@@ -101,6 +105,10 @@ export function AppShell({ children }: AppShellProps) {
         <NavLink to="/" end>
           <Icon name="home" />
           <span>{t("navigation.home")}</span>
+        </NavLink>
+        <NavLink to="/sign-in">
+          <Icon name="shield" />
+          <span>{t("navigation.signIn")}</span>
         </NavLink>
       </nav>
     </div>

@@ -2,8 +2,27 @@
 
 This file records completed project changes. Planned work belongs in `NEXT-STEPS.md` or the requirements records.
 
+## 2026-11-18
+
+- Implemented D-127 atomic owner lifecycle and permission RPCs in the development Supabase project, including self-deactivation, last-active-manager, and verified-TOTP successor safeguards.
+- Added automatic all-session revocation on deactivation, immutable security-audit evidence, independently replaceable permissions, and serialized manager-state changes.
+- Added responsive bilingual owner controls for activation/deactivation and permission editing with safe explanations for backend-enforced lockout denials.
+- Added two interface regressions and expanded the hosted Slice 3 database regression; validated 16 local tests, lint, production build, all three hosted SQL test scripts, desktop/phone layouts, horizontal overflow, protected denial behavior, and a clean browser console.
+- Re-ran Supabase health, security, and performance advisors: health is clear; security reports only the intentional permission-gated `SECURITY DEFINER` RPC entry points; performance reports unused-index information expected in the fresh development database.
+- Kept account creation and compromised-password screening incomplete, and left the reserved production project untouched.
+
 ## 2026-11-17
 
+- Approved D-127 to prevent owner self-deactivation and last-user-manager lockout, requiring an active MFA-verified successor before the acting owner can relinquish `users.manage`.
+- Started Slice 3 with provider-neutral access rules for eligible shared workstations, required named access, remote MFA, revoked sessions, and exact protected permissions.
+- Added a versioned development migration for trusted session context, append-only Suite revocations, live-session checks, AAL2 protected authorization, minimal own-session visibility, owner session revocation, and restrictive RLS enforcement across authenticated Suite reads.
+- Added the isolated username-first Supabase Edge Function and browser adapter without storing passwords or revealing internal login identifiers in the interface; deployed only to the fake-data development project.
+- Added responsive bilingual username/TOTP sign-in, explicit non-production labeling, public-only local configuration, and the official Supabase JavaScript client.
+- Added protected owner user/session visibility, confirmed all-session revocation, and regression coverage without introducing unapproved account or permission mutations.
+- Added explicit deny policies and foreign-key indexes for the private session tables after the post-migration Supabase advisor review.
+- Validated 13 local tests, lint, production build, three hosted SQL test scripts, generic unknown-user failure, desktop/phone layouts, language/theme switching, keyboard skip focus, and a clean browser console.
+- Kept compromised-password screening incomplete after the project owner declined the proposed HIBP integration; no unapproved substitute or external service was added.
+- Recorded the standing handoff preference to always recommend the next action without waiting for a separate question.
 - Implemented the local-only Slice 1 React/TypeScript/Vite foundation with a reproducible npm lockfile, strict lint/type/build checks, unit tests, hash routing, typed English/Danish catalogues, persisted light/dark themes, and accessible desktop/mobile shell behavior.
 - Preserved the approved `dist/` prototype by generating application builds in Git-ignored `build/` and copying only unchanged Brand Kit v1.1 runtime logo/font assets into `public/`.
 - Added feature/domain/shared boundaries, foundation module documentation, and `docs/architecture/FRONTEND.md`; exposed no unfinished operational module, fake production data/action, external service, or legacy handoff.
