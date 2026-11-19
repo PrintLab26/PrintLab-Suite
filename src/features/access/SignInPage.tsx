@@ -4,7 +4,7 @@ import { Icon } from "../../shared/components/Icon";
 import { useI18n } from "../../shared/i18n/I18nContext";
 import { SupabaseAccessAdapter } from "./infrastructure/supabaseAccessAdapter";
 
-type Step = "credentials" | "enroll" | "challenge" | "complete";
+type Step = "credentials" | "enroll" | "challenge" | "complete" | "recovery" | "recovered";
 
 interface Enrollment {
   readonly factorId: string;
@@ -22,6 +22,10 @@ export function SignInPage() {
   const [isWorking, setIsWorking] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [adapter, setAdapter] = useState<SupabaseAccessAdapter | null>(null);
+  const [recoveryCapability, setRecoveryCapability] = useState<string | null>(null);
+  const [replacementPassword, setReplacementPassword] = useState("");
+  const [replacementConfirmation, setReplacementConfirmation] = useState("");
+  const [recoveryError, setRecoveryError] = useState<"mismatch" | "rejected" | "failed" | null>(null);
 
   async function submitCredentials(event: SyntheticEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
@@ -32,6 +36,11 @@ export function SignInPage() {
       const result = await access.signInWithUsername(username, password, "named_remote");
       setPassword("");
       setAdapter(access);
+      if (result.recoveryRequired) {
+        setRecoveryCapability(result.recoveryCapability);
+        setStep("recovery");
+        return;
+      }
       if (!result.requiresMfa || result.assuranceLevel === "aal2") {
         setStep("complete");
         return;
@@ -46,6 +55,29 @@ export function SignInPage() {
       }
     } catch {
       setHasError(true);
+    } finally {
+      setIsWorking(false);
+    }
+  }
+
+  async function submitReplacementPassword(event: SyntheticEvent<HTMLFormElement, SubmitEvent>) {
+    event.preventDefault();
+    if (!adapter || !recoveryCapability) return;
+    setRecoveryError(null);
+    if (replacementPassword !== replacementConfirmation) {
+      setRecoveryError("mismatch");
+      return;
+    }
+    setIsWorking(true);
+    try {
+      await adapter.completePasswordRecovery(recoveryCapability, replacementPassword);
+      setRecoveryCapability(null);
+      setReplacementPassword("");
+      setReplacementConfirmation("");
+      setStep("recovered");
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      setRecoveryError(code === "PASSWORD_TOO_SHORT" || code === "PASSWORD_REJECTED" ? "rejected" : "failed");
     } finally {
       setIsWorking(false);
     }
@@ -77,10 +109,10 @@ export function SignInPage() {
         <div className="access-heading">
           <p className="eyebrow">{t("access.eyebrow")}</p>
           <h2 id="access-title">
-            {step === "enroll" ? t("access.enrollTitle") : step === "challenge" ? t("access.mfaTitle") : step === "complete" ? t("access.successTitle") : t("access.title")}
+            {step === "enroll" ? t("access.enrollTitle") : step === "challenge" ? t("access.mfaTitle") : step === "complete" ? t("access.successTitle") : step === "recovery" ? t("recovery.title") : step === "recovered" ? t("recovery.completeTitle") : t("access.title")}
           </h2>
           <p>
-            {step === "enroll" ? t("access.enrollLead") : step === "challenge" ? t("access.mfaLead") : step === "complete" ? t("access.successBody") : t("access.lead")}
+            {step === "enroll" ? t("access.enrollLead") : step === "challenge" ? t("access.mfaLead") : step === "complete" ? t("access.successBody") : step === "recovery" ? t("recovery.lead") : step === "recovered" ? t("recovery.completeBody") : t("access.lead")}
           </p>
         </div>
 
@@ -123,6 +155,33 @@ export function SignInPage() {
           <Link className="primary-action access-management-link" to="/access-management">
             {t("access.openManagement")}
           </Link>
+        ) : null}
+
+        {step === "recovery" ? (
+          <form className="access-form" onSubmit={(event) => void submitReplacementPassword(event)}>
+            <label>
+              <span>{t("recovery.newPassword")}</span>
+              <input autoComplete="new-password" minLength={15} required type="password" value={replacementPassword} onChange={(event) => { setReplacementPassword(event.target.value); }} />
+            </label>
+            <label>
+              <span>{t("recovery.confirmPassword")}</span>
+              <input autoComplete="new-password" minLength={15} required type="password" value={replacementConfirmation} onChange={(event) => { setReplacementConfirmation(event.target.value); }} />
+            </label>
+            {recoveryError ? (
+              <p className="form-error" role="alert">
+                {recoveryError === "mismatch" ? t("recovery.mismatch") : recoveryError === "rejected" ? t("recovery.rejected") : t("recovery.failed")}
+              </p>
+            ) : null}
+            <button className="primary-action" disabled={isWorking} type="submit">
+              {isWorking ? t("recovery.submitting") : t("recovery.submit")}
+            </button>
+          </form>
+        ) : null}
+
+        {step === "recovered" ? (
+          <button className="primary-action" type="button" onClick={() => { setUsername(""); setStep("credentials"); }}>
+            {t("recovery.freshSignIn")}
+          </button>
         ) : null}
       </div>
     </section>

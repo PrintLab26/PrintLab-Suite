@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { capabilityDigest, generateRecoveryCapability } from "../_shared/recovery-credentials.ts";
 
 type AccessMode = "named_onsite" | "named_remote";
 
@@ -122,6 +123,39 @@ Deno.serve(async (request: Request) => {
     }
 
     const sessionId = sessionIdFromAccessToken(signIn.session.access_token);
+    const recoveryCapability = generateRecoveryCapability();
+    const recoveryDigest = await capabilityDigest(recoveryCapability);
+    const { data: redeemed, error: redeemError } = await admin.rpc("redeem_password_reset", {
+      p_target_user_id: profile.user_id,
+      p_provider_session_id: sessionId,
+      p_capability_digest: recoveryDigest,
+    });
+    if (redeemError) return jsonResponse(origin, { error: "Sign-in failed." }, 503);
+    const recovery = (redeemed as {
+      recovery_case_id: string;
+      capability_expires_at: string;
+    }[] | null)?.[0];
+    if (recovery) {
+      // The provider session is never returned to the browser. Best-effort
+      // provider sign-out complements the authoritative Suite revocation made
+      // by redeem_password_reset.
+      await authClient.auth.signOut({ scope: "global" });
+      return jsonResponse(origin, {
+        recoveryRequired: true,
+        recoveryCapability,
+        recoveryExpiresAt: recovery.capability_expires_at,
+      });
+    }
+
+    const { data: resetBlocksOrdinary, error: resetGateError } = await admin.rpc(
+      "password_reset_blocks_ordinary_sign_in",
+      { p_target_user_id: profile.user_id },
+    );
+    if (resetGateError || resetBlocksOrdinary === true) {
+      await authClient.auth.signOut({ scope: "global" });
+      return jsonResponse(origin, { error: "Sign-in failed." }, 401);
+    }
+
     const { error: contextError } = await admin.from("session_access_contexts").upsert({
       session_id: sessionId,
       user_id: profile.user_id,

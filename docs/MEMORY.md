@@ -1,10 +1,10 @@
 # Project Memory
 
-Last updated: 2026-11-18
+Last updated: 2026-11-19
 
 ## Current project phase
 
-Phase 5 Slice 3 is in progress after committed Slices 1 and 2. The fake-data development project has live-session/AAL2 enforcement, username login, protected owner visibility/session revocation, atomic D-127 lifecycle/permission administration, and hosted-validated D-128 password screening/account creation. Production remains untouched.
+Phase 5 Slice 3R-2 is implemented and hosted-validated in the fake-data development project after the committed and pushed Slice 3R-1 checkpoint. It now covers owner AAL2 reset initiation, immediate Suite revocation, once-only temporary-password reveal, 24-hour/first-use enforcement, a 30-minute recovery-only capability, screened replacement, replay denial, and fresh sign-in. The complete diff remains uncommitted pending owner review; production remains untouched.
 
 ## Approved product identity
 
@@ -41,6 +41,9 @@ PrintLab Brand Kit v1.1 is the visual source of truth. Preserve the approved HTM
 - Character-composition formulas are not required, and new or changed passwords are checked against common, expected, and known-compromised values.
 - D-128 performs account-creation screening locally inside the trusted server boundary with a versioned common/known-compromised list, predictable-pattern checks, and expected PrintLab/company/user context. No external password-screening request is made, and the local list is not represented as an exhaustive live breach feed.
 - D-129 resets passwords only after direct in-person or known-phone identity verification. Reset immediately revokes all sessions; Suite shows the owner a temporary password once; the owner delivers it privately in person or during that call; it expires after 24 hours or first use and forces a screened replacement before application access.
+- After first use of the D-129 temporary password, the one-use recovery capability lasts 30 minutes, permits only password replacement, creates no ordinary Suite session, and requires a fresh normal sign-in after success.
+- Slice 3R-2 development deployment is migration `20261119071612 slice3r_password_reset_workflow` with `username-login` v3, `start-password-reset` v1, and `complete-password-recovery` v1.
+- Never create an Auth test fixture with credential-bearing SQL. The first 3R-2 disposable fixture exposed one synthetic password to the provider PostgreSQL statement log; it was immediately randomized, deactivated, session-revoked, factor-cleared, and banned. Future fixtures must use the trusted Admin Auth boundary.
 - D-130 recovers a lost MFA factor only after owner verification in person or by known phone. It revokes all sessions and the lost factor, uses another verified factor if available or otherwise permits only recovery TOTP enrollment, and requires verified replacement before normal access. An owner with no working factor must use break-glass.
 - D-131 uses a sealed printed one-time owner break-glass envelope kept outside Suite, Git, email, and the backup USB. The once-shown key has only a non-reversible verifier in Suite; use invalidates it, revokes owner sessions/MFA, forces a new screened password and TOTP, and requires a printed replacement pack before access resumes.
 - D-132 replaces a lost/damaged/suspected-opened pack through protected AAL2 invalidation when the owner still has access. A locked-out owner without a pack uses a guided company-controlled provider-administrator recovery; if that is unavailable, provider/company infrastructure support is required. Suite has no hidden bypass.

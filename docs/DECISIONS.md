@@ -1324,6 +1324,7 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Delivery: The project owner gives the temporary password privately, either in person or during the verified direct phone call. Ordinary email, in-app messaging, and unattended electronic delivery are excluded.
 - Lifetime: The temporary password expires after 24 hours or immediately after its first successful use, whichever happens first. An unused expired password requires a new owner-initiated reset.
 - Forced replacement: The temporary password permits only the recovery sign-in and creation of a new D-128-screened password. The user cannot access the application until replacement succeeds.
+- Recovery window: The first successful use consumes the temporary password and issues a one-use recovery capability valid for 30 minutes. That capability permits only password replacement and never creates ordinary application access. Expiry requires a new owner-initiated reset.
 - Audit: Reset initiation, session revocation, successful temporary-password use, expiry/failure where applicable, and successful permanent-password replacement are recorded as sanitized security events without credential values.
 
 ## D-130 — Lost MFA factors require owner-verified recovery and replacement

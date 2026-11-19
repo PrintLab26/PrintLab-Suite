@@ -2,6 +2,16 @@
 
 This file records completed project changes. Planned work belongs in `NEXT-STEPS.md` or the requirements records.
 
+## 2026-11-19
+
+- Implemented Slice 3R-2 owner-managed password reset with direct identity-verification confirmation, immediate Suite session revocation, one-time temporary-password reveal, 24-hour/first-use enforcement, and a 30-minute recovery-only capability.
+- Added trusted `start-password-reset` and `complete-password-recovery` Edge Functions, updated `username-login` to divert recovery sign-ins without returning an ordinary session, and retained the approved D-128 password screen for replacement passwords.
+- Added bilingual responsive owner and user recovery screens, print suppression for the one-time credential reveal, component regressions, and a database characterization covering revocation, capability expiry, replay denial, and fresh-sign-in eligibility.
+- Applied development migration `20261119071612 slice3r_password_reset_workflow`; deployed `username-login` v3, `start-password-reset` v1, and `complete-password-recovery` v1; the reserved production project remains empty.
+- Passed the full disposable fake-user hosted proof: owner AAL2 authorization, reset initiation, recovery-only response without an application token, screened replacement, replay denial, old temporary-password denial, and required fresh ordinary sign-in.
+- Cleaned the disposable proof identities to zero active profiles, permissions, usable sessions, and MFA factors; randomized their credentials and barred both Auth users until 2126 while retaining sanitized immutable audit evidence.
+- Test-fixture caveat: the first manual Auth fixture setup placed one synthetic disposable password in a provider PostgreSQL statement log. It was never real or production data and was immediately invalidated/randomized. Future Auth fixtures must be created only through the trusted Admin Auth boundary, never credential-bearing SQL.
+
 ## 2026-11-18
 
 - Completed Slice 3R-0: a temporary JWT-protected development function proved direct Admin password replacement; the old password failed, the replacement password plus TOTP reached AAL2, and all temporary function/local proof code was removed afterward.

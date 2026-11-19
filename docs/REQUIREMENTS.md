@@ -50,6 +50,7 @@ Status values: `Not started`, `In discovery`, `Draft`, `Validated`, `Approved`.
 - A password reset must immediately revoke all affected sessions and issue a single-use temporary password that is shown to the project owner once.
 - The owner must first verify the user directly in person or by calling the user's known phone number, then deliver the temporary password privately in person or during that verified call. Ordinary email, in-app messaging, and unattended electronic delivery are excluded.
 - A temporary password expires after 24 hours or its first successful use, whichever occurs first. It permits only recovery sign-in and creation of a new D-128-screened password; no application access is allowed before replacement succeeds.
+- After first successful use, the one-use password-replacement capability must expire after 30 minutes, grant no ordinary application session, and require a fresh normal sign-in after successful replacement.
 - An unused expired temporary password requires a new owner-initiated reset. Credential values must never appear in Suite records, logs, or audit metadata.
 - When an MFA factor is lost, the project owner must verify the user directly in person or by calling the user's known phone number, then revoke every active session and the identified lost factor.
 - If another verified authenticator factor remains, the user must use it to continue recovery. Otherwise the existing password permits only a restricted authenticator-enrollment session with no ordinary, remote, or protected application access.

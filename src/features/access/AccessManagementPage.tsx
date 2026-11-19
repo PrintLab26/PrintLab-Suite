@@ -6,6 +6,8 @@ import {
   type ManagedUserSummary,
   type PermissionDefinition,
   SupabaseAccessAdapter,
+  type IdentityVerificationMethod,
+  type PasswordResetReveal,
 } from "./infrastructure/supabaseAccessAdapter";
 
 function formatDate(value: string, language: "en" | "da") {
@@ -37,6 +39,9 @@ export function AccessManagementPage() {
   const [editingPermissions, setEditingPermissions] = useState<ManagedUserSummary | null>(null);
   const [selectedPermissions, setSelectedPermissions] = useState<readonly string[]>([]);
   const [creatingUser, setCreatingUser] = useState(false);
+  const [resettingPassword, setResettingPassword] = useState<ManagedUserSummary | null>(null);
+  const [verificationMethod, setVerificationMethod] = useState<IdentityVerificationMethod>("in_person");
+  const [passwordResetReveal, setPasswordResetReveal] = useState<PasswordResetReveal | null>(null);
   const [newUsername, setNewUsername] = useState("");
   const [newDisplayName, setNewDisplayName] = useState("");
   const [newContactEmail, setNewContactEmail] = useState("");
@@ -194,6 +199,27 @@ export function AccessManagementPage() {
     }
   }
 
+  function closePasswordReset() {
+    setResettingPassword(null);
+    setPasswordResetReveal(null);
+    setVerificationMethod("in_person");
+  }
+
+  async function startPasswordReset() {
+    if (!adapter || !resettingPassword) return;
+    setStatus("working");
+    setOperationError(null);
+    try {
+      const reveal = await adapter.startPasswordReset(resettingPassword.userReference, verificationMethod);
+      setPasswordResetReveal(reveal);
+      await refreshUsers();
+    } catch (error) {
+      showOperationError(error);
+    } finally {
+      setStatus("ready");
+    }
+  }
+
   return (
     <section className="management-page" aria-labelledby="management-title">
       <div className="environment-note" role="note">{t("access.developmentNote")}</div>
@@ -228,6 +254,9 @@ export function AccessManagementPage() {
                 <div className="user-actions">
                   <button type="button" onClick={() => { void inspectSessions(user); }}>{t("management.inspect")}</button>
                   <button type="button" onClick={() => { openPermissionEditor(user); }}>{t("management.editPermissions")}</button>
+                  <button type="button" onClick={() => { setResettingPassword(user); setPasswordResetReveal(null); setOperationError(null); }}>
+                    {t("management.resetPassword")}
+                  </button>
                   <button
                     className={user.isActive ? "danger-action" : undefined}
                     type="button"
@@ -366,6 +395,38 @@ export function AccessManagementPage() {
               <button className="primary-action" type="submit" disabled={status === "working"}>{t("management.createUser")}</button>
             </div>
           </form>
+        </div>
+      ) : null}
+
+      {resettingPassword ? (
+        <div className="confirmation-panel permission-editor" role="dialog" aria-labelledby="password-reset-title" aria-modal="true">
+          <h3 id="password-reset-title">{t("reset.title").replace("{name}", resettingPassword.displayName)}</h3>
+          {!passwordResetReveal ? (
+            <>
+              <p>{t("reset.identityHelp")}</p>
+              {operationError ? <p className="form-error" role="alert">{operationError}</p> : null}
+              <fieldset className="verification-options">
+                <legend>{t("reset.verificationLegend")}</legend>
+                <label><input type="radio" name="verification-method" checked={verificationMethod === "in_person"} onChange={() => { setVerificationMethod("in_person"); }} /> {t("reset.inPerson")}</label>
+                <label><input type="radio" name="verification-method" checked={verificationMethod === "known_phone"} onChange={() => { setVerificationMethod("known_phone"); }} /> {t("reset.knownPhone")}</label>
+              </fieldset>
+              <p className="reset-warning">{t("reset.warning")}</p>
+              <div className="confirmation-actions">
+                <button type="button" onClick={closePasswordReset}>{t("management.cancel")}</button>
+                <button className="danger-action" type="button" disabled={status === "working"} onClick={() => { void startPasswordReset(); }}>{t("reset.confirm")}</button>
+              </div>
+            </>
+          ) : (
+            <div className="temporary-password-reveal" role="status">
+              <p>{t("reset.revealHelp")}</p>
+              <output className="temporary-password" aria-label={t("reset.temporaryPassword")}>{passwordResetReveal.temporaryPassword}</output>
+              <p>{t("reset.expires").replace("{date}", formatDate(passwordResetReveal.expiresAt, language))}</p>
+              <p>{t("reset.onceOnly")}</p>
+              <div className="confirmation-actions">
+                <button className="primary-action" type="button" onClick={closePasswordReset}>{t("reset.close")}</button>
+              </div>
+            </div>
+          )}
         </div>
       ) : null}
     </section>

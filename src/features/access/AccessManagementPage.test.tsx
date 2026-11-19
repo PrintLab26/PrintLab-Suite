@@ -11,6 +11,7 @@ const adapter = vi.hoisted(() => ({
   setManagedUserActive: vi.fn(),
   replaceManagedUserPermissions: vi.fn(),
   createManagedUser: vi.fn(),
+  startPasswordReset: vi.fn(),
 }));
 
 vi.mock("./infrastructure/supabaseAccessAdapter", () => {
@@ -29,6 +30,7 @@ vi.mock("./infrastructure/supabaseAccessAdapter", () => {
       setManagedUserActive = adapter.setManagedUserActive;
       replaceManagedUserPermissions = adapter.replaceManagedUserPermissions;
       createManagedUser = adapter.createManagedUser;
+      startPasswordReset = adapter.startPasswordReset;
     },
   };
 });
@@ -142,5 +144,26 @@ describe("protected access management", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "You cannot deactivate your own owner account",
     );
+  });
+
+  it("reveals a reset password once after direct identity verification", async () => {
+    const user = userEvent.setup();
+    adapter.startPasswordReset.mockResolvedValue({
+      temporaryPassword: "PLS-one-time-test-value",
+      expiresAt: "2026-11-20T08:00:00.000Z",
+    });
+    renderPage();
+
+    const operatorCard = (await screen.findByText("Print Operator")).closest("article");
+    if (!operatorCard) throw new Error("Operator card was not rendered.");
+    await user.click(within(operatorCard).getByRole("button", { name: "Reset password" }));
+    const dialog = screen.getByRole("dialog", { name: "Reset password for Print Operator" });
+    await user.click(within(dialog).getByLabelText("By calling the known phone number"));
+    await user.click(within(dialog).getByRole("button", { name: "Reset password" }));
+
+    expect(await within(dialog).findByLabelText("Temporary password")).toHaveTextContent("PLS-one-time-test-value");
+    expect(adapter.startPasswordReset).toHaveBeenCalledWith("operator-id", "known_phone");
+    await user.click(within(dialog).getByRole("button", { name: "I have delivered it — close" }));
+    expect(screen.queryByText("PLS-one-time-test-value")).not.toBeInTheDocument();
   });
 });

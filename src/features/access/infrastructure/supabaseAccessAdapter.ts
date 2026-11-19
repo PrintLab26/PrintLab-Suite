@@ -43,6 +43,17 @@ export interface CreateManagedUserInput {
   readonly permissionCodes: readonly string[];
 }
 
+export type IdentityVerificationMethod = "in_person" | "known_phone";
+
+export interface PasswordResetReveal {
+  readonly temporaryPassword: string;
+  readonly expiresAt: string;
+}
+
+export type UsernameSignInResult =
+  | { readonly recoveryRequired: false; readonly requiresMfa: boolean; readonly assuranceLevel: AssuranceLevel }
+  | { readonly recoveryRequired: true; readonly recoveryCapability: string; readonly recoveryExpiresAt: string };
+
 export type AccessManagementErrorCode =
   | "OWNER_SELF_DEACTIVATION_DENIED"
   | "LAST_MANAGER_PROTECTED"
@@ -63,10 +74,16 @@ export class AccessManagementError extends Error {
   }
 }
 
-interface LoginResponse {
+interface OrdinaryLoginResponse {
   readonly accessToken: string;
   readonly refreshToken: string;
   readonly requiresMfa: boolean;
+}
+
+interface RecoveryLoginResponse {
+  readonly recoveryRequired: true;
+  readonly recoveryCapability: string;
+  readonly recoveryExpiresAt: string;
 }
 
 interface SessionRow {
@@ -170,7 +187,7 @@ export class SupabaseAccessAdapter {
     username: string,
     password: string,
     accessMode: NamedAccessMode,
-  ): Promise<{ requiresMfa: boolean; assuranceLevel: AssuranceLevel }> {
+  ): Promise<UsernameSignInResult> {
     const response = await fetch(`${this.#url}/functions/v1/username-login`, {
       method: "POST",
       headers: {
@@ -183,7 +200,10 @@ export class SupabaseAccessAdapter {
       throw new Error("USERNAME_OR_PASSWORD_INVALID");
     }
 
-    const login = (await response.json()) as LoginResponse;
+    const login = (await response.json()) as OrdinaryLoginResponse | RecoveryLoginResponse;
+    if ("recoveryCapability" in login) {
+      return login;
+    }
     const { error: sessionError } = await this.#client.auth.setSession({
       access_token: login.accessToken,
       refresh_token: login.refreshToken,
@@ -193,9 +213,48 @@ export class SupabaseAccessAdapter {
     const { data, error } = await this.#client.auth.mfa.getAuthenticatorAssuranceLevel();
     if (error) throw new Error("ASSURANCE_LEVEL_UNAVAILABLE");
     return {
+      recoveryRequired: false,
       requiresMfa: login.requiresMfa,
       assuranceLevel: toAssuranceLevel(data.currentLevel),
     };
+  }
+
+  async startPasswordReset(
+    userReference: string,
+    verificationMethod: IdentityVerificationMethod,
+  ): Promise<PasswordResetReveal> {
+    const { data } = await this.#client.auth.getSession();
+    const accessToken = data.session?.access_token;
+    if (!accessToken) throw new AccessManagementError("MANAGEMENT_OPERATION_FAILED");
+    const response = await fetch(`${this.#url}/functions/v1/start-password-reset`, {
+      method: "POST",
+      headers: {
+        apikey: this.#publishableKey,
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ userReference, verificationMethod }),
+    });
+    const payload = await response.json() as Partial<PasswordResetReveal>;
+    if (!response.ok || !payload.temporaryPassword || !payload.expiresAt) {
+      throw new AccessManagementError("MANAGEMENT_OPERATION_FAILED");
+    }
+    return { temporaryPassword: payload.temporaryPassword, expiresAt: payload.expiresAt };
+  }
+
+  async completePasswordRecovery(capability: string, password: string): Promise<void> {
+    const response = await fetch(`${this.#url}/functions/v1/complete-password-recovery`, {
+      method: "POST",
+      headers: { apikey: this.#publishableKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ capability, password }),
+    });
+    const payload = await response.json() as { code?: string; completed?: boolean };
+    if (!response.ok || payload.completed !== true) {
+      if (payload.code === "PASSWORD_TOO_SHORT" || payload.code === "PASSWORD_REJECTED") {
+        throw new AccessManagementError(payload.code);
+      }
+      throw new AccessManagementError("MANAGEMENT_OPERATION_FAILED");
+    }
   }
 
   async listVerifiedTotpFactors() {

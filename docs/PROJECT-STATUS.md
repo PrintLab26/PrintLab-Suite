@@ -1,10 +1,10 @@
 # Project Status
 
-Last updated: 2026-11-18
+Last updated: 2026-11-19
 
 ## Current phase
 
-Phase 5 Slice 3 is in progress. Username-first development login, TOTP browser flows, provider-neutral access rules, immediate Suite session revocation, protected AAL2 permission checks, responsive bilingual sign-in, owner user/session visibility, session revocation, account activation/deactivation, and independent permission assignment are implemented and validated against the separate fake-data Supabase development project. Owner-lockout prevention is enforced atomically under D-127. D-128 free server-side password screening and owner-controlled account creation are implemented and validated through hosted migration, SQL regression, real fake-user AAL2 creation, audit, and cleanup evidence. The reserved production project remains untouched.
+Phase 5 Slice 3R-2 is implemented and hosted-validated in the separate fake-data development project. Migration `20261119071612 slice3r_password_reset_workflow`, `username-login` v3, `start-password-reset` v1, and `complete-password-recovery` v1 passed local build/lint/tests, rollback and installed SQL regressions, responsive browser checks, generic failure checks, and a full disposable AAL2 owner-to-user recovery proof. The disposable identities are inactive, permissionless, factor-free, fully Suite-revoked, randomized, and barred until 2126. The complete diff remains uncommitted pending owner review. The reserved production project remains untouched.
 
 ## Product identity
 
@@ -32,6 +32,7 @@ Phase 5 Slice 3 is in progress. Username-first development login, TOTP browser f
 - Passwords use a NIST-aligned policy: minimum 15 characters, support for at least 64 characters and passphrases, compromised-password screening, no composition formula, and no routine expiry.
 - D-128 implements password screening locally in the trusted server boundary with a versioned common/compromised list plus predictable and expected-context checks. It makes no external screening request and is explicitly not an exhaustive live breach feed.
 - D-129 defines owner-managed password reset: direct in-person/known-phone identity verification, immediate session revocation, a once-shown temporary password delivered privately in person or during the verified call, 24-hour-or-first-use expiry, and forced screened replacement before application access.
+- The D-129 recovery-only capability issued after first use lasts 30 minutes, is single-use, cannot create ordinary access, and ends with a required fresh normal sign-in.
 - D-130 defines lost-factor recovery: owner verification in person or by known phone, immediate session and lost-factor revocation, remaining-factor use where available, recovery-only TOTP enrollment where not, and verified replacement before normal access. The owner uses break-glass when no factor works.
 - D-131 defines the owner break-glass pack as a sealed printed one-time envelope, separated from Suite/Git/email/backup media, with a once-shown key, atomic owner session/MFA revocation, forced password/TOTP recovery, and replacement-pack confirmation before normal access.
 - D-132 invalidates and replaces lost/damaged/suspected-opened packs through AAL2 when possible; when locked out without a pack, it uses a guided company-controlled provider-administrator recovery and explicitly prohibits any hidden Suite bypass.
