@@ -1,6 +1,6 @@
 
-const cacheName = "printlab-shell-c59bbf704a3f14bb";
-const assets = ["assets/index-C__HzsBx.js","assets/index-CoC5u7aH.css","index.html","brand/favicon.svg","brand/printlab-small-dark.svg","brand/printlab-app-icon.svg","fonts/PublicSans-Regular.ttf","fonts/PublicSans-SemiBold.ttf","fonts/PublicSans-Bold.ttf","fonts/PublicSans-ExtraBold.ttf"].map(path => new URL(path, self.registration.scope).href);
+const cacheName = "printlab-shell-33b9c57e57a8674a";
+const assets = ["assets/index-Cd6zQ3TJ.js","assets/index-wFsiS51H.css","index.html","brand/favicon.svg","brand/printlab-small-dark.svg","brand/printlab-app-icon.svg","fonts/PublicSans-Regular.ttf","fonts/PublicSans-SemiBold.ttf","fonts/PublicSans-Bold.ttf","fonts/PublicSans-ExtraBold.ttf"].map(path => new URL(path, self.registration.scope).href);
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)));
 });
