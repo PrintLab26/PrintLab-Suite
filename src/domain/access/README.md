@@ -1,13 +1,9 @@
 # Access domain
 
-This module contains the provider-neutral access decisions approved in D-010
-through D-027. It decides when named sign-in or MFA is required and whether a
-named session may use a protected permission.
-
-It does **not** recognize a real company workstation or network. That evidence
-must come from a replaceable `WorkstationEligibilityProvider`; `unknown` fails
-safely by requiring named sign-in. Supabase login, TOTP, session storage, and
-revocation transport belong to the infrastructure adapter, not this module.
+This module contains provider-neutral access decisions, including D-140 and
+D-141. Ordinary operational work requires a named session everywhere; protected
+permissions additionally require AAL2. Supabase login, TOTP, session storage, and
+revocation transport belong to the infrastructure adapter.
 
 D-128 password screening is implemented locally in the trusted server boundary
 with the reviewed versioned list, predictable-pattern checks, and expected

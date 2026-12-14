@@ -1,5 +1,7 @@
 # Operational Inventory MVP Implementation Plan
 
+**2026-12-08 scope update:** D-165 approves a phased first release including stock viewing, online/offline Receive/Pick, Label Calculator, Die Cut Designer and Die Library with reconciled Papirlager die records. The inventory-only scope and calculator/die exclusions below are historical where inconsistent with D-165. This does not authorize deployment, production changes, data import or cleanup; the existing acceptance, recovery and separate release approval gates remain.
+
 Status: active implementation; Slice 3R-2 hosted-development verified and pending complete diff/commit approval
 Last updated: 2026-11-19
 
@@ -102,9 +104,9 @@ Gate: the development project can be rebuilt from the versioned migrations/fixtu
 
 - Implement username-first authentication adapter behavior, closed registration, TOTP assurance boundaries, session management/revocation, and protected permission checks.
 - Add owner-controlled user/permission administration and security-audit evidence using fake local users.
-- Preserve unsigned onsite-workstation behavior behind an explicit replaceable eligibility interface; do not invent production network recognition.
+- Require a named Suite session for ordinary operational access everywhere; enforce MFA and permission checks for protected actions under D-140 and D-141.
 
-Gate: browser/API/database tests cover named, shared, remote, protected, revoked, and denied scenarios without exposing internal identities or secrets.
+Gate: browser/API/database tests cover named and shared named accounts, remote, protected, revoked, and denied scenarios without exposing internal identities or secrets.
 
 Recovery implementation is split into the separately gated 3R-0 through 3R-5
 sequence approved under D-134 in

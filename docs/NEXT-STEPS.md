@@ -1,5 +1,29 @@
 # Next Steps
 
+## HERMA approved exception design — 2026-12-10
+
+- Follow D-173 and the updated `operations/HERMA-RECEIVE-IMPLEMENTATION-SCOPE.md`: prepare local implementation and synthetic regression coverage, including transactional adoption and mixed-length allocation. Review a decoder before dependency installation. Handheld integration is post-launch; production and hosted changes require separate approval.
+
+## HERMA phone-first planning — 2026-12-10
+
+- Review D-172 and `operations/HERMA-RECEIVE-IMPLEMENTATION-SCOPE.md`. Define the secure cross-session adoption mechanism and over-delivery review actions, review the phone decoder and offline retention controls, then seek approval for a local implementation slice. Dedicated handheld integration follows launch; production changes remain separately approved.
+
+## Current first-release direction — 2026-12-08
+
+- D-165 approves the revised phased first-release scope: stock viewing, online/offline Receive/Pick, Label Calculator and Die Cut Designer / Die Library, with reconciled Papirlager die records. Review the reserved rehearsal project and GitHub Pages production sign-in before separate release approval.
+- Recheck the designated USB inventory when connected; run the normal fake-Development backup only if every existing set can be preserved. Complete backup, isolated restore and relevant acceptance checks; tasks 34–38 remain open.
+
+## Current handoff — task 13 locally verified
+
+- Task 14 is now complete locally and its actor-name migration is installed in fake-data Development; task 15 is next. See `MEMORY.md` for verification and the permanently retained labelled test movements.
+
+- Task 13 shows existing stock groups and package counts read-only; see `MEMORY.md` and `TASKS.md` for evidence and boundaries.
+- The working tree remains uncommitted. Review the complete diff and obtain explicit commit/push approval before creating a Git checkpoint.
+- With owner approval, the substrate and coating/adhesive migrations were applied to Development and their installed rollback-only regressions passed. Task 14 is the next unfinished task.
+- Production configuration and release remain separately approved steps.
+
+## Historical queue
+
 The Operational Inventory MVP requirements and local implementation architecture are approved. The active queue now follows `IMPLEMENTATION-PLAN.md`.
 
 1. **Review the complete Slice 3R-2 evidence and Git diff** — Include local checks, installed SQL regression, function versions, full disposable AAL2 recovery proof, cleanup evidence, advisor results, and the synthetic fixture-log caveat.

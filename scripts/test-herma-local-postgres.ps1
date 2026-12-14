@@ -1,0 +1,30 @@
+param([Parameter(Mandatory=$true)][ValidateSet('install','receive','offline','herma-mapping','herma-batch','herma-new-width')][string]$Action)
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path -Parent $PSScriptRoot
+$root = Join-Path $repo 'tmp\herma-postgres'
+$bin = Join-Path $root 'runtime\pgsql\bin\psql.exe'
+$passwordFile = Join-Path $root 'local-test-password.txt'
+$expectedData = [IO.Path]::GetFullPath((Join-Path $root 'data')).Replace('\','/')
+if (-not (Test-Path -LiteralPath $bin) -or -not (Test-Path -LiteralPath $passwordFile)) { throw 'Synthetic local PostgreSQL not prepared' }
+if ($env:PGPASSWORD -or $env:PGSERVICE -or $env:PGOPTIONS -or $env:PGPASSFILE) { throw 'Unset PostgreSQL connection override variables before running' }
+$env:PGPASSWORD = [IO.File]::ReadAllText($passwordFile)
+try {
+  $base = @('--no-psqlrc','--host=127.0.0.1','--port=55439','--username=herma_local_admin','--dbname=herma_synthetic','--set=ON_ERROR_STOP=1')
+  $check = & $bin @base --tuples-only --no-align --command="select current_database() || '|' || host(inet_server_addr()) || '|' || inet_server_port() || '|' || replace(current_setting('data_directory'), E'\\\\', '/');"
+  if ($LASTEXITCODE -ne 0 -or $check.Trim() -ne "herma_synthetic|127.0.0.1|55439|$expectedData") { throw 'Refusing unexpected PostgreSQL target' }
+  if ($Action -eq 'install') {
+    $args = @('--single-transaction','--file', (Join-Path $PSScriptRoot 'herma-synthetic-auth.sql'))
+    foreach ($migration in Get-ChildItem -LiteralPath (Join-Path $repo 'supabase\migrations') -Filter '*.sql' | Sort-Object Name) { $args += @('--file',$migration.FullName) }
+  } elseif ($Action -eq 'herma-mapping') {
+    $args = @('--command','BEGIN','--file',(Join-Path $repo 'supabase\migrations\20261210100000_herma_product_mappings.sql'),'--file',(Join-Path $repo 'supabase\tests\database\herma_product_mappings.test.sql'),'--command','ROLLBACK')
+  } elseif ($Action -eq 'herma-batch') {
+    $args = @('--command','BEGIN','--file',(Join-Path $repo 'supabase\migrations\20261210100000_herma_product_mappings.sql'),'--file',(Join-Path $repo 'supabase\migrations\20261210110000_herma_receive_batch.sql'),'--file',(Join-Path $repo 'supabase\tests\database\herma_receive_batch.test.sql'),'--command','ROLLBACK')
+  } elseif ($Action -eq 'herma-new-width') {
+    $args = @('--command','BEGIN','--file',(Join-Path $repo 'supabase\migrations\20261210100000_herma_product_mappings.sql'),'--file',(Join-Path $repo 'supabase\migrations\20261210110000_herma_receive_batch.sql'),'--file',(Join-Path $repo 'supabase\migrations\20261210120000_herma_new_width_receipt.sql'),'--file',(Join-Path $repo 'supabase\tests\database\herma_receive_batch.test.sql'),'--file',(Join-Path $repo 'supabase\tests\database\herma_new_width_receipt.test.sql'),'--command','ROLLBACK')
+  } else {
+    $test = if ($Action -eq 'receive') { 'online_receive.test.sql' } else { 'offline_sync.test.sql' }
+    $args = @('--command','BEGIN','--file',(Join-Path $repo "supabase\tests\database\$test"),'--command','ROLLBACK')
+  }
+  & $bin @base @args
+  if ($LASTEXITCODE -ne 0) { throw "Synthetic $Action failed" }
+} finally { Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue }

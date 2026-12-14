@@ -1,6 +1,18 @@
 # Project Status
 
-Last updated: 2026-11-19
+## Approved first-release direction — 2026-12-08
+
+Under D-165 the owner approved a phased first release with stock viewing, online/offline Receive/Pick, Label Calculator and Die Cut Designer / Die Library with reconciled Papirlager die records. Backup, restore, module acceptance, production-environment review, hosting review and explicit release approvals remain outstanding. The reserved production project has previously held an approved synthetic rehearsal; older statements below describing it as untouched are historical.
+
+## Latest local checkpoint — task 11 locally verified (2026-11-23)
+
+The substrate catalogue/settings UI, provider adapter, protected audited RPC migration, and database/app regressions are implemented locally. Application tests, lint, build, responsive browser checks and the rollback-only fake-data Development SQL regression pass. The migration was not deployed and Production was untouched.
+
+## Latest checkpoint — 2026-11-20
+
+Task 10's access gate is complete in fake-data Development under D-140 and D-141: everyone signs in for ordinary work, and protected actions require permission and MFA. The unsigned onsite-workstation exception was removed by the owner. The work remains uncommitted; production release and the real owner-led physical-envelope rehearsal remain separately gated.
+
+Last updated: 2026-11-20
 
 ## Current phase
 

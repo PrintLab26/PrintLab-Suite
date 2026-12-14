@@ -400,6 +400,13 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
+# These endpoints authenticate their own server-held custom-header secrets.
+[functions.inventory-email-webhook]
+verify_jwt = false
+
+[functions.inventory-email-dispatch]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

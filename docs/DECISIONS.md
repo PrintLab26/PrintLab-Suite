@@ -1,6 +1,189 @@
 # Decision Log
 
+## D-175 — HERMA new-width receipt and different-width order
+
+- Date: 2026-12-10. When a HERMA delivery requires a new-width product but the purchase order is for a different width, receive the new-width material separately without linking or changing that order. Product creation, barcode mapping and the receipt remain one protected all-or-none transaction under D-171 and D-173. No production change or deployment is authorized by this decision.
+
+## D-174 — HERMA offline cache trust boundary
+
+- Date: 2026-12-10. The owner chose automatic synchronization for a recently prepared HERMA cache, accepting that deliberate edits to unencrypted browser-local drafts or reassociation with a newer preparation cannot be reliably detected. A seven-day-old preparation requires protected online review. Server-side session authorization, product/mapping/order revalidation, atomicity and idempotency remain mandatory. Offline actor and capture-time claims remain unverified. This does not authorize production deployment.
+
+## D-173 — HERMA receipt exception and handoff design
+
+- Date: 2026-12-10. The owner approved the phone-first HERMA Receive design: protected same-phone online manager adoption with MFA, a reason, both actors recorded, server-side linkage and at-most-once receipt; the original offline actor and time are reported, not tamper-proof. Existing product-management authorization still applies.
+- Over-deliveries require authorized review and reason. A reviewer may correct the entry or accept the excess as a linked extra receipt in the same atomic batch. For mixed lengths, the reviewer allocates the remaining ordered rolls across the actual-length rows; validate the allocation and retain the original order details and complete variance history.
+- App-level shared-device restrictions and retained drafts do not make unencrypted browser data confidential. Seven-day stale caches allow capture but require online review. Phone EAN-13 decoder candidates remain subject to dependency, licence, offline and real-device review; handheld integration remains post-launch. This approval authorizes recording and preparation; production change or deployment is not authorized.
+
+## D-172 — HERMA phone-first offline receipt safeguards
+
+- Date: 2026-12-10. The owner approved explicit manager adoption of another operator's offline draft, with review, both actors recorded and the original draft prevented from later submission. The precise secure handoff and atomic linkage require design review before implementation.
+- Over-delivery stops for authorized review; retain actual quantities and a reason. The reviewer's available actions remain to be defined before implementation.
+- Warn after seven days without refreshing prepared offline mappings. Older cached data may be used to prepare a draft, but stock changes require online review. Preserve pending drafts on sign-out, restrict their submission to the original operator or an authorized adopting manager, and disclose that browser-local storage is unencrypted.
+- Review a maintained, licensed EAN-13 decoder for supported phones and offline use before adding it. Phone-camera integration is first; dedicated handheld integration and device acceptance are deferred until after launch. This decision authorizes documentation and planning, not implementation, dependency installation, deployment or production changes.
+
+## D-171 — HERMA new-width and mixed-length receipt direction
+
+- Date: 2026-12-09. The owner approved the proposed protected new-width product workflow, offline drafts, one all-or-none batch containing actual mixed roll lengths, and order variance review. Product, mapping and receipt must commit together when creation is part of the receipt; no shared stock changes merely from an offline draft.
+- The exact session handoff, barcode decoder, test fixtures and schema implementation need review; this approval requests an implementation scope and tests and does not authorize implementation, deployment or production changes.
+
+## D-170 — HERMA Receive width and batch rules
+
+- Date: 2026-12-09. The owner confirmed one width per Receive batch, that the user should be able to create a new product for another width, that a delivery may have mixed roll lengths, and that saving a batch must be all-or-none.
+- Product-creation authorization and online/offline behavior, matching, purchase-order variance handling and the detailed batch/synchronization design remain to be reviewed. This does not authorize implementation or production changes.
+
+## D-169 — HERMA Receive workflow choices
+
+- Date: 2026-12-09. The owner chose both phone-camera and handheld-barcode scanning, offline HERMA barcode lookup, a single batch for deliveries with multiple roll lengths, and a width choice with `Standard` selected by default and an `Other` option that reveals a width input. Standard uses a saved default for the mapped product.
+- Matching and ambiguity handling, batch atomicity, protected mapping, offline storage/synchronization and device details remain to be specified and reviewed. These choices do not authorize implementation, dependencies, deployment or production changes.
+
+## D-168 — Combined material QR label size
+
+- Date: 2026-12-09. The owner chose one 100 mm wide by 35 mm high physical label containing both the product's Receive and Pick QR codes. Reprinting does not replace the active QR pair. Physical printer fit, readable product identification and phone scanning must be verified before operational use.
+- HERMA has indicated that its barcodes are static; the supplier's guide and barcode meaning have not yet been reviewed. No supplier-barcode workflow or mapping is approved by this decision.
+
+## D-167 — Protected in-app critical incidents
+
+- Date: 2026-12-09. The owner approved a Home count for MFA-verified users with `technical.integrations`, paginated open and resolved incidents, return/reconnect/60-second refresh, unavailable-state messaging, and removal of technical email wording and new technical email queueing. Existing evidence and protected resolution auditing are retained. Apply the migration to fake Development only after separate review; production release is not authorized.
+
+## D-166 — In-app operational notifications
+
+- Date: 2026-12-09. The owner chose in-app notifications because the app will be used daily. Operational inventory and technical alerts are to be reviewed in the app rather than delivered by email; email delivery and its acceptance timing are not required for this release. This supersedes conflicting operational-email requirements in earlier decisions, including D-049, D-099, D-100 and D-109, without deleting their history.
+- Alerts cannot reach users while the app is closed; verify that relevant information remains visible when they next open the app. Review any gaps in technical-alert visibility before release. This decision does not change account recovery requirements or authorize deployment, production configuration, or removal of existing code and evidence.
+
+## D-165 — Phased first production release
+
+- Date: 2026-12-08. The owner approved a first release containing stock viewing, online and offline Receive/Pick, Label Calculator, Die Cut Designer and Die Library, including migration of existing Papirlager die records. This supersedes D-097/D-098's exclusion of calculator and die modules from the first release; other features may follow in separately approved increments.
+- Preserve existing PrintLab and Papirlager applications. Copy and reconcile die records with Papirlager and physical stock; Papirlager stays authoritative until owner approval and rollback readiness. Offline movements retain the approved named-session, synchronization and conflict safeguards.
+- Continue using GitHub Pages as the planned frontend and fake-data preview; review GitHub's sensitive-transaction guidance and the production sign-in setup with the owner before release. Never include secrets or operational records in published static files.
+- Complete and verify backup and isolated restore, access/security, feature-specific acceptance, production environment review, owner recovery and data cutover before real operational use. The reserved project was used for an approved rehearsal; inspect it and separately approve cleanup or replacement. Review the exact release and obtain explicit commit/publish and separate production-release approvals. Later features receive their own reviews and release approvals.
+- This decision approves planning and revised scope, not deployment, production configuration, data import or deletion. Tasks 34–38 remain open until their requirements pass.
+
+## D-164 — Complete label designs before showing results
+
+- Date: 2026-12-07. The owner directed Suite to withhold the job result when any started design has labels without lanes or lanes without labels. An untouched empty design may remain; designs whose requested lanes are unavailable also block results.
+
+## D-163 — Whole-number label quantities
+
+- Date: 2026-12-07. The owner confirmed label quantities must be whole numbers. Suite rejects fractional quantities and displays no partial job result; zero remains an empty design quantity.
+
+## D-162 — Equal output across label lanes
+
+- Date: 2026-12-07. The owner confirmed all lanes on a label product have the same output and approved requiring labels per click to divide evenly by maximum lanes. Invalid existing preset records are preserved but cannot be used for calculation until corrected.
+
+## D-161 — Whole-number label lane counts
+
+- Date: 2026-12-07. The owner confirmed label calculator lane counts must be whole numbers. Suite rejects fractional lane inputs and does not display a partial calculation; zero remains an empty design input.
+
+## D-160 — Fixed label output per occupied lane
+
+- Date: 2026-12-07. The owner confirmed fixed output per lane applies to every label product, with total clicks based on the largest required quantity on any occupied lane and excess per occupied lane shown as waste.
+- Suite uses preset labels per click divided by maximum lanes as the fixed per-lane rate, adds the preset's setup clicks to the largest lane requirement divided by that rate, then rounds clicks up to the next ten. Split design quantities are rounded up per lane to avoid underproduction. This supersedes legacy L-01/L-02 outputs and D-159's prior Standard formula in Suite; the legacy application and historical evidence are unchanged.
+- Penta-Petit example: 24 labels per click across six lanes, 18 setup clicks and 1,820 labels on one lane or each of six lanes produce 480 clicks and 1,920 labels per occupied lane, with 100 waste each. With a second lane needing 1,000, its waste is 920.
+
+## D-159 — Standard Label Calculator logic for Penta-Petit
+
+- Date: 2026-12-07. The owner directed Suite to use Standard logic for Penta-Petit and supplied a six-design example: 1,820 labels on each of six lanes, 24 labels per click across all lanes, and 18 extra clicks gives 473 raw clicks, 480 rounded clicks, 1,920 produced and 100 waste per lane.
+- This supersedes the legacy Penta-Petit special path in D-029 for Suite only; L-04 remains historical evidence. Existing preset records are preserved and both stored types use the Standard logic. The legacy app is unchanged.
+
+## D-158 — Public fake-Development phone preview
+
+- Date: 2026-12-04
+- Status: approved by the owner for a synthetic phone preview only.
+- Publish the reviewed 12-file static preview on a dedicated GitHub Pages branch
+  without changing `main`, production or email settings. Public hosting and
+  GitHub's advice against sensitive transactions were disclosed before approval.
+- Add `https://printlab26.github.io` to fake Development's shared allowed-origin
+  setting, preserving its four local defaults. The origin covers that host and
+  applies to every function using the setting; it does not authorize real data.
+- This approval does not authorize production release, cleanup, real accounts,
+  email delivery or a change to the USB retention policy.
+
+## D-157 — Synthetic authentication restore and recovery rehearsal
+
+- Date: 2026-12-03
+- Status: approved by the owner for a separate fake-data target.
+- Pause the prior isolated rehearsal project and create a new fake-data target in PrintLab; preserve all USB backups and existing rehearsal artifacts. No cleanup or production release is authorized.
+- The owner approved disabling public signup, setting a synthetic-only recovery rate-limiting key, and deploying only `username-login` and the five previously reviewed owner-recovery functions to the new isolated target for the planned tests.
+- The owner later approved deploying the eight remaining Development password/MFA recovery and account-management functions to that isolated target for verification, without email delivery, cleanup or production release.
+- The owner separately approved replacing the isolated target's designated-owner binding with labelled synthetic account `test.owner.recovery.bc72776b`; the changed binding and recovery artifacts are to remain until separately approved cleanup.
+
+## D-156 — Separate synthetic restore target
+
+- Date: 2026-12-03
+- Status: approved by the owner for a fake-data restore rehearsal.
+- Pause the quarantined `PrintLab Suite` project and create a separate fake-data restore target in the PrintLab organization. Preserve the existing USB backup and do not clean up or release to production under this authorization.
+- The owner also approved disabling public signup and deploying only `username-login` to that isolated target to test the recovered app with synthetic data.
+- The owner subsequently approved deploying five owner-recovery functions to the isolated test target for limited synthetic endpoint checks, without cleanup or production release.
+- The owner separately approved a synthetic-only recovery rate-limiting key and invalid-request checks. Retain the key and test artifacts until separately approved cleanup; do not change the owner binding or release to production under this approval.
+
+## D-155 — Synthetic restore rehearsal in the reserved project
+
+- Date: 2026-12-03
+- Status: approved by the owner for a synthetic restore rehearsal only.
+- Permit the verified fake Development USB database backup and separately labelled synthetic Storage fixture to be restored to the reserved `PrintLab Suite` project. This is a narrow temporary exception to D-126's untouched-project boundary.
+- Keep the target quarantined with fake data; do not clean it up, reset it, release it or use real operational data without separately reviewed explicit owner approval. Do not change the Development source during restoration.
+- The owner subsequently approved disabling public signup, deploying only `username-login` and creating a labelled synthetic account for an app recovery test on the quarantined target. Retain the rehearsal artifacts; cleanup and production release remain separately gated.
+- The owner also approved correcting the restored rehearsal project's permissions to match Development and rerunning security tests. This approval does not authorize cleanup or production release.
+
+## D-154 — Ordinary USB backups without encryption
+
+- Date: 2026-12-03
+- Status: approved by the owner after being informed that complete backups include authentication and account data.
+- Backup files may be unencrypted on the designated removable USB. This supersedes D-116's encryption requirement and the encrypted-media wording in D-117 and D-118. Keep the drive in controlled physical custody; anyone with it can read its files.
+- Drive identity, complete database/authentication and Storage coverage, verification, retention, and an isolated pre-live restore rehearsal remain required. This decision does not approve production release.
+
+## D-153 — Backup retention slot for a fifth week
+
+- Date: 2026-12-02
+- Status: approved by the owner for task 34.
+- In a five-week month, update the fourth slot. For a deterministic four-slot month, days 1–7, 8–14, 15–21, and 22 through month-end use slots one through four respectively. All other D-114–D-119 safeguards remain in force.
+
+## D-148 — Technical-alert recipient access
+
+- Date: 2026-12-01
+- Status: approved by the owner for task 28.
+- Technical-alert recipients use a separate list managed with the MFA-protected `system.configure` permission. Technical-event viewing and incident review require `technical.integrations`; alerts contain only approved sanitized summaries.
+
+## D-147 — Uncertain transactional email delivery
+
+- Date: 2026-12-01
+- Status: approved by the owner for task 26.
+- Keep an uncertain send visible for review and stop automatic resends until delivery is confirmed or a protected reviewer explicitly approves a resend. Clearly confirmed failures may be retried.
+- Brevo's idempotency window is limited; a lost response must not be treated as proof that no message was sent.
+
+## D-146 — Offline synchronization and protected conflict review
+
+- Date: 2026-11-30
+- Status: approved by the owner for task 23.
+- Automatically synchronize only when the recorded capture session matches the currently authorized named session. Retain conflicts and other-session items locally for review; retry with the original operation ID.
+- A separately assigned MFA-protected permission is required for review and explicit cancellation, which is recorded on the server. Browser-local capture-session metadata is editable and does not constitute tamper-proof proof of the original session.
+
+## D-145 — Initial offline browser storage boundary
+
+- Status: approved by the owner for task 22.
+- The minimum product snapshot and pending movements may be stored unencrypted in the browser profile. Offline capture is limited to the last verified named session; protected actions remain online-only.
+- Pending items survive restart and sign-out. Remote revocation cannot be learned while disconnected and must be checked on reconnection before synchronization. Anyone with access to the browser profile may inspect its local data.
+
+## D-144 — Versioned opaque material QR identifiers
+
+- Date: 2026-11-26
+- Status: approved for task 19
+- Material QR codes carry versioned opaque identifiers resolved by the server to a product and action. Protected replacement atomically retires the old pair, issues a new pair, and audits the replaced identifiers; test scans resolve without changing stock. Movement confirmation remains task 20.
+
 This file records durable product decisions. Add a dated entry when a decision changes project scope, architecture, workflow, data ownership, or the approved experience.
+
+## D-143 — Minimum order foundation for Receive
+
+- Date: 2026-11-24
+- Status: approved for task 15
+- Add the minimum order data and receipt linkage needed to compare actual receipts against pending orders and retain variance. Order administration and delivery-status screens remain in task 24.
+
+## D-142 — Limited inventory history actor names
+
+- Date: 2026-11-24
+- Status: approved for task 14
+- Ordinary authorized inventory-history viewers may obtain only the display names of actors associated with requested movement records. This does not grant general access to user profiles or protected security-audit information.
+- The lookup is read-only and subject to the existing live-session access gate. Deployment remains separately approved.
 
 ## D-001 — Build a new application
 
@@ -1393,4 +1576,82 @@ This file records durable product decisions. Add a dated entry when a decision c
 - Provider behavior: A Supabase session token may remain physically present until provider expiry or cleanup, and the browser may retain cached content, but it must be unable to read, write, call ordinary/protected RPCs, refresh Suite state, or resume operational/offline work after Suite revocation.
 - MFA cleanup: Removing the lost factor and lowering provider assurance remain required. Physical deletion of every Supabase provider session is best-effort cleanup rather than a precondition for the immediate Suite security outcome.
 - Boundary: Recovery implementation must prove denial at every Suite server boundary and must never describe a still-present but Suite-denied provider token as active PrintLab Suite access. Direct mutation of provider-owned Auth tables remains excluded.
+
+## D-136 — MFA recovery case lifetime and owner binding
+
+- Date: 2026-11-19
+- Status: approved
+- MFA recovery cases do not expire automatically. Ordinary access remains blocked until the replacement authenticator is verified; a newer recovery supersedes an unfinished case, and applicable security revocation remains effective.
+- The fixed initial project-owner binding foundation is implemented in Slice 3R-3 so the owner's last-factor recovery can be denied; Slice 3R-4 reuses the binding for break-glass. There is no in-app ownership transfer.
+
+## D-137 — Serialize simultaneous MFA recovery starts
+
+- Date: 2026-11-19
+- Status: approved
+- A duplicate MFA recovery start for the same user is rejected while the first start is processing provider factor removal. It receives a safe in-progress response.
+- Once that provider operation has finished, a later intentional recovery may supersede the earlier case under the existing recovery rules. Provider failure remains access-denied and requires trusted repair.
+
+## D-138 — Free trusted MFA recovery audit boundary
+
+- Date: 2026-11-19
+- Status: approved for implementation and investigation
+- Route app-mediated MFA recovery enrollment and verification through a trusted function that records sanitized enrollment and verification outcomes in Suite audit.
+- Investigate and explicitly document direct-provider bypass and provider-failure limitations. Do not claim complete coverage until verified. The paid MFA verification hook is outside the approved free startup path.
+
+## D-139 — Accept direct-provider failed-attempt audit limitation initially
+
+- Date: 2026-11-19
+- Status: approved
+- For the free initial release, failed MFA attempts made directly to Supabase Auth may be absent from the Suite security audit. App-mediated recovery attempts remain audited.
+- A direct provider call must not confirm a remaining factor or complete Suite recovery without the trusted, session-bound audit evidence. Reassess this limitation when the provider or hosting architecture changes.
+- This decision narrows the comprehensive MFA-failure audit expectation in D-130 only for direct-provider attempts; it does not waive session revocation, verified replacement, or other recovery safeguards.
+
+## D-140 — Password-only named sign-in; MFA for protected actions
+
+- Date: 2026-11-20
+- Status: approved
+- Named users may sign in and perform ordinary work from any location using their Suite username and password without an authenticator challenge, even when they hold protected permissions.
+- Protected actions still require the relevant permission and a verified authenticator at the time protected access is requested. Trusted backend enforcement remains authoritative.
+- This supersedes the remote and protected-permission sign-in MFA requirements in D-015; existing recovery, revocation, and protected-permission requirements remain.
+- The former unsigned onsite-workstation requirement was subsequently removed by D-141. Deployment remains separately approved.
+
+## D-141 — Named sign-in is required everywhere
+
+- Date: 2026-11-20
+- Status: approved
+- Everyone must sign in with a Suite username and password for ordinary operational work, on every device and network. Protected actions additionally require their assigned permission and authenticator verification under D-140.
+- The sign-in, recovery, and non-operational application shell may remain publicly reachable; they do not grant ordinary operational data or actions.
+- The unsigned onsite workstation exception and its planned recognition mechanism are removed. A shared named account remains acceptable where previously approved; individual employee attribution is not newly required.
+- This supersedes the unsigned-workstation portions of D-010, D-012, D-016, D-071, D-083 and D-108. The planned offline workflow must use an approved named session and recheck its authorization on sync.
+
+## D-149 — Initial offline import preview contract
+
+- Date: 2026-12-01
+- Status: approved
+- The project owner approved CSV input with explicit field mappings and invalid, duplicate, and unmapped rows flagged without guessing.
+- Preview requires the designated owner, a live session, and MFA. It remains in memory until closed; retaining the supplied file and approval evidence is deferred to task 30.
+
+## D-150 — Protected import evidence and withdrawal
+
+- Date: 2026-12-01
+- Status: approved
+- Store the original CSV and reconciliation evidence in protected Supabase database records accessible only to the designated owner with MFA; retain without automatic deletion until a separate retention policy is approved.
+- Permit withdrawal before live use only if no operational activity depends on the imported records. Preserve both attempts and use recorded reversing changes rather than deleting history.
+
+## D-151 — Repeated substrate rows in import preview
+
+- Date: 2026-12-01
+- Status: approved
+- Treat substrate rows as one product with separate roll-length groups only where supplier, product code and mapped product details match. Flag conflicting details and possible existing-product matches for explicit review; never overwrite automatically.
+
+## D-152 — Staged migration QR pairs and rollback archive
+
+- Date: 2026-12-01
+- Status: approved
+- Stage Suite QR pairs for migrated products; protected test scans do not enable stock movement. Activation is a separate owner-approved cutover action after physical verification.
+- The owner supplies old QR mappings and printable artifacts to an MFA-protected rollback archive. Rehearsals use synthetic data and do not change Papirlager or perform a real cutover.
+
+# HERMA phone handoff test decision — 2026-12-14
+
+- The owner chose to skip a separate phone manager-handoff test, crediting the completed PC operator-to-manager handoff and the separately verified phone offline save, reload and synchronization. This is a decision about test coverage; it does not assert that phone account switching or phone manager handoff was directly tested.
 

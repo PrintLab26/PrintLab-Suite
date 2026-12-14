@@ -1,0 +1,26 @@
+import { fireEvent,render,screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect,it,vi } from "vitest";
+import { I18nProvider } from "../../shared/i18n/I18nProvider";
+import { QrRollbackArchive } from "./QrRollbackArchive";
+const mock=vi.hoisted(()=>({rpc:vi.fn()}));
+vi.mock("../../shared/api/supabaseBrowserClient",()=>({getSupabaseBrowserClient:()=>({rpc:mock.rpc,auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe:vi.fn()}}})}})}));
+it("requires a confirmed archive and both tests before recording a rehearsal",async()=>{
+  mock.rpc.mockImplementation((name:string,args?:{p_id?:string;p_stage?:string})=>Promise.resolve(name==="list_legacy_qr"?{data:[{id:"archive",product_id:"product",created_at:"test"}],error:null}:{data:name==="activate_migration_qr"?args?.p_stage:args?.p_id,error:null}));
+  const user=userEvent.setup();const view=render(<I18nProvider><QrRollbackArchive product="product" stage="stage" tested={false} activated={false} onActivated={()=>{}} /></I18nProvider>);
+  await user.type(screen.getByLabelText("Old Receive code"),"TEST RECEIVE");await user.type(screen.getByLabelText("Old Pick code"),"TEST PICK");
+  const file=new File([new Uint8Array([137,80,78,71,13,10,26,10])],"test.png",{type:"image/png"});Object.defineProperty(file,"arrayBuffer",{value:()=>Promise.resolve(new Uint8Array([137,80,78,71,13,10,26,10]).buffer)});
+  await user.upload(screen.getByLabelText("Legacy label artifact"),file);await user.click(screen.getByRole("button",{name:"Review archive"}));expect(mock.rpc).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button",{name:"Confirm archive"}));await screen.findByText("Rollback archive saved.");
+  expect(screen.getByRole("button",{name:"Record synthetic rehearsal"})).toBeDisabled();
+  view.rerender(<I18nProvider><QrRollbackArchive product="product" stage="stage" tested activated={false} onActivated={()=>{}} /></I18nProvider>);
+  await user.click(screen.getByRole("button",{name:"Record synthetic rehearsal"}));
+  expect(await screen.findByText("Rehearsal recorded. No labels were activated or replaced.")).toBeInTheDocument();
+  expect(screen.getByRole("button",{name:"Review activation"})).toBeDisabled();
+  await user.click(screen.getByRole("checkbox",{name:/I confirm cutover was separately approved/}));
+  await user.click(screen.getByRole("button",{name:"Review activation"}));
+  expect(mock.rpc).not.toHaveBeenCalledWith("activate_migration_qr",expect.anything());
+  await user.click(screen.getByRole("button",{name:"Confirm activation"}));
+  expect(mock.rpc).toHaveBeenCalledWith("activate_migration_qr",{p_stage:"stage",p_confirmed:true});
+  fireEvent(window,new Event("offline"));expect(screen.queryByText("Cutover activation recorded.")).not.toBeInTheDocument();
+});

@@ -1,12 +1,39 @@
-import type { MouseEvent, ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { useEffect, type MouseEvent, type ReactNode } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import { Icon } from "../../shared/components/Icon";
 import { useI18n } from "../../shared/i18n/I18nContext";
 import { useTheme } from "../../shared/theme/ThemeContext";
+import { syncOfflineQueue } from "../../features/inventory/offlineSync";
+import { syncHermaQueue } from "../../features/inventory/hermaOfflineSync";
 
 interface AppShellProps {
   children: ReactNode;
 }
+
+const routeTitles: Record<string, readonly [string, string]> = {
+  "/sign-in": ["Sign in", "Log ind"],
+  "/access-management": ["Access management", "Adgangsstyring"],
+  "/owner-security": ["Owner security", "Ejersikkerhed"],
+  "/owner-emergency-recovery": ["Owner recovery", "Ejergendannelse"],
+  "/calculators/labels": ["Label Calculator", "Etiketberegner"],
+  "/calculators/labels/settings": ["Manage label presets", "Administrer etiketindstillinger"],
+  "/inventory/orders": ["Purchase orders", "Indkøbsordrer"],
+  "/inventory/import": ["Import preview", "Importforhåndsvisning"],
+  "/inventory/legacy-history": ["Legacy history archive", "Arkiv for historik"],
+  "/inventory/history/export": ["Export movement history", "Eksportér lagerhistorik"],
+  "/inventory/correction": ["Correct stock", "Korrigér lager"],
+  "/inventory/count": ["Physical stock count", "Fysisk lageroptælling"],
+  "/inventory/qr": ["Material QR labels", "QR-etiketter til materialer"],
+  "/inventory/qr-cutover": ["QR cutover rehearsal", "QR-omlægningsøvelse"],
+  "/inventory/scan": ["Scan material", "Scan materiale"],
+  "/inventory/offline": ["Offline movements", "Offline lagerbevægelser"],
+  "/inventory/herma-receive": ["HERMA Receive", "HERMA-modtagelse"],
+  "/inventory/herma-receive/settings": ["HERMA barcode mappings", "HERMA-stregkodetilknytninger"],
+  "/inventory/notification-recipients": ["Notification recipients", "Notifikationsmodtagere"],
+  "/inventory/email-review": ["Email delivery review", "Gennemgang af e-maillevering"],
+  "/technical-events": ["Technical events", "Tekniske hændelser"],
+  "/technical-recipients": ["Technical alert recipients", "Modtagere af tekniske alarmer"],
+};
 
 function focusMainContent(event: MouseEvent<HTMLAnchorElement>) {
   // HashRouter owns the URL fragment. Preventing the anchor's default keeps
@@ -18,8 +45,29 @@ function focusMainContent(event: MouseEvent<HTMLAnchorElement>) {
 export function AppShell({ children }: AppShellProps) {
   const { language, setLanguage, t } = useI18n();
   const { theme, toggleTheme } = useTheme();
+  const location = useLocation();
+  useEffect(() => {
+    const sync = () => {
+      void syncOfflineQueue().catch(() => { /* Pending items stay available for retry. */ });
+      void syncHermaQueue().catch(() => { /* HERMA drafts stay available for retry. */ });
+    };
+    sync(); window.addEventListener("online", sync);
+    return () => { window.removeEventListener("online", sync); };
+  }, []);
 
   const themeLabel = theme === "dark" ? t("theme.light") : t("theme.dark");
+  const explicitTitle = routeTitles[location.pathname];
+  const pageTitle = explicitTitle ? explicitTitle[language === "da" ? 1 : 0] : location.pathname.startsWith("/inventory/history")
+    ? t("history.title")
+    : location.pathname.startsWith("/inventory/coatings/settings")
+    ? t("coating.settings")
+    : location.pathname.startsWith("/inventory/coatings")
+      ? t("coating.title")
+      : location.pathname.startsWith("/inventory/substrates/settings")
+    ? t("inventory.settingsTitle")
+    : location.pathname.startsWith("/inventory/substrates")
+      ? t("inventory.title")
+      : t("navigation.home");
 
   return (
     <div className="app-shell">
@@ -29,7 +77,7 @@ export function AppShell({ children }: AppShellProps) {
 
       <aside className="sidebar" aria-label={t("navigation.primary")}>
         <NavLink className="brand" to="/" aria-label={t("brand.homeLabel")}>
-          <img src="/brand/printlab-small-dark.svg" alt="PrintLab Suite" />
+          <img src={`${import.meta.env.BASE_URL}brand/printlab-small-dark.svg`} alt="PrintLab Suite" />
         </NavLink>
 
         <nav className="primary-navigation" aria-label={t("navigation.primary")}>
@@ -41,6 +89,16 @@ export function AppShell({ children }: AppShellProps) {
             <Icon name="shield" />
             <span>{t("navigation.signIn")}</span>
           </NavLink>
+          <NavLink className="navigation-item" to="/calculators/labels"><Icon name="calculator" /><span>{language === "da" ? "Etiketberegner" : "Label Calculator"}</span></NavLink>
+          <NavLink className="navigation-item" to="/inventory/substrates">
+            <Icon name="roll" />
+            <span>{t("navigation.inventory")}</span>
+          </NavLink>
+          <NavLink className="navigation-item" to="/inventory/coatings"><Icon name="droplet" /><span>{t("coating.title")}</span></NavLink>
+          <NavLink className="navigation-item" to="/inventory/orders"><Icon name="boxes" /><span>{language === "da" ? "Indkøbsordrer" : "Purchase orders"}</span></NavLink>
+          <NavLink className="navigation-item" to="/inventory/import"><Icon name="shield" /><span>{language === "da" ? "Importforhåndsvisning" : "Import preview"}</span></NavLink>
+          <NavLink className="navigation-item" to="/technical-recipients"><Icon name="alerts" /><span>{language === "da" ? "Tekniske alarmer" : "Technical alerts"}</span></NavLink>
+          <NavLink className="navigation-item" to="/inventory/scan"><Icon name="scan" /><span>{language === "da" ? "Scan materiale" : "Scan material"}</span></NavLink>
         </nav>
 
         <div className="sidebar-promise" aria-label={t("brand.promiseLabel")}>
@@ -53,13 +111,13 @@ export function AppShell({ children }: AppShellProps) {
       <div className="application-area">
         <header className="topbar">
           <div className="mobile-brand" aria-hidden="true">
-            <img src="/brand/printlab-app-icon.svg" alt="" />
+            <img src={`${import.meta.env.BASE_URL}brand/printlab-app-icon.svg`} alt="" />
             <span>PrintLab Suite</span>
           </div>
 
           <div className="page-identity">
             <p>{t("brand.productName")}</p>
-            <h1>{t("navigation.home")}</h1>
+            <h1>{pageTitle}</h1>
           </div>
 
           <div className="topbar-controls">
@@ -110,6 +168,16 @@ export function AppShell({ children }: AppShellProps) {
           <Icon name="shield" />
           <span>{t("navigation.signIn")}</span>
         </NavLink>
+        <NavLink to="/calculators/labels"><Icon name="calculator" /><span>{language === "da" ? "Etiketberegner" : "Label Calculator"}</span></NavLink>
+        <NavLink to="/inventory/substrates">
+          <Icon name="boxes" />
+          <span>{t("navigation.inventory")}</span>
+        </NavLink>
+        <NavLink to="/inventory/coatings"><Icon name="droplet" /><span>{t("coating.title")}</span></NavLink>
+        <NavLink to="/inventory/orders"><Icon name="boxes" /><span>{language === "da" ? "Indkøbsordrer" : "Purchase orders"}</span></NavLink>
+        <NavLink to="/technical-recipients"><Icon name="alerts" /><span>{language === "da" ? "Tekniske alarmer" : "Technical alerts"}</span></NavLink>
+        <NavLink to="/inventory/import"><Icon name="shield" /><span>{language === "da" ? "Importforhåndsvisning" : "Import preview"}</span></NavLink>
+        <NavLink to="/inventory/scan"><Icon name="scan" /><span>Scan</span></NavLink>
       </nav>
     </div>
   );

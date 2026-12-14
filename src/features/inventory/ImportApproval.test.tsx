@@ -1,0 +1,21 @@
+import { render,screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect,it,vi } from "vitest";
+import { I18nProvider } from "../../shared/i18n/I18nProvider";
+import { ImportApproval } from "./ImportApproval";
+const mock=vi.hoisted(()=>({rpc:vi.fn()}));
+vi.mock("../../shared/api/supabaseBrowserClient",()=>({getSupabaseBrowserClient:()=>({rpc:mock.rpc})}));
+it("requires a physical count and explicit approval before sending a frozen request",async()=>{
+  mock.rpc.mockImplementation((_name:string,request:{p_id:string})=>Promise.resolve({data:request.p_id,error:null}));
+  const file=new File([""],"test.csv");Object.defineProperty(file,"arrayBuffer",{value:()=>Promise.resolve(new Uint8Array([65]).buffer)});
+  const row={rowNumber:2,values:{name:"TEST",quantity:"2"},issues:[],groupKey:null};
+  const user=userEvent.setup(); const view=render(<I18nProvider><ImportApproval file={file} kind="coating_adhesive" mapping={{name:0}} preview={[row]} counts={{}} skips={{}} /></I18nProvider>);
+  expect(screen.getByRole("button",{name:"Review approval"})).toBeDisabled();
+  view.rerender(<I18nProvider><ImportApproval file={file} kind="coating_adhesive" mapping={{name:0}} preview={[row]} counts={{2:"3"}} skips={{}} /></I18nProvider>);
+  await user.click(screen.getByRole("button",{name:"Review approval"}));
+  expect(mock.rpc).not.toHaveBeenCalled();
+  expect(screen.getByText(/Source: 2.*Physical: 3/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button",{name:"Approve import"}));
+  expect(await screen.findByRole("status")).toHaveTextContent("Import approved");
+  expect(JSON.stringify(mock.rpc.mock.calls)).toContain('"p_counts":[3]');
+});

@@ -373,6 +373,10 @@ owner denial and no password change.
 Gate: a disposable fake-owner pack is consumed end to end and every replay,
 race, failure, ordinary-access attempt, and secret-leak check fails safely.
 
+Development evidence (2026-11-20): the database/API/browser flow, replay and
+race controls, failure limits, provider-cleanup failure, log review, and final
+fake-owner cleanup passed. Production remains separately gated.
+
 ### Slice 3R-5 — Runbooks and rehearsal evidence
 
 - Add provider-admin, pack-generation, inspection, full rehearsal, incident,

@@ -21,7 +21,7 @@ values
   ('30000000-0000-4000-8000-000000000001', 'audit.view', '30000000-0000-4000-8000-000000000001'),
   ('30000000-0000-4000-8000-000000000001', 'technical.integrations', '30000000-0000-4000-8000-000000000001');
 select public.append_security_audit_event(null, 'system', 'test.event', 'succeeded', 'test');
-select public.record_technical_event('development', 'test', 'database', 'test', 'UNEXPECTED_OPERATION_FAILURE', 'failed');
+select set_config('printlab.test_technical_reference', public.record_technical_event('development', 'test', 'database', 'test', 'UNEXPECTED_OPERATION_FAILURE', 'failed')::text, true);
 do $$
 declare first_id bigint; second_id bigint;
 begin
@@ -51,10 +51,14 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"30000000-0000-4000-8000-000000000002","session_id":"31000000-0000-4000-8000-000000000002","aal":"aal1"}';
 do $$
 begin
-  if (select count(*) from public.user_profiles) <> 1 then raise exception 'Operator profile RLS failed'; end if;
-  if (select count(*) from public.material_products) <> 2 then raise exception 'Material read policy failed'; end if;
+  if (select count(*) from public.user_profiles) <> 1 then raise exception 'AAL1 operator profile access failed'; end if;
+  if (select count(*) from public.material_products where id in ('10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002')) <> 2 then raise exception 'AAL1 ordinary material access failed'; end if;
   if (select count(*) from public.security_audit_events where action_code = 'test.event') <> 0 then raise exception 'Audit denial policy failed'; end if;
-  if (select count(*) from public.technical_events where operation_name = 'test') <> 0 then raise exception 'Technical denial policy failed'; end if;
+  begin
+    perform count(*) from public.technical_events;
+    raise exception 'Direct technical event read unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
   begin
     perform count(*) from public.email_outbox;
     raise exception 'Direct outbox read unexpectedly succeeded';
@@ -73,6 +77,13 @@ begin
   end;
 end;
 $$;
+set local request.jwt.claims = '{"sub":"30000000-0000-4000-8000-000000000002","session_id":"31000000-0000-4000-8000-000000000002","aal":"aal2"}';
+do $$
+begin
+  if (select count(*) from public.user_profiles) <> 1 then raise exception 'AAL2 operator profile RLS failed'; end if;
+  if (select count(*) from public.material_products where id in ('10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002')) <> 2 then raise exception 'AAL2 material read policy failed'; end if;
+end;
+$$;
 set local request.jwt.claims = '{"sub":"30000000-0000-4000-8000-000000000001","session_id":"31000000-0000-4000-8000-000000000001","aal":"aal1"}';
 do $$
 begin
@@ -88,7 +99,7 @@ set local request.jwt.claims = '{"sub":"30000000-0000-4000-8000-000000000001","s
 do $$
 begin
   if (select count(*) from public.security_audit_events where action_code = 'test.event') <> 1 then raise exception 'Audit allow policy failed'; end if;
-  if (select count(*) from public.technical_events where operation_name = 'test') <> 1 then raise exception 'Technical allow policy failed'; end if;
+  if (select count(*) from public.read_technical_events('view', null, 'development', null, current_setting('printlab.test_technical_reference')::uuid, 0, 100, null)) <> 1 then raise exception 'Technical allow policy failed'; end if;
   if not public.has_current_permission('audit.view') then raise exception 'AAL2 protected permission failed'; end if;
   if (select count(*) from public.list_my_sessions()) <> 1 then raise exception 'Own-session list failed'; end if;
 end;

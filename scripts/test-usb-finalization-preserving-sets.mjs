@@ -1,0 +1,34 @@
+// Fake-data verification only. No retained set or staging artifact is removed.
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { cp, lstat, mkdir, readFile, realpath } from 'node:fs/promises';
+import { join } from 'node:path';
+import { finalizeBackup, inspectSets, prepareSetDirectories } from './backup-finalize.mjs';
+import { verifyManifest } from './backup-manifest.mjs';
+
+const config = JSON.parse(await readFile(join(process.env.TEMP, 'printlab-dev-backup-b1c55eb8503941f9a573d33f3fd4ad4b.json'), 'utf8'));
+if (config.projectRef !== 'wfthuzatvwvcfyszyogu' || config.driveLetter !== 'D' || config.label !== 'PRINTLAB') throw new Error('Fake Development USB configuration mismatch');
+const check = () => execFileSync('powershell.exe', ['-NoProfile', '-File', 'scripts/check-backup-drive.ps1', '-DriveLetter', 'D', '-ExpectedVolumeId', config.volumeId, '-ExpectedLabel', config.label], { stdio: 'ignore' });
+check();
+const base = 'D:\\PrintLabSuiteBackups';
+const staging = join(base, 'staging');
+if ((await lstat(staging)).isSymbolicLink() || !(await realpath(staging)).toLowerCase().startsWith('d:\\')) throw new Error('Invalid staging destination');
+const original = await inspectSets(join(base, 'sets'));
+const source = join(staging, 'verification-19f48e0d-dbe0-40bd-a352-3760183417b9');
+const manifest = JSON.parse(await readFile(join(source, 'manifest.json'), 'utf8')).manifest;
+if (manifest.version !== 2) throw new Error('Permission-complete test backup required');
+await verifyManifest(join(source, 'files'), manifest);
+const id = `rotationtest-${randomUUID()}`;
+const isolated = join(staging, id);
+await mkdir(isolated, { recursive: false });
+await prepareSetDirectories(isolated);
+const localStage = join(isolated, 'staging', id);
+await mkdir(localStage, { recursive: false });
+await cp(join(source, 'files'), join(localStage, 'files'), { recursive: true, errorOnExist: true, force: false });
+check();
+const result = await finalizeBackup(join(isolated, 'sets'), localStage, id, new Date());
+if (result.id !== id || result.cleanupFailures.length) throw new Error('Test finalization failed');
+const verified = await inspectSets(join(isolated, 'sets'));
+const after = await inspectSets(join(base, 'sets'));
+if (verified.length !== 1 || verified[0].id !== id || JSON.stringify(original) !== JSON.stringify(after)) throw new Error('Backup inventory mismatch');
+console.log(`PASS: normal finalization verified in separate USB test directory ${id}; ${after.length} retained set(s) unchanged`);

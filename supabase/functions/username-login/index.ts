@@ -2,8 +2,6 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { capabilityDigest, generateRecoveryCapability } from "../_shared/recovery-credentials.ts";
 
-type AccessMode = "named_onsite" | "named_remote";
-
 const allowedOrigins = new Set(
   (Deno.env.get("PRINTLAB_ALLOWED_ORIGINS") ?? "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174")
     .split(",")
@@ -67,12 +65,11 @@ Deno.serve(async (request: Request) => {
     };
     normalizedUsername = typeof input.username === "string" ? input.username.trim().toLowerCase() : "";
     const password = typeof input.password === "string" ? input.password : "";
-    const accessMode: AccessMode | null =
-      input.accessMode === "named_onsite" || input.accessMode === "named_remote"
-        ? input.accessMode
-        : null;
+    const validMode = input.accessMode === "named_onsite" || input.accessMode === "named_remote";
+    // A caller-supplied location is not trusted workstation evidence.
+    const accessMode = "named_remote";
 
-    if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(normalizedUsername) || !password || !accessMode) {
+    if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(normalizedUsername) || !password || !validMode) {
       return jsonResponse(origin, { error: "Sign-in failed." }, 401);
     }
 
@@ -156,6 +153,46 @@ Deno.serve(async (request: Request) => {
       return jsonResponse(origin, { error: "Sign-in failed." }, 401);
     }
 
+    const { data: mfaRecoveryRows, error: mfaRecoveryError } = await admin.rpc(
+      "bind_mfa_recovery_sign_in",
+      { p_target_user_id: profile.user_id, p_provider_session_id: sessionId },
+    );
+    if (mfaRecoveryError) {
+      await authClient.auth.signOut({ scope: "global" });
+      return jsonResponse(origin, { error: "Sign-in failed." }, 503);
+    }
+    const mfaRecovery = (mfaRecoveryRows as {
+      recovery_case_id: string;
+      remaining_factor_required: boolean;
+    }[] | null)?.[0];
+    if (mfaRecovery) {
+      return jsonResponse(origin, {
+        mfaRecoveryRequired: true,
+        accessToken: signIn.session.access_token,
+        refreshToken: signIn.session.refresh_token,
+        recoveryCaseId: mfaRecovery.recovery_case_id,
+        remainingFactorRequired: mfaRecovery.remaining_factor_required,
+      });
+    }
+
+    const { data: ownerRecoveryRows, error: ownerRecoveryError } = await admin.rpc(
+      "bind_owner_break_glass_sign_in",
+      { p_target_user_id: profile.user_id, p_provider_session_id: sessionId },
+    );
+    if (ownerRecoveryError) {
+      await authClient.auth.signOut({ scope: "global" });
+      return jsonResponse(origin, { error: "Sign-in failed." }, 503);
+    }
+    const ownerRecovery = (ownerRecoveryRows as { recovery_case_id: string }[] | null)?.[0];
+    if (ownerRecovery) {
+      return jsonResponse(origin, {
+        ownerBreakGlassRequired: true,
+        accessToken: signIn.session.access_token,
+        refreshToken: signIn.session.refresh_token,
+        recoveryCaseId: ownerRecovery.recovery_case_id,
+      });
+    }
+
     const { error: contextError } = await admin.from("session_access_contexts").upsert({
       session_id: sessionId,
       user_id: profile.user_id,
@@ -163,12 +200,9 @@ Deno.serve(async (request: Request) => {
     });
     if (contextError) return jsonResponse(origin, { error: "Sign-in failed." }, 503);
 
-    const { count: protectedPermissionCount } = await admin
-      .from("user_permissions")
-      .select("permission_definitions!inner(is_protected)", { count: "exact", head: true })
-      .eq("user_id", profile.user_id)
-      .eq("permission_definitions.is_protected", true);
-    const requiresMfa = accessMode === "named_remote" || (protectedPermissionCount ?? 0) > 0;
+    // D-140: password is sufficient for ordinary sign-in. Protected actions
+    // remain independently guarded by permission and AAL2.
+    const requiresMfa = false;
 
     await admin.rpc("append_security_audit_event", {
       actor_user_id: profile.user_id,

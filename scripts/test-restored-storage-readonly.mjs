@@ -1,0 +1,31 @@
+// Read-only synthetic Storage verification against the preserved USB set.
+import { execFileSync } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { createClient } from "@supabase/supabase-js";
+import { verifyManifest } from "./backup-manifest.mjs";
+
+const target = "fobffznfdhijvjuoxmde";
+const id = "verification-a3a279b7-2336-400d-a40b-18f4b2bf321f";
+const root = join("D:\\PrintLabSuiteBackups\\staging", id);
+const files = join(root, "files");
+const manifest = JSON.parse(await readFile(join(root, "manifest.json"), "utf8")).manifest;
+if (manifest?.identifier !== id || manifest.version !== 2) throw new Error("Unexpected verification manifest");
+await verifyManifest(files, manifest);
+const index = JSON.parse(await readFile(join(files, "storage", "index.json"), "utf8"));
+const bucket = "test-backup-2753435f-9b32-4a56-a51c-54486f4c26fa";
+const name = "synthetic-only/recovery-check.txt";
+const object = index.objects.find((item) => item.bucket === bucket && item.name === name);
+if (index.objects.length !== 1 || !object || !/^object-[0-9]{10}$/.test(object.file)) throw new Error("Unexpected Storage inventory");
+const expected = await readFile(join(files, "storage", object.file));
+const keys = JSON.parse(execFileSync(process.execPath, ["node_modules/supabase/dist/supabase.js", "projects", "api-keys", `--remote=${target}`, "--reveal", "--output", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }));
+const service = keys.find((item) => item.name === "service_role")?.api_key;
+const anon = keys.find((item) => item.name === "anon")?.api_key;
+if (!service || !anon) throw new Error("Test keys unavailable");
+const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+const url = `https://${target}.supabase.co`;
+const privileged = await createClient(url, service, options).storage.from(bucket).download(name);
+if (privileged.error || !privileged.data || !Buffer.from(await privileged.data.arrayBuffer()).equals(expected)) throw new Error("Restored Storage file differs from backup");
+const anonymous = await createClient(url, anon, options).storage.from(bucket).download(name);
+if (!anonymous.error || anonymous.data || !["403", "404"].includes(String(anonymous.error.statusCode ?? anonymous.error.status))) throw new Error("Anonymous download denial was not confirmed");
+console.log("PASS: preserved backup manifest and restored Storage bytes match; anonymous download denied");

@@ -6,7 +6,7 @@ PrintLab Suite is a bilingual production workspace for the printing department. 
 
 ## Current status
 
-The branding, Operational Inventory MVP architecture, Slice 1 frontend foundation, Slice 2 trusted data foundation, and the reviewed Slice 3 access foundation are implemented locally. D-128 adds a free local password screen and protected account-creation path; its migration, JWT-protected Edge Function, SQL regressions, and real fake-user/AAL2 account-creation path are validated in the separate hosted development Supabase project. The reserved production project remains untouched.
+Inventory, access, offline workflows, in-app alerts, HERMA Receive and Label Calculator have local implementation and varying degrees of synthetic Development evidence. They are not yet approved for production. The first release also includes Die Cut Designer / Die Library, whose Suite integration and Papirlager data reconciliation remain to be designed and completed. See [First production roadmap](docs/operations/FIRST-PRODUCTION-ROADMAP.md) and [Developer handover](docs/operations/DEVELOPER-HANDOVER.md) for the current status and boundaries.
 
 - Approved: product name, supporting line, brand system, desktop-first layout, navigation direction, and overall visual language.
 - Adjustable through approval: workflows, fields, terminology, permissions, Suite data models, and module behavior. Proven production calculations remain unchanged unless a specific difference is approved.
@@ -21,11 +21,11 @@ Requirements: Node.js and npm. Slice 1 was validated with Node.js `24.13.0` and 
 From the repository root:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-The local application defaults to `http://localhost:5173/`. With a local ignored `.env.local`, the access adapter may connect only to the fake-data Supabase development project. It never connects to either legacy application or production data.
+The local application defaults to `http://localhost:5173/` (Vite may select another port if occupied). Copy `.env.example` to `.env.local` and privately fill in the two `VITE_SUPABASE_*` values for an approved synthetic Development project. An empty example is not a working backend; sign-in and data-dependent screens require a configured compatible Supabase project, migrations, functions and an authorized test account. Do not copy server secrets into browser variables or use production for development. Suite does not connect to either legacy application.
 
 Validation commands:
 

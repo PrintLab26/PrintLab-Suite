@@ -1,0 +1,36 @@
+import { fireEvent,render,screen,waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect,it,vi } from "vitest";
+import { I18nProvider } from "../../shared/i18n/I18nProvider";
+import { ImportPreviewPage } from "./ImportPreviewPage";
+const mock=vi.hoisted(()=>({rpc:vi.fn(),list:vi.fn(),unsubscribe:vi.fn()}));
+vi.mock("../../shared/api/supabaseBrowserClient",()=>({getSupabaseBrowserClient:()=>({rpc:mock.rpc,auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe:mock.unsubscribe}}})}})}));
+vi.mock("./infrastructure/supabaseInventoryAdapter",()=>({SupabaseInventoryAdapter:class { listSubstrateProducts=mock.list; }}));
+vi.mock("./infrastructure/coatingAdhesiveAdapter",()=>({CoatingAdapter:class { list=mock.list; }}));
+it("maps a synthetic file and discards the preview if the connection goes offline",async()=>{
+  mock.rpc.mockImplementation((name:string)=>Promise.resolve({data:name==="withdrawn_import_product_ids"?[]:"ready",error:null}));mock.list.mockResolvedValue([]);
+  const user=userEvent.setup();render(<I18nProvider><ImportPreviewPage /></I18nProvider>);
+  const file=new File([""],"test.csv",{type:"text/csv"});
+  Object.defineProperty(file,"text",{value:()=>Promise.resolve("name,place,min,count,kg\nTEST,X,1,2,5")});
+  await user.selectOptions(screen.getByLabelText("Material type"),"coating_adhesive");
+  await user.upload(screen.getByLabelText("CSV file"),file);
+  await screen.findByText("Map columns");
+  for(const [field,column] of [["Product name","0"],["Storage location","1"],["Low-stock threshold","2"],["Full rolls or containers","3"],["Kilograms per container","4"]] as const) await user.selectOptions(screen.getByLabelText(field),column);
+  expect(screen.getByText("Ready for review")).toBeInTheDocument();
+  expect(screen.getByText(/Proposed create: 1/)).toBeInTheDocument();
+  const count=screen.getByLabelText("Physical count (row 2)");
+  await user.type(count,"3");
+  expect(screen.getByText("Source: 2 · Physical: 3 · Difference: 1")).toBeInTheDocument();
+  await user.clear(count);
+  await user.type(count,"1.5");
+  expect(screen.getByRole("alert")).toHaveTextContent("Enter a non-negative whole number.");
+  fireEvent(window,new Event("offline"));
+  await waitFor(()=>{expect(screen.queryByText("TEST")).not.toBeInTheDocument();});
+});
+it("does not load a file when the owner check fails",async()=>{
+  mock.rpc.mockResolvedValue({data:"denied",error:null});mock.list.mockClear();
+  const user=userEvent.setup();render(<I18nProvider><ImportPreviewPage /></I18nProvider>);
+  await user.upload(screen.getByLabelText("CSV file"),new File(["name\nTEST"],"test.csv",{type:"text/csv"}));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Owner access could not be verified");
+  expect(mock.list).not.toHaveBeenCalled();
+});

@@ -1,5 +1,62 @@
 # Requirements Workbook
 
+**HERMA different-width orders (D-175):** when a delivery requires a new-width
+product and the purchase order is for a different width, receive the new-width
+material separately without linking or changing that order. Product creation,
+mapping and receipt remain one protected all-or-none operation.
+
+**HERMA offline trust boundary (D-174):** allow automatic synchronization using
+a recently prepared cache. Deliberate manipulation of unencrypted browser data
+or reassociation of an offline draft with a newer preparation cannot be reliably
+detected. Enforce server-side session, mapping, product and order checks, and
+require protected review when the supplied preparation is older than seven days.
+
+**HERMA approved exception design (D-173):** a protected manager can adopt a
+draft on its originating phone after online review and MFA; both actors are
+recorded, offline capture claims are marked unverified, and original and adopted
+operations are linked for at-most-once processing. Over-delivery requires an
+authorized reasoned review; ordered and extra quantities are linked and atomic,
+with reviewer allocation across actual roll lengths and an unchanged order.
+
+**HERMA phone-first safeguards (D-172):** manager adoption must explicitly review
+the draft, attribute both actors and prevent submission of the original draft.
+Over-deliveries stop for authorized review with actual quantities and a reason;
+review actions need definition. Warn after seven days of offline mapping age;
+older caches permit drafting but require online review before stock changes.
+Retain pending drafts on sign-out, restrict their use, minimize unencrypted local
+data and disclose its exposure. Review the phone EAN-13 decoder before adding it;
+dedicated handheld integration and acceptance are deferred until after launch.
+
+**HERMA protected creation and receipts (D-171):** offline new-width drafts do
+not create shared stock. Authorized product creation and its associated receipt
+must be atomic; mixed actual lengths are reviewed against the selected order,
+and the batch is saved in full or not at all. Detailed implementation awaits
+review; existing session and access protections remain in force.
+
+**HERMA batch rules (D-170):** one width per batch, multiple roll lengths may
+occur, and batch saving is all-or-none. Users need a way to create a new product
+for another width; its permissions and offline handling remain to be decided.
+
+**HERMA Receive choices (D-169):** support phone and handheld scanning, offline
+lookup, one batch containing multiple lengths, and Standard/Other width choices
+with Standard selected initially and sourced from a saved default for the mapped
+product. Matching, security and synchronization rules remain unresolved.
+
+**Material label stock (D-168):** print the existing Receive and Pick QR pair
+together on one 100 × 35 mm label. Verify print quality, identification and
+both scan actions on the actual printer and phone before operational use.
+
+**Current notification direction (D-166):** operational inventory and technical
+notifications are in-app only. Verify persistent, accessible alert visibility on
+return to the app; live email delivery and email timing are not release gates.
+Earlier email-specific operational requirements below are historical where they
+conflict. Account recovery requirements remain separate.
+
+**Critical incident visibility (D-167):** the protected Home count and incident
+pages refresh on return, reconnect and periodically; open incidents are paginated
+independently of resolved incidents. Show unavailable status on failed refresh,
+retain resolution audit and do not enqueue new technical email alerts.
+
 Status values: `Not started`, `In discovery`, `Draft`, `Validated`, `Approved`.
 
 ## Cross-cutting requirements
@@ -21,11 +78,9 @@ Status values: `Not started`, `In discovery`, `Draft`, `Validated`, `Approved`.
 - All users may access all ordinary operational features. The suite will not divide routine operational access into operator and manager permission tiers.
 - Production-formula changes and technical administration remain protected activities and are not part of the open operational-access rule.
 - A shared/general user identity is acceptable. Saved calculations, stock corrections, and configuration changes do not need to identify the individual employee who performed them.
-- Ordinary operational use must open without sign-in on company workstations.
-- Unsigned ordinary operational access is limited to eligible onsite company workstations.
-- An eligible onsite company workstation is a company-owned or explicitly company-approved Windows PC connected to the onsite company network.
-- Personal PCs and phones must always require named-user sign-in, including when used onsite.
-- Every remote session must require a named-user sign-in, including remote use of ordinary operational features.
+- Everyone must sign in with a Suite username and password for ordinary operational work on all devices and networks, including onsite company workstations.
+- Public sign-in, recovery, and non-operational shell pages do not grant ordinary operational data or actions.
+- Shared named accounts remain acceptable where previously approved; individual employee attribution is not newly required.
 - Named users must authenticate with usernames and passwords managed for PrintLab Suite rather than an existing company identity provider.
 - Supabase is the preferred initial authentication provider, subject to the Phase 4 architecture review and approval before implementation.
 - The authentication design must preserve a practical future migration path from Supabase to a company-managed server.
@@ -56,13 +111,17 @@ Status values: `Not started`, `In discovery`, `Draft`, `Validated`, `Approved`.
 - If another verified authenticator factor remains, the user must use it to continue recovery. Otherwise the existing password permits only a restricted authenticator-enrollment session with no ordinary, remote, or protected application access.
 - The user must enroll and successfully verify a replacement TOTP factor before normal access resumes. MFA recovery must not use SMS, email codes, or custom recovery codes, and it must not reset the password unless the password is also lost or compromised.
 - If the project owner's account has no working factor, ordinary MFA recovery is unavailable and the company break-glass process is required.
+- MFA recovery cases do not expire automatically. Ordinary access remains blocked until a replacement authenticator is verified, and a newer recovery supersedes the earlier unfinished case. The fixed owner binding is established in Slice 3R-3 and reused for break-glass under D-136.
+- While a user's MFA recovery start is processing provider factor removal, a simultaneous duplicate start is rejected with a safe in-progress response. A later intentional recovery may supersede the prior case after that provider operation finishes, under D-137.
+- App-mediated MFA recovery enrollment and verification use the trusted audited boundary under D-138; direct-provider and provider-failure audit coverage must be investigated and reported.
+- Under D-139, direct failed Supabase Auth attempts may be absent from Suite audit in the free initial release. Direct provider calls cannot confirm a remaining factor or complete Suite recovery without trusted session-bound audit evidence; reassess this limitation after provider or hosting changes.
 - Password-reset and MFA-recovery events must be recorded in the security audit history.
 - The security and administrative audit history must record successful and failed sign-in attempts; account and permission changes; password and MFA recovery; formula edits and approval or activation; system-configuration changes; and technical-integration changes.
 - Each audit record must include a timestamp, action, result, affected target, and the named actor or attempted account identifier where available.
 - Ordinary operational work may continue under the shared/general identity without attribution to an individual employee.
-- Any named account used for remote access must be enrolled in multi-factor authentication.
-- Any named account with one or more protected permissions must be enrolled in multi-factor authentication, regardless of access location.
-- Unsigned ordinary access on an eligible onsite company workstation does not require multi-factor authentication.
+- A named user may sign in and perform ordinary work from any location with only the Suite username and password.
+- Protected actions require the assigned permission and a verified authenticator, regardless of access location; possession of a protected permission alone does not trigger MFA at sign-in.
+- Ordinary named access does not require multi-factor authentication, regardless of location.
 - Named sessions must not expire or lock automatically because of inactivity or total elapsed time.
 - The application must not require a fresh MFA challenge solely because a fixed amount of time has passed within an authenticated session.
 - A named session continues until explicit logout, account deactivation, password or MFA recovery, break-glass recovery, an administrator-initiated revocation, or another security-driven revocation.
@@ -78,7 +137,7 @@ Status values: `Not started`, `In discovery`, `Draft`, `Validated`, `Approved`.
 - A named user may enroll a second authenticator-app factor as an optional backup.
 - PrintLab Suite must not implement custom MFA recovery codes. Ordinary-user recovery uses the approved project-owner reset process; project-owner recovery uses the approved break-glass pack.
 - MFA factor enrollment, removal, and reset events must be recorded in the security audit history.
-- Protected administration must require separate access from the unsigned-in operational area.
+- Protected administration requires the assigned permission and authenticator verification beyond ordinary signed-in access.
 - The project owner must be able to create users and assign their permissions.
 - Named users may sign in and use both ordinary operational features and any protected functions for which the project owner has granted permission.
 - Signing in remains optional for ordinary operational use but is required before using a protected function.
@@ -111,7 +170,7 @@ Status values: `Not started`, `In discovery`, `Draft`, `Validated`, `Approved`.
 - Every six months alongside the backup-restore rehearsal, the owner must confirm that the sealed pack is present, undamaged, and matches the active non-secret pack identifier without opening it.
 - Once yearly, and after an authentication-provider migration or material recovery change, a complete break-glass rehearsal must be performed during planned downtime and followed by pack replacement.
 - Rehearsal evidence must exclude every secret and physical storage location. A failed initial rehearsal blocks go-live; a later failure is Critical and requires correction and successful retesting without automatically stopping ordinary work while verified owner access remains safe.
-- Remaining username-change details, session metadata, workstation recognition, audit retention/export/storage controls, and related technical safeguards are deferred to operating policy and architecture review. They do not block continued functional requirements discovery.
+- Remaining username-change details, session metadata, audit retention/export/storage controls, and related technical safeguards are deferred to operating policy and architecture review. They do not block continued functional requirements discovery.
 
 ### Confirmed initial user and device scope
 
@@ -153,7 +212,7 @@ The consolidated initial dashboard functional baseline below is approved under D
 - Shortcut visibility and prominence adapt to permission and device without bypassing the destination workflow's controls.
 - Below attention items and shortcuts, show no more than five recent operational events the user is allowed to view.
 - Included activity is material receive/pick, order registration/state change, stock correction or physical-count difference, and die quantity change/discard.
-- Show recorded time and actor; unsigned onsite actions use shared workstation/session attribution rather than an invented person.
+- Show recorded time and named or shared named-account actor; do not invent an individual employee identity.
 - Exclude security-audit, account, credential, permission, and other protected administrative events. Link to the relevant permission-controlled full history.
 - The primary summary contains exactly `Urgent`, `Needs attention`, and `Being handled` counts matching the visible items in those groups.
 - Selecting a summary counter filters or focuses the attention list to those exact items.
@@ -188,6 +247,11 @@ The initial source-backed catalogue is recorded in `PRINTLAB-CALCULATOR-INVENTOR
 - Approved real examples are required to demonstrate migration parity, not to redesign or optimize the calculations.
 - Any mismatch between an example and current application behaviour must be reported. Current behaviour remains unchanged unless the project owner explicitly approves a separate correction.
 - The approved initial Label Calculator regression baseline is cases L-01 through L-05 in `PRINTLAB-CALCULATOR-INVENTORY.md`. It includes the existing `-720` waste displayed for each Design 1 lane in the multi-design case.
+- D-160 supersedes the legacy label calculator formula and D-159's Standard formula in Suite: use fixed per-lane output and the largest occupied-lane requirement for every product. Preserve L-01–L-04 as historical evidence and validate the owner-supplied Penta-Petit examples; L-05 remains applicable.
+- D-161 requires whole-number label lane counts; fractional values must produce a clear validation message and no calculation.
+- D-162 requires labels per click to divide evenly by maximum lanes. Reject invalid new or edited presets and prevent calculations using invalid existing presets without changing stored data.
+- D-163 requires whole-number label quantities; fractional quantities must produce a clear validation message and no calculation.
+- D-164 requires all started label designs to have both labels and available lanes before showing a job result; an untouched empty design is allowed.
 - A die-cut stop indicator is required only in the Flowpack and Candy Jar calculators. It equals the final job length minus `15 m` and tells the operator that `15 m` remain before the job is finished.
 - Every Flowpack or Candy Jar output labelled as the die-cut stop must display that early-warning distance, not the final job length. The deployed Flowpack row-level mismatch is not authoritative migration behaviour.
 - The approved initial Flowpack regression baseline is cases F-01 through F-05 in `PRINTLAB-CALCULATOR-INVENTORY.md`, with the deployed row-level die-cut-stop mismatch excluded under D-030.
@@ -301,6 +365,7 @@ Material Inventory contains substrates and coatings/adhesives. Die cuts are excl
 - Before cutover, generate, print, and test-scan Suite Receive/Pick QR pairs for every migrated substrate and Lak & Lim product.
 - When Suite becomes authoritative, replace active Papirlager labels with Suite labels; Suite does not accept old Papirlager QR values and both label sets are not active simultaneously.
 - Preserve legacy QR mappings and printable artifacts only in the protected rollback archive for use if an approved rollback reactivates Papirlager.
+- Under D-152, migration QR pairs are staged and tested without enabling stock movements; activation is a separate owner-approved cutover action following physical verification. The owner supplies legacy mappings and artifacts to the protected rollback archive; rehearsal remains non-authoritative.
 - No current Papirlager QR generation, removal, replacement, or invalidation is authorized.
 
 ### Observed Papirlager baseline
@@ -372,6 +437,9 @@ PrintLab Suite must remain technically independent from the existing PrintLab ap
 - Imported records become independent Suite records governed by Suite validation, permissions, audit, backup, and change rules.
 - Suite must not depend on legacy identifier lookup, database joins, fallback requests, runtime verification, or legacy-system availability.
 - Offline migration begins only when the authorized project owner manually supplies/uploads a file; Suite never fetches a file automatically from a legacy application.
+- Under D-149, the initial preview accepts CSV with explicit mappings, requires the designated owner, a live session, and MFA, and keeps preview data only in memory until closed. File and approval-evidence retention is deferred to task 30.
+- Under D-150, retain the original CSV and reconciliation evidence in protected database records accessible to the designated owner with MFA, without automatic deletion until a separate policy is approved. Withdraw only before dependent operational activity, using recorded reversing changes and retaining both attempts.
+- Under D-151, matching substrate rows represent separate length groups only when supplier, product code and mapped product details match. Flag conflicting details and potential existing-product matches for explicit review, without automatic overwrite.
 - Validate file structure, required values, duplicates, and mappings before authoritative change; list invalid, duplicate, and unmapped rows without silent guesses.
 - Preview imports in an isolated non-authoritative review area with create/skip/flag counts and reconciliation against approved rules and physical counts.
 - Only the project owner initially approves final import. Retain the supplied file, validation/mapping/exception evidence, approver/time, and final summary under the later approved retention/security policy.
@@ -394,6 +462,7 @@ PrintLab Suite must remain technically independent from the existing PrintLab ap
 
 ## Initial MVP scope
 
+- D-165 supersedes the first-release module exclusions below: the first release is now planned to include stock viewing, online/offline Receive and Pick, Label Calculator, Die Cut Designer and Die Library with reconciled Papirlager die records. Release readiness, security, recovery, migration and explicit approval gates still apply; other modules may be released later. The following D-097 scope statements are historical where inconsistent with D-165.
 - The first release target is the Operational Inventory MVP under D-097.
 - Include Suite accounts/permissions/security/audit foundations, responsive bilingual shell, substrates and Lak & Lim Material Inventory, receive/pick, orders, email notifications, QR labels, corrections, stock counts, movement history, action-first dashboard, and guided offline import/reconciliation.
 - Defer Suite calculator and Die Cut Designer / Die Library copies to later regression-tested releases without removing them from final scope.
@@ -428,10 +497,12 @@ PrintLab Suite must remain technically independent from the existing PrintLab ap
 - Optional browser-provided home-screen shortcuts do not create a separate application or codebase.
 - Allow temporary offline capture only for substrate and Lak & Lim Receive/Pick movements; corrections, counts, imports, QR replacement, order administration, identity/permissions, recipients, and configuration remain online-only.
 - Store offline movements locally with unique idempotency IDs and required actor/session/device, product/action, quantity/group/package, local-time, and last-known-version context.
+- Under D-145, the minimum offline snapshot and pending queue use unencrypted browser-local storage and the last verified named session. Pending items survive restart and sign-out; remote revocation must be checked after reconnection.
 - Label offline movements `Pending sync`; they are not authoritative shared stock until the server confirms synchronization.
 - Sync when connectivity returns while the app is available and provide `Sync now`. Do not rely solely on browser background sync.
 - The server processes each operation once atomically, rechecks permission/non-negative stock/current state, and returns `Synced`, `Rejected`, or `Needs review` with a reason.
 - Never silently lose, duplicate, or overwrite pending movements. Conflicts remain visible for approved review and cannot create negative stock.
+- Under D-146, synchronize only against the matching currently authorized session; retain other-session items and conflicts for separately permissioned MFA-protected review and audited cancellation. The browser-stored capture session is not tamper-proof evidence.
 - Implement the frontend with React, TypeScript, and Vite as a client-side responsive web application without server-side rendering.
 - Produce portable static assets that can run on compatible Simply.com HTTPS webhosting or another static host/company server.
 - Keep static hosting provider concerns outside domain/business modules and do not require a persistent Node.js frontend server.
@@ -456,16 +527,17 @@ PrintLab Suite must remain technically independent from the existing PrintLab ap
 - Keep optional real email separate from username/internal login identity and use it only for approved contact/recovery purposes.
 - Keep registration owner-controlled, return generic login failures, apply approved rate limiting/monitoring, and enforce TOTP assurance after password verification where required.
 - Isolate username mapping and session translation behind a documented replaceable identity interface while preserving recovery, break-glass, revocation, and audit rules.
-- Permit offline Receive/Pick capture only after the browser/device has established an approved online named or eligible shared-workstation session.
-- Record named/shared-session attribution and a stable non-secret device/session identifier on each queued movement and label it `Pending sync — not yet confirmed`.
+- Permit offline Receive/Pick capture only after the browser/device has established an approved online named session.
+- Record the named or shared named-account attribution and a stable non-secret device/session identifier on each queued movement and label it `Pending sync — not yet confirmed`.
 - At sync, recheck current account/session, permission/context, product/group/package, idempotency, and stock; only accepted server results change shared stock/history.
-- Reject or flag for protected review any queued movement whose account/session/permission/workstation eligibility was revoked while offline; never silently accept or discard it.
+- Reject or flag for protected review any queued movement whose account, session or permission was revoked while offline; never silently accept or discard it.
 - Offline operation cannot bypass MFA or expose online-only protected actions. Pending items survive ordinary browser restart, and voluntary sign-out warns about unsynchronized work.
 
 ## Transactional email platform
 
 - Use Brevo initially through trusted server-side adapters for inventory notifications and approved Auth/recovery mail; never expose provider credentials to the browser.
 - Use a durable Suite-owned outbox with deterministic event identity, recipient/event data, attempt/result timestamps, provider ID, and status to prevent duplicate logical notifications and support safe retry.
+- Under D-147, retain uncertain sends for review without automatic resend until delivery is confirmed or a protected reviewer explicitly approves a resend; confirmed failures may be retried.
 - Validate Brevo webhooks and record delivery, delay, bounce, blocked/suppressed, complaint/spam, and error outcomes required for operational visibility.
 - Authenticate a separate transactional sender/subdomain without moving ordinary company mailboxes. Restrict staging to approved test recipients and clearly mark non-production messages.
 - Keep templates, outbox/retry logic, and provider mapping replaceable; do not place Brevo/Supabase secrets in Git.
@@ -497,14 +569,13 @@ PrintLab Suite must remain technically independent from the existing PrintLab ap
 - Store retained backup sets only on the designated removable company USB drive, not on the company computer. Temporary computer-side working files may be removed only after the complete USB set is verified.
 - Require the intended USB drive to be present, writable, sufficiently spacious, and completely verified. Fail visibly rather than silently redirecting to another destination.
 - Disconnect and securely store the USB drive after backup. Document that a single USB drive remains a non-redundant physical failure/loss risk.
-- Encrypt retained USB backup content through supported whole-drive encryption or a documented strong encrypted-backup fallback.
-- Keep the encryption password/recovery key in approved company custody separate from the USB, Suite, Git, Supabase, and retained files on the backup computer; never log or embed it in scripts, manifests, screenshots, or backup content.
-- Verify encrypted write and recovery access as part of the backup/restore evidence, and document that losing both password and recovery key makes the backups unusable.
-- Restore a complete encrypted USB backup into an isolated local or non-production environment before go-live and at least every six months afterward; never overwrite live production merely for a rehearsal.
+- Under D-154, unencrypted files may be retained on the designated USB; keep it in controlled custody because its authentication and business data are readable by anyone with the drive.
+- Verify backup write and recovery access as part of the backup/restore evidence.
+- Restore a complete USB backup into an isolated local or non-production environment before go-live and at least every six months afterward; never overwrite live production merely for a rehearsal.
 - Verify database roles/schema/data, authentication records, Storage content when applicable, and usable application recovery. Record the set/date/operator/target/result/checks/issues/actions/retest without committing secrets or production-sensitive content.
 - Block go-live after a failed or incomplete initial rehearsal. Treat a failed recurring rehearsal as an immediate recovery issue and require a successful corrective retest.
 - On backup-run failure, preserve all previously valid sets, avoid expiry/deletion/overwrite, identify the failed stage with safe corrective guidance, and require the project owner to retry after correction.
-- Do not label a partial set successful, silently redirect its destination, weaken encryption, or retain an unapproved PC archive. Keep Suite operational use available while the visible unresolved backup task awaits a complete successful retry.
+- Do not label a partial set successful, silently redirect its destination, or retain an unapproved PC archive. Keep Suite operational use available while the visible unresolved backup task awaits a complete successful retry.
 - Identify the designated company USB by both a clear owner-assigned label and a stable unique volume/device identity; a drive letter alone is not sufficient. Stop safely on either mismatch.
 - Disconnect the drive after verified use and keep it in the secure owner-selected company location. Never record its exact physical location or custody secrets in Git, Suite, committed runbooks, screenshots, manifests, or backup content.
 - Review the final owner runbook and implementation evidence before production use.
@@ -517,6 +588,7 @@ PrintLab Suite must remain technically independent from the existing PrintLab ap
 - Never log passwords/hashes, MFA material, session/access/refresh tokens, provider/database/email keys, recovery or backup secrets, complete request bodies, or unnecessary production/customer content.
 - Keep technical diagnostics separate from immutable security audit, inventory/order history, import evidence, and backup evidence.
 - Send deduplicated/rate-limited critical-failure email through the approved Brevo outbox to configurable technical recipients using safe summary/reference context only.
+- Under D-148, technical-alert recipients use a separate list managed under the protected `system.configure` permission; incident review remains protected by `technical.integrations`.
 - Logging/alert failure never changes the atomic business result or silently treats a failed operation as successful.
 - Retain technical events for 90 days with a hard maximum of 10,000 events. Remove expired events and then the oldest noncritical events first; if still over the cap, remove the oldest remaining technical events while preserving separate Brevo delivery evidence.
 - Restrict cleanup to the technical-event store; never shorten security audit, stock/order/import history, outbox, backup, or restore evidence through technical-log retention.

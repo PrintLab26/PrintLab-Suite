@@ -30,8 +30,8 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"32000000-0000-4000-8000-000000000002","session_id":"33000000-0000-4000-8000-000000000002","aal":"aal1"}';
 do $$
 begin
-  if (select count(*) from public.material_products) <> 0 then
-    raise exception 'Remote AAL1 session unexpectedly read operational data';
+  if (select count(*) from public.material_products where id in ('10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002')) <> 2 then
+    raise exception 'Remote AAL1 ordinary access failed';
   end if;
 end;
 $$;
@@ -39,7 +39,7 @@ $$;
 set local request.jwt.claims = '{"sub":"32000000-0000-4000-8000-000000000002","session_id":"33000000-0000-4000-8000-000000000002","aal":"aal2"}';
 do $$
 begin
-  if (select count(*) from public.material_products) <> 2 then
+  if (select count(*) from public.material_products where id in ('10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002')) <> 2 then
     raise exception 'Remote AAL2 session failed operational read';
   end if;
 end;
@@ -51,7 +51,12 @@ declare
   revoked integer;
   codes text[];
 begin
-  if (select count(*) from public.list_managed_users()) <> 3 then
+  if (select count(*) from public.list_managed_users()
+      where user_reference in (
+        '32000000-0000-4000-8000-000000000001'::uuid,
+        '32000000-0000-4000-8000-000000000002'::uuid,
+        '32000000-0000-4000-8000-000000000003'::uuid
+      )) <> 3 then
     raise exception 'Owner user-list visibility failed';
   end if;
   if (select count(*) from public.list_permission_definitions()) < 1 then

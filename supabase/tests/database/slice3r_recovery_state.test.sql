@@ -36,7 +36,7 @@ begin
     '3a000000-0000-4000-8000-000000000001'
   );
   active_case := app_private.create_recovery_case(
-    '3a000000-0000-4000-8000-000000000002', 'mfa_recovery', now() + interval '2 hours',
+    '3a000000-0000-4000-8000-000000000002', 'mfa_recovery', null,
     '3a000000-0000-4000-8000-000000000001'
   );
 
@@ -56,22 +56,22 @@ begin
   exception when unique_violation then null;
   end;
 
-  perform app_private.create_recovery_capability(
-    active_case, decode(repeat('11', 32), 'hex'), 'replace_totp', now() + interval '30 minutes'
-  );
-  consumed_case := app_private.consume_recovery_capability(
-    decode(repeat('11', 32), 'hex'), 'replace_totp'
-  );
-  if consumed_case is distinct from active_case then
-    raise exception 'Valid recovery capability was not consumed';
-  end if;
-  if app_private.consume_recovery_capability(
-    decode(repeat('11', 32), 'hex'), 'replace_totp'
-  ) is not null then raise exception 'Recovery capability replay succeeded'; end if;
-
   expired_case := app_private.create_recovery_case(
     '3a000000-0000-4000-8000-000000000001', 'password_reset', now() + interval '1 hour', null
   );
+  perform app_private.create_recovery_capability(
+    expired_case, decode(repeat('11', 32), 'hex'), 'replace_password', now() + interval '30 minutes'
+  );
+  consumed_case := app_private.consume_recovery_capability(
+    decode(repeat('11', 32), 'hex'), 'replace_password'
+  );
+  if consumed_case is distinct from expired_case then
+    raise exception 'Valid recovery capability was not consumed';
+  end if;
+  if app_private.consume_recovery_capability(
+    decode(repeat('11', 32), 'hex'), 'replace_password'
+  ) is not null then raise exception 'Recovery capability replay succeeded'; end if;
+
   insert into public.recovery_capabilities (
     recovery_case_id, capability_digest, capability_purpose, created_at, expires_at
   ) values (

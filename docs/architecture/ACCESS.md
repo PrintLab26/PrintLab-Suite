@@ -1,12 +1,12 @@
 # Slice 3 Access Foundation
 
 Status: implementation in progress
-Decision references: D-010–D-027, D-071, D-105, D-107, D-108, D-125, D-127, D-128
+Decision references: D-010–D-027, D-071, D-105, D-107, D-108, D-125, D-127, D-128, D-140, D-141
 
 ## Boundaries
 
-- `src/domain/access` owns provider-neutral decisions for shared versus named
-  access, remote MFA, session state, and protected permissions.
+- `src/domain/access` owns provider-neutral named-session and protected
+  permission decisions.
 - `src/features/access/infrastructure` translates those decisions to Supabase
   Auth without leaking provider payloads into other features.
 - `supabase/functions/username-login` is the trusted username-to-internal-Auth
@@ -28,23 +28,20 @@ Decision references: D-010–D-027, D-071, D-105, D-107, D-108, D-125, D-127, D-
   and independent permission assignment. D-127 safeguards run atomically in
   the database and prevent self-deactivation, loss of the last active manager,
   and owner self-demotion without another active verified-TOTP manager.
-- Production workstation/network recognition is intentionally absent. An
-  `unknown` eligibility result requires named sign-in.
+- D-141 requires named sign-in everywhere for ordinary operational work; no
+  unsigned workstation/network recognition is needed.
 
 ## Assurance and permission enforcement
 
-Remote named sessions and sessions belonging to users with protected
-permissions require `aal2`. Protected permission lookup additionally requires
-an active profile, an existing Auth session, no Suite revocation, the exact
-permission grant, and `aal2`. Restrictive RLS policies apply live-session and
-assurance checks to every existing authenticated Suite read policy.
+D-140 permits ordinary named-session access at `aal1`, while protected
+permission lookup requires an active profile, an existing Auth session, no
+Suite revocation, the exact permission grant, and `aal2`. Development has
+validated this server-side enforcement and the protected-route step-up.
 
 ## Incomplete gates
 
-- Implementation and regression evidence for the approved D-129 through D-134
-  plan in `SLICE-3-RECOVERY-PLAN.md`, beginning with Slice 3R-0.
-- Remaining approved access scenarios before Slice 3 acceptance.
-- Production workstation and trusted-network recognition.
+- Production release, real-user acceptance, and the owner-led physical recovery
+  rehearsal remain separately gated.
 
 No incomplete item is treated as production-ready or exposed as an ordinary
 operational workflow.

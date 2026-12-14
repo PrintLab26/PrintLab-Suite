@@ -4,7 +4,9 @@ import { Icon } from "../../shared/components/Icon";
 import { useI18n } from "../../shared/i18n/I18nContext";
 import { SupabaseAccessAdapter } from "./infrastructure/supabaseAccessAdapter";
 
-type Step = "credentials" | "enroll" | "challenge" | "complete" | "recovery" | "recovered";
+type Step = "credentials" | "enroll" | "challenge" | "complete" | "recovery" | "recovered"
+  | "mfa-recovery-challenge" | "mfa-recovery-enroll" | "mfa-recovered"
+  | "owner-recovery-enroll" | "owner-recovery-pack" | "owner-recovered";
 
 interface Enrollment {
   readonly factorId: string;
@@ -26,6 +28,8 @@ export function SignInPage() {
   const [replacementPassword, setReplacementPassword] = useState("");
   const [replacementConfirmation, setReplacementConfirmation] = useState("");
   const [recoveryError, setRecoveryError] = useState<"mismatch" | "rejected" | "failed" | null>(null);
+  const [mfaRecoveryCaseId, setMfaRecoveryCaseId] = useState<string | null>(null);
+  const [ownerPack, setOwnerPack] = useState<{ packId: string; packIdentifier: string; recoveryKey: string; factorId: string } | null>(null);
 
   async function submitCredentials(event: SyntheticEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
@@ -37,8 +41,25 @@ export function SignInPage() {
       setPassword("");
       setAdapter(access);
       if (result.recoveryRequired) {
-        setRecoveryCapability(result.recoveryCapability);
-        setStep("recovery");
+        if (result.recoveryKind === "password") {
+          setRecoveryCapability(result.recoveryCapability);
+          setStep("recovery");
+        } else if (result.recoveryKind === "mfa") {
+          setMfaRecoveryCaseId(result.recoveryCaseId);
+          if (result.remainingFactorRequired) {
+            const factors = await access.listVerifiedTotpFactors();
+            if (!factors[0]) throw new Error("MFA_RECOVERY_FAILED");
+            setEnrollment({ factorId: factors[0].id, qrCode: "", secret: "" });
+            setStep("mfa-recovery-challenge");
+          } else {
+            setEnrollment(await access.enrollRecoveryTotp(result.recoveryCaseId));
+            setStep("mfa-recovery-enroll");
+          }
+        } else {
+          setMfaRecoveryCaseId(result.recoveryCaseId);
+          setEnrollment(await access.enrollOwnerRecoveryTotp(result.recoveryCaseId));
+          setStep("owner-recovery-enroll");
+        }
         return;
       }
       if (!result.requiresMfa || result.assuranceLevel === "aal2") {
@@ -89,9 +110,35 @@ export function SignInPage() {
     setIsWorking(true);
     setHasError(false);
     try {
-      await adapter.verifyTotp(enrollment.factorId, code);
+      if (step === "mfa-recovery-challenge" || step === "mfa-recovery-enroll") {
+        if (!mfaRecoveryCaseId) throw new Error("MFA_RECOVERY_FAILED");
+        await adapter.verifyRecoveryTotp(mfaRecoveryCaseId, enrollment.factorId, code);
+      } else if (step === "owner-recovery-enroll") {
+        if (!mfaRecoveryCaseId) throw new Error("RECOVERY_FAILED");
+        await adapter.verifyOwnerRecoveryTotp(mfaRecoveryCaseId, enrollment.factorId, code);
+      } else {
+        await adapter.verifyTotp(enrollment.factorId, code);
+      }
       setCode("");
-      setStep("complete");
+      if (step === "mfa-recovery-challenge") {
+        if (!mfaRecoveryCaseId) throw new Error("MFA_RECOVERY_FAILED");
+        await adapter.confirmMfaRecoveryFactor(mfaRecoveryCaseId);
+        setEnrollment(await adapter.enrollRecoveryTotp(mfaRecoveryCaseId));
+        setStep("mfa-recovery-enroll");
+      } else if (step === "mfa-recovery-enroll") {
+        if (!mfaRecoveryCaseId) throw new Error("MFA_RECOVERY_FAILED");
+        await adapter.completeMfaRecovery(mfaRecoveryCaseId, enrollment.factorId);
+        setEnrollment(null);
+        setMfaRecoveryCaseId(null);
+        setStep("mfa-recovered");
+      } else if (step === "owner-recovery-enroll") {
+        if (!mfaRecoveryCaseId) throw new Error("RECOVERY_FAILED");
+        const pack = await adapter.generateOwnerReplacementPack(mfaRecoveryCaseId);
+        setOwnerPack({ ...pack, factorId: enrollment.factorId });
+        setStep("owner-recovery-pack");
+      } else {
+        setStep("complete");
+      }
     } catch {
       setHasError(true);
     } finally {
@@ -109,10 +156,10 @@ export function SignInPage() {
         <div className="access-heading">
           <p className="eyebrow">{t("access.eyebrow")}</p>
           <h2 id="access-title">
-            {step === "enroll" ? t("access.enrollTitle") : step === "challenge" ? t("access.mfaTitle") : step === "complete" ? t("access.successTitle") : step === "recovery" ? t("recovery.title") : step === "recovered" ? t("recovery.completeTitle") : t("access.title")}
+            {step === "owner-recovery-enroll" ? t("ownerRecovery.factorTitle") : step === "owner-recovery-pack" ? t("ownerRecovery.packTitle") : step === "owner-recovered" ? t("ownerRecovery.completeTitle") : step === "enroll" ? t("access.enrollTitle") : step === "challenge" ? t("access.mfaTitle") : step === "mfa-recovery-challenge" ? t("mfaRecovery.challengeTitle") : step === "mfa-recovery-enroll" ? t("mfaRecovery.enrollTitle") : step === "mfa-recovered" ? t("mfaRecovery.completeTitle") : step === "complete" ? t("access.successTitle") : step === "recovery" ? t("recovery.title") : step === "recovered" ? t("recovery.completeTitle") : t("access.title")}
           </h2>
           <p>
-            {step === "enroll" ? t("access.enrollLead") : step === "challenge" ? t("access.mfaLead") : step === "complete" ? t("access.successBody") : step === "recovery" ? t("recovery.lead") : step === "recovered" ? t("recovery.completeBody") : t("access.lead")}
+            {step === "owner-recovery-enroll" ? t("ownerRecovery.factorLead") : step === "owner-recovery-pack" ? t("ownerRecovery.packLead") : step === "owner-recovered" ? t("ownerRecovery.completeBody") : step === "enroll" ? t("access.enrollLead") : step === "challenge" ? t("access.mfaLead") : step === "mfa-recovery-challenge" ? t("mfaRecovery.challengeLead") : step === "mfa-recovery-enroll" ? t("mfaRecovery.enrollLead") : step === "mfa-recovered" ? t("mfaRecovery.completeBody") : step === "complete" ? t("access.successBody") : step === "recovery" ? t("recovery.lead") : step === "recovered" ? t("recovery.completeBody") : t("access.lead")}
           </p>
         </div>
 
@@ -130,17 +177,18 @@ export function SignInPage() {
             <button className="primary-action" disabled={isWorking} type="submit">
               {isWorking ? t("access.submitting") : t("access.submit")}
             </button>
+            <Link className="access-management-link" to="/owner-emergency-recovery">{t("ownerRecovery.openEmergency")}</Link>
           </form>
         ) : null}
 
-        {step === "enroll" && enrollment?.qrCode ? (
+        {(step === "enroll" || step === "mfa-recovery-enroll" || step === "owner-recovery-enroll") && enrollment?.qrCode ? (
           <div className="totp-enrollment">
             <img src={enrollment.qrCode} alt="" />
             <p><strong>{t("access.enrollSecret")}:</strong> <code>{enrollment.secret}</code></p>
           </div>
         ) : null}
 
-        {step === "enroll" || step === "challenge" ? (
+        {step === "enroll" || step === "challenge" || step === "mfa-recovery-challenge" || step === "mfa-recovery-enroll" || step === "owner-recovery-enroll" ? (
           <form className="access-form" onSubmit={(event) => void submitAuthenticator(event)}>
             <label>
               <span>{t("access.mfaCode")}</span>
@@ -152,9 +200,8 @@ export function SignInPage() {
         ) : null}
 
         {step === "complete" ? (
-          <Link className="primary-action access-management-link" to="/access-management">
-            {t("access.openManagement")}
-          </Link>
+          <><Link className="primary-action access-management-link" to="/access-management">{t("access.openManagement")}</Link>
+          <Link className="access-management-link" to="/owner-security">{t("ownerSecurity.open")}</Link></>
         ) : null}
 
         {step === "recovery" ? (
@@ -179,6 +226,34 @@ export function SignInPage() {
         ) : null}
 
         {step === "recovered" ? (
+          <button className="primary-action" type="button" onClick={() => { setUsername(""); setStep("credentials"); }}>
+            {t("recovery.freshSignIn")}
+          </button>
+        ) : null}
+
+        {step === "mfa-recovered" ? (
+          <button className="primary-action" type="button" onClick={() => { setUsername(""); setStep("credentials"); }}>
+            {t("recovery.freshSignIn")}
+          </button>
+        ) : null}
+
+        {step === "owner-recovery-pack" && ownerPack ? (
+          <div className="temporary-password-reveal" role="status">
+            <p>{t("ownerRecovery.packWarning")}</p>
+            <output className="temporary-password">{ownerPack.packIdentifier}</output>
+            <output className="temporary-password">{ownerPack.recoveryKey}</output>
+            <button className="primary-action" type="button" onClick={() => { void (async () => {
+              if (!adapter || !mfaRecoveryCaseId) return;
+              setIsWorking(true);
+              try {
+                await adapter.confirmOwnerReplacementPack(mfaRecoveryCaseId, ownerPack.factorId, ownerPack.packId);
+                setOwnerPack(null); setEnrollment(null); setMfaRecoveryCaseId(null); setStep("owner-recovered");
+              } catch { setHasError(true); } finally { setIsWorking(false); }
+            })(); }}>{t("ownerRecovery.confirmStored")}</button>
+          </div>
+        ) : null}
+
+        {step === "owner-recovered" ? (
           <button className="primary-action" type="button" onClick={() => { setUsername(""); setStep("credentials"); }}>
             {t("recovery.freshSignIn")}
           </button>

@@ -21,8 +21,8 @@ export type ProviderResult<T> =
   | { readonly ok: false; readonly error: ProviderFailure }
 
 export interface SessionPrincipal {
-  readonly kind: 'named-user' | 'shared-workstation'
-  readonly userId?: string
+  readonly kind: 'named-user'
+  readonly userId: string
   readonly sessionReference: string
 }
 

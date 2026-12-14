@@ -1,22 +1,32 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+
+vi.mock("../features/access/infrastructure/supabaseAccessAdapter", () => ({
+  SupabaseAccessAdapter: class {
+    getProtectedAccessState = vi.fn().mockResolvedValue("denied");
+  },
+}));
+vi.mock("../features/inventory/InventoryOrdersPage", () => ({
+  InventoryOrdersPage: () => <div>Orders test page</div>,
+}));
 
 describe("PrintLab Suite foundation", () => {
   beforeEach(() => {
     window.location.hash = "#/";
   });
 
-  it("renders only the approved local foundation navigation", () => {
+  it("renders the completed substrate module without later placeholders", () => {
     render(<App />);
 
     const navigationRegions = screen.getAllByRole("navigation", { name: "Primary navigation" });
     expect(navigationRegions).toHaveLength(2);
     navigationRegions.forEach((navigation) => {
-      expect(within(navigation).getAllByRole("link")).toHaveLength(2);
-      expect(within(navigation).queryByRole("link", { name: /inventory|lager/i })).not.toBeInTheDocument();
-      expect(within(navigation).queryByRole("link", { name: /calculator|beregner/i })).not.toBeInTheDocument();
+      expect(within(navigation).getAllByRole("link")).toHaveLength(9);
+      expect(within(navigation).getByRole("link", { name: "Purchase orders" })).toBeInTheDocument();
+      expect(within(navigation).getByRole("link", { name: "Substrates" })).toBeInTheDocument();
+      expect(within(navigation).getByRole("link", { name: "Label Calculator" })).toHaveAttribute("href", "#/calculators/labels");
     });
   });
 
@@ -33,8 +43,8 @@ describe("PrintLab Suite foundation", () => {
     window.location.hash = "#/access-management";
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "Users and active sessions" })).toBeInTheDocument();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Access management is unavailable");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sign in with an account permitted to use this protected function");
+    expect(screen.queryByRole("heading", { name: "Users and active sessions" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Revoke all sessions" })).not.toBeInTheDocument();
   });
 
@@ -44,8 +54,21 @@ describe("PrintLab Suite foundation", () => {
 
     await user.click(screen.getByRole("button", { name: "DA" }));
 
-    expect(screen.getByRole("heading", { name: "PrintLab Suite tager form" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Driftsoversigt" })).toBeInTheDocument();
+    screen.getAllByRole("navigation", { name: "Primær navigation" }).forEach((navigation) => {
+      expect(within(navigation).getByRole("link", { name: "Etiketberegner" })).toHaveAttribute("href", "#/calculators/labels");
+    });
     expect(document.documentElement).toHaveAttribute("lang", "da");
+  });
+
+  it("shows the current page in the shell in English and Danish", async () => {
+    window.location.hash = "#/inventory/orders";
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Purchase orders");
+    await user.click(screen.getByRole("button", { name: "DA" }));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Indkøbsordrer");
   });
 
   it("switches between the approved light and dark themes", async () => {

@@ -12,6 +12,8 @@ const adapter = vi.hoisted(() => ({
   replaceManagedUserPermissions: vi.fn(),
   createManagedUser: vi.fn(),
   startPasswordReset: vi.fn(),
+  listManagedMfaFactors: vi.fn(),
+  startMfaRecovery: vi.fn(),
 }));
 
 vi.mock("./infrastructure/supabaseAccessAdapter", () => {
@@ -31,6 +33,8 @@ vi.mock("./infrastructure/supabaseAccessAdapter", () => {
       replaceManagedUserPermissions = adapter.replaceManagedUserPermissions;
       createManagedUser = adapter.createManagedUser;
       startPasswordReset = adapter.startPasswordReset;
+      listManagedMfaFactors = adapter.listManagedMfaFactors;
+      startMfaRecovery = adapter.startMfaRecovery;
     },
   };
 });
@@ -67,6 +71,41 @@ function renderPage() {
 }
 
 describe("protected access management", () => {
+  it("requires explicit identification of the lost factor and verification method", async () => {
+    const user = userEvent.setup();
+    adapter.listManagedMfaFactors.mockResolvedValue([{ id: "factor-one", friendlyName: "Phone", createdAt: "2026-11-19T10:00:00Z" }]);
+    adapter.startMfaRecovery.mockResolvedValue({ remainingFactorRequired: false });
+    renderPage();
+    const operatorCard = (await screen.findByText("Print Operator")).closest("article");
+    if (!operatorCard) throw new Error("Operator card was not rendered.");
+    await user.click(within(operatorCard).getByRole("button", { name: "Recover lost authenticator" }));
+    const dialog = await screen.findByRole("dialog", { name: "Recover authenticator for Print Operator" });
+    expect(dialog).toHaveFocus();
+    const confirm = within(dialog).getByRole("button", { name: "Revoke factor and start recovery" });
+    expect(confirm).toBeDisabled();
+    await user.click(within(dialog).getByLabelText(/Phone/));
+    expect(confirm).toBeDisabled();
+    await user.click(within(dialog).getByLabelText("By calling the known phone number"));
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
+    await waitFor(() => { expect(adapter.startMfaRecovery).toHaveBeenCalledWith("operator-id", "factor-one", "known_phone"); });
+  });
+
+  it("warns that sessions may have been revoked if recovery status is uncertain", async () => {
+    const user = userEvent.setup();
+    adapter.listManagedMfaFactors.mockResolvedValue([{ id: "factor-one", friendlyName: "Phone", createdAt: "2026-11-19T10:00:00Z" }]);
+    adapter.startMfaRecovery.mockRejectedValue(new AccessManagementError("MFA_RECOVERY_STATUS_UNCERTAIN"));
+    renderPage();
+    const operatorCard = (await screen.findByText("Print Operator")).closest("article");
+    if (!operatorCard) throw new Error("Operator card was not rendered.");
+    await user.click(within(operatorCard).getByRole("button", { name: "Recover lost authenticator" }));
+    const dialog = await screen.findByRole("dialog", { name: "Recover authenticator for Print Operator" });
+    await user.click(within(dialog).getByLabelText(/Phone/));
+    await user.click(within(dialog).getByLabelText("In person"));
+    await user.click(within(dialog).getByRole("button", { name: "Revoke factor and start recovery" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("sessions may have been revoked");
+    expect(within(dialog).queryByText(/Nothing was changed/)).not.toBeInTheDocument();
+  });
   it("creates a named user through the protected adapter", async () => {
     const user = userEvent.setup();
     adapter.createManagedUser.mockResolvedValue("new-user-id");

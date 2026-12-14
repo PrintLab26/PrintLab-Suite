@@ -1,5 +1,636 @@
 # Project Memory
 
+## HERMA over-delivery denial preparation — 2026-12-11
+
+- Prepared a fake-Development authenticated over-delivery denial test. Baseline for the existing synthetic 330 mm product: 2 × 4,000 m and 1 × 3,500 m, two movements and one batch; no proposed test order, undelivered email or enabled inventory recipients. The Receive Tester lacks order-management permission and the Development owner has it. The review plan calls for a retained one-roll synthetic order and a tester's two-roll draft, expects the specific server denial and no stock/order/receipt changes, and distinguishes local draft from retained server records. No test or hosted mutation performed.
+
+## HERMA order allocation and extra roll — 2026-12-11
+
+- In fake Development, the owner created a synthetic order for two 4,000 m rolls and confirmed a HERMA batch allocating those two to the order plus one unallocated 3,500 m extra. Verification found received 2/2 and remaining 0, stock groups 2 × 4,000 m and 1 × 3,500 m, two Receive movements with only the ordered movement linked to the order, matching HERMA batch evidence and variance reason, successful order/receipt audit, and no new outbox record. The order's `is_closed` flag remains false. The records are retained; production and the existing app were not changed.
+
+## HERMA order allocation test preparation — 2026-12-11
+
+- Prepared a fake-Development synthetic order and extra-roll test using the existing 330 mm TEST ONLY product. Read-only baseline had no product stock groups or movements, synthetic mapping version 4, no matching proposed order reference, one delivered and no undelivered outbox records and no enabled inventory recipients. Plan records 2 × 4,000 m allocated to an order of two, plus 1 × 3,500 m unallocated in the same batch, variance reason, review stop and retained evidence. No order, stock or hosted changes made during preparation; execution awaits owner approval.
+
+## HERMA 334 mm new-width test — 2026-12-11
+
+- The owner reviewed and confirmed a synthetic 334 mm new-width batch in fake Development. Read-only checks verified one new product, synthetic mapping version 4 with 330 mm still standard, 2 × 4,000 m and 1 × 3,500 m stock and movements, no order, product/mapping/receipt audits, and no new outbox record. The local form continued to show the prior prepared mapping after sync, so refresh of the offline preparation is needed and remains to be verified. No production or existing-app changes occurred.
+
+## HERMA new-width repeat preparation — 2026-12-11
+
+- Prepared a fake-Development 334 mm new-width creation test with explicitly labelled counts and lengths and a review-screen stop. Read-only baseline: synthetic mapping active at version 3, 330 mm default and 333 mm also mapped; no matching 334 mm product; one existing delivered outbox record, none undelivered, and zero enabled inventory recipients. The prior 333 mm creation captured reversed quantities; protected corrections and a separate correctly entered receipt now leave three rolls while preserving history. The repeat is not run or approved by this preparation; no hosted changes made.
+
+## HERMA conflict cancellation verified — 2026-12-11
+
+- In fake Development, a synthetic mapping was advanced after an operator prepared an offline draft. The manager cancelled the conflicted draft; the cancellation and matching successful audit were verified, with no stock groups, movements or receipt batches for the synthetic product and no undelivered outbox records. A rollback-only database test using the cancelled draft ID, a reconstructed payload and simulated manager-session claims was rejected by the cancellation guard. This was not a byte-for-byte browser retry. Production and the existing app were not changed.
+
+## HERMA mapping conflict test preparation — 2026-12-10
+
+- Prepared a Development-only owner-review plan for a separate synthetic mapping, offline draft, mapping-version change and protected manager cancellation. Read-only baseline found no matching synthetic product or mapping, no pending email, zero enabled inventory recipients and no HERMA cancellation records; the existing real-label test mapping was active at version 1. The plan distinguishes locally retained draft content from server cancellation evidence and notes that stale-submit denial requires separate evidence. No fixture, stock, mapping, user, production or existing-app changes were made.
+
+## HERMA offline manager handoff — 2026-12-10
+
+- In fake Development, an operator prepared a one-roll HERMA draft offline; server stock and history remained unchanged. After the operator's local session was ended and the manager completed protected review, one Receive movement was recorded, bringing the test product to five rolls and four movements. Receipt evidence attributes confirmation to the Development owner and retains the operator as reported by the offline draft, with the test handoff reason. The outbox retained its existing delivered record and no pending records. The test used the PC preview, not a phone; no production or existing-app changes occurred. The lack of a readily available offline HERMA sign-out control required a local-session workaround and remains a usability gap.
+
+## HERMA phone Development origin — 2026-12-10
+
+- Owner approved appending `https://192.168.2.62:5175` only if all existing fake-Development origins could be verified and preserved. Supabase secret metadata SHA-256 matched exactly the five recorded origins immediately before the change. Set the Development-only `PRINTLAB_ALLOWED_ORIGINS` to those five plus the approved local HTTPS origin; the returned digest matched that full six-origin value and preflights accepted all six. Supabase CLI labels a project's main environment `production` even though project `wfthuzatvwvcfyszyogu` is independently verified as PrintLab Suite Development; the actual PrintLab Suite production project was not targeted. Prepared `tmp/herma-phone-https-20261210/synthetic-herma-ean13.png` for `2098765432103` and decoded its pixels locally. No test product, mapping, stock, account, email, deployment or existing app change occurred. Phone CA trust, LAN access, sign-in and synthetic phone tests remain pending.
+
+## HERMA phone preview preflight — 2026-12-10
+
+- Owner approved synthetic fixtures, phone tests and local HTTPS certificate, requiring review before Development origin changes. Reconfirmed fake Development, empty HERMA tables, absent proposed products, no undelivered outbox, no enabled alert recipients or pg_cron; external workers remain unverified. Built local fake-Development-only production-mode preview with offline service worker under `tmp/herma-phone-https-20261210`; generated a seven-day private local CA and IP certificate for `192.168.2.62`, restricted private-key ACLs to the user, SYSTEM and administrators, and started HTTPS on port 5175. Node verified its certificate and HTTP 200 for the app and service worker. Phone trust and LAN reachability remain unverified. Preflight showed the five recorded origins accepted and `https://192.168.2.62:5175` rejected. Full existing origin secret is not readable from this check; do not overwrite unknown origins. No hosted setting, product, mapping, stock, account, production or existing app change occurred.
+
+## HERMA authenticated rehearsal preparation — 2026-12-10
+
+- Read-only checks reconfirmed active Development `wfthuzatvwvcfyszyogu`, zero HERMA mappings/receipts/cancellations, no proposed fixture products, one delivered and no undelivered outbox record, and zero enabled inventory recipients. Existing active fake-Development `dev.inventory.receive` and `dev.owner.47599414` each have one verified MFA factor; the owner has product, order and offline-review permissions and the Receive tester lacks those three. Private credentials and working phone sessions were not tested. PC IPv4 was `192.168.2.62` at inspection; a username-login origin preflight could not connect through the configured network proxy. Updated the rehearsal document with the exact synthetic scenario and proposed isolated HTTPS origin, certificate/trust and allowed-origin changes requiring separate approval. No preview, fixtures, account, certificate, phone trust, hosted setting, email or stock changes occurred.
+
+## HERMA migrations on fake Development — 2026-12-10
+
+- Owner approved the three reviewed migrations and rollback-only security checks, without fixtures or deployment. Rechecked active target `wfthuzatvwvcfyszyogu`, migration hashes, absent HERMA objects, no pending outbox, no enabled notification recipients, no pg_cron extension and no listed email-dispatch Edge Function; external workers remain unverified. Applied `herma_product_mappings` (remote version `20261210095150`), `herma_receive_batch` (`20261210095203`) and `herma_new_width_receipt` (`20261210095212`). A fixture-free rolled-back test passed anonymous mapping/receipt/cancellation denials and unidentified-session preparation/receipt/new-width/cancellation denials. Public mapping tables have RLS and no anon SELECT; private HERMA tables have no anon/authenticated SELECT. Post-check found zero mappings, receipts, cancellations and new-width results, with the original one delivered outbox row and no pending rows. No synthetic fixtures, Edge Functions, production or existing app changes. Authenticated real-provider MFA/permission behavior, full rollback fixture tests and phone integration remain unverified.
+
+## HERMA fake-Development review preparation — 2026-12-10
+
+- Read-only Supabase inventory confirmed `wfthuzatvwvcfyszyogu` is active PrintLab Suite Development, distinct from PrintLab Suite. The three HERMA migrations and their key tables were absent; key catalogue prerequisites existed. Outbox contained one delivered record and no other status, no enabled inventory/technical recipients, no pg_cron extension, and no email-dispatch Edge Function in the listed functions; external workers remain unverified. Proposed fixture names/code were absent. Prepared `docs/operations/HERMA-FAKE-DEVELOPMENT-REHEARSAL.md` with migration hashes, lasting synthetic changes, acceptance steps and phone HTTPS blocker. No migration, deployment or hosted change was made.
+
+## HERMA conflict cancellation and local races — 2026-12-10
+
+- Added protected, reasoned server cancellation with immutable evidence and audit, serialized using the same draft lock as both receipt paths. Cancellation reports an already completed receipt, or fences future submissions; the protected review offers cancellation before a fresh receipt is entered. Terminal local states cannot be overwritten by late responses. Local synthetic two-session tests covered receipt-first and cancellation-first races; a separate original/manager new-width race produced one product, one batch and three rolls. A forced competing-width lock-order probe first deadlocked; changing the table lock to NOWAIT made one submission fail immediately, the other produce one product and roll, and the retry reject stale mapping. The rollback-only SQL tests covered permission denial, idempotent cancellation, audit and retry denial. No hosted database, production or existing app was changed. Real-provider authorization, camera/device testing and broader integration remain open.
+
+## HERMA review follow-up — 2026-12-10
+
+- Changed the local new-width product row lock to NOWAIT while the catalogue table lock is held, preserved an unsaved review on token refresh, warned when synchronization needs review, and allowed an explicitly reviewed manager retry to reuse its original adoption ID across sessions. A local two-session lock-sequence probe made the receipt fail promptly and the editor complete; this does not prove all real-function concurrency cases. The rollback-only synthetic new-width SQL suite passed. Changed order or mapping conflicts still lack a complete resolution workflow; full manager retry concurrency, real Supabase MFA and phone integration remain unverified. No hosted migrations applied.
+
+## HERMA new-width receipt and local integration — 2026-12-10
+
+- D-175 records the owner's choice to leave an order for a different width unlinked and unchanged. Added local draft `20261210120000_herma_new_width_receipt.sql`: a protected transaction creates a product, extends the existing mapping without changing its standard product, and receives all length groups atomically; identical retries return the stored result. Added editable copied product details, offline new-width drafts, sync dispatch, and manager review of the proposed fields. Server checks product-management permission separately from offline-review permission.
+- Guarded local synthetic SQL regressions passed unprivileged denial, stale preparation rollback, invalid-row rollback, unchanged different-width order, unchanged mapping default, audit, mixed-length receipt and idempotent retry; all rollback-only tests reverted their fixtures. In retained isolated synthetic database `herma_race_77851bd92fd1`, concurrent original/manager submissions of the same new-width draft returned the same result with one product and three rolls; two distinct drafts for the same width yielded one product/roll and one rejected stale mapping. Test evidence is retained. The wrapper takes a catalogue table lock during duplicate checking; performance and operational impact require review.
+- Local checks: full `npm test` 56 files/168 tests, `npm run lint`, TypeScript, and a temporary Vite build passed; Vite reported a bundle-size warning. The synthetic Auth harness does not verify real provider MFA, and mocked UI tests do not establish end-to-end browser-to-Supabase behavior or physical phone scan reliability. The local frontend migrations were not applied to fake Development; hosted and production systems and the existing apps were not changed. A complete security review, real-provider integration and phone/department acceptance remain necessary before release.
+
+## HERMA phone and offline local implementation — 2026-12-10
+
+- Added local phone-camera component, existing-product mapping/settings UI, receipt review page, separate IndexedDB preparation/draft store and same-session synchronization with persisted manager adoption retry. Fake IndexedDB was added as a pinned test-only dependency with lifecycle scripts disabled. The guarded database migration and tests now include mapping activation, server-confirmed width, protected adoption and linked evidence. An isolated retained local synthetic database `herma_race_77851bd92fd1` exercised simultaneous operator and manager requests: both returned successfully and one batch, one movement and one roll remained. Existing QR/Receive/Pick and review flows remain separate.
+- Local checks: full `npm test` 56 files/164 tests passed; `npm run lint`, app TypeScript, and temporary Vite build passed (bundle-size warning). A synthetic generated EAN image decoded with leading zeroes in Node; real phone camera decoding has not been verified. HERMA mapping and batch SQL tests passed rollback-only against the synthetic Auth harness. The real browser-to-Supabase flow, real MFA, full concurrency and conflict coverage, protected creation of a new width atomically with receipt, and department/physical-device acceptance remain incomplete. The local frontend expects migrations which have not been applied to fake Development; no hosted or production changes. Do not treat HERMA Receive as release-ready.
+
+## HERMA trust decision and decoder groundwork — 2026-12-10
+
+- D-174 records the owner's explicit acceptance of automatic sync with a recent server-issued preparation despite deliberate browser-local draft edits or reassociation being undetectable. The guarded local batch regression passed ordinary stale-preparation denial and stale-preparation manager adoption, with rollback. Added the pinned MIT-licensed Quagga2 1.14.1 package with lifecycle scripts disabled and an isolated single-image EAN decoder adapter; 10 focused mocked decoder/HERMA/QR tests, focused ESLint and app TypeScript checks passed. The adapter is not connected to a phone camera or Receive UI and has not been tested with a real image or phone. Production dependency audit showed zero advisories; full npm audit reported a critical cross-spawn and low minimatch advisory in development dependencies. No audit fix applied. Full batch concurrency, offline client, protected creation, camera workflow and provider-backed testing remain outstanding; no production change.
+
+## HERMA offline trust decision — 2026-12-10
+
+- The owner chose automatic synchronization for a recently prepared HERMA cache while accepting that deliberate changes to unencrypted browser-local data or reassociation with a newer preparation cannot reliably be detected (D-174). Existing authorization, mapping/product/order validation, atomicity and idempotency still apply; do not claim client capture time or original actor is tamper-proof. No production change authorized.
+
+## HERMA preparation and evidence draft — 2026-12-10
+
+- Extended the experimental local batch migration with a server-issued preparation record and a receipt-evidence reader. Rollback-only batch regression verified preparation, an eight-day-old record rejected for ordinary sync, manager adoption, linked rows and retry; existing mapping and offline regressions also passed. This is not a complete stale-draft safeguard: mutable local data can be rebound to a newer preparation ID, so a server record proves issuance time, not when a draft was captured or which cache it used. Review and resolve this before use. Concurrency, full permission/rollback matrix, camera UI, offline storage/sync, mapping deactivation and provider checks remain outstanding. No production or hosted changes.
+
+## HERMA batch transaction local draft — 2026-12-10
+
+- Added experimental local draft `20261210110000_herma_receive_batch.sql` and guarded rollback-only synthetic regression. It serializes original draft IDs, records manager adoption, uses existing Receive in one transaction for allocated and extra rows, and checks mapping/product/order versions and protected over-delivery permission. Local regression passed mixed-length adoption, retry, AAL1 denial and unprivileged over-delivery denial. This is NOT READY to install or deploy: server-trusted seven-day preparation/review enforcement, accessible linked-extra evidence, concurrent-session tests, full denial/rollback matrix, camera UI, offline storage/sync, mapping deactivation and real provider tests remain. No hosted or production changes.
+
+## HERMA protected mapping local slice — 2026-12-10
+
+- Added draft local migration `20261210100000_herma_product_mappings.sql` for permission/MFA-protected EAN-13 product-width mappings with exact version checks, product locks and audit. Synthetic mapping SQL regression passed with migration and fixtures rolled back on the guarded local PostgreSQL harness; eight focused HERMA and existing QR Vitest tests passed. This is only an initial slice: deactivation, mapping UI, camera decoder, atomic batch receipt, offline sync, manager adoption, concurrency testing and end-to-end verification are not implemented. The migration was not installed persistently or deployed; do not use this slice operationally.
+
+## HERMA synthetic database harness — 2026-12-10
+
+- Installed `scripts/herma-synthetic-auth.sql` and all 58 current Suite migrations in the isolated local `herma_synthetic` PostgreSQL database using the target-guarded `scripts/test-herma-local-postgres.ps1`. Existing synthetic online Receive and offline-sync SQL regressions passed inside rollback-only transactions; an attempted repeat install was rejected and no test users or movements remained. The Auth schema and JWT claims are synthetic stubs, not verification of the Supabase provider, real sign-in or MFA. No hosted or production changes.
+
+## HERMA local PostgreSQL — 2026-12-10
+
+- Prepared a portable PostgreSQL 17.12 cluster and empty `herma_synthetic` database in ignored `tmp/herma-postgres/`, bound only to `127.0.0.1:55439` with SCRAM and a Windows-account-restricted password file. Verified signed EDB executables and DLLs, empty public schema, pgcrypto availability and rollback of synthetic test data. No service was registered or production changed. Stock PostgreSQL lacks Supabase Auth, roles and JWT helpers, so full Suite migration/security testing still needs an explicitly synthetic, verified compatibility harness or isolated full Supabase stack; see `docs/operations/HERMA-LOCAL-POSTGRES.md`.
+
+## HERMA mapping groundwork — 2026-12-10
+
+- Extended the isolated HERMA preparation helpers with fail-closed barcode mapping and exact-width resolution, plus advisory seven-day cache freshness checks. Eleven focused synthetic HERMA, existing QR and offline-page tests passed; focused ESLint passed. These helpers are not connected to the UI or a trusted server. Phone EAN decoding, protected mapping management, atomic receipts, offline storage/sync and manager adoption remain unimplemented; do not treat the workflow as operational. No production or hosted changes.
+
+## HERMA local groundwork — 2026-12-10
+
+- Added isolated EAN-13 checksum validation and mixed-length over-delivery allocation summary in `src/features/inventory/hermaReceipt.ts`, with four synthetic tests; focused Vitest and ESLint passed. These helpers are not connected to the UI or server and do not implement receiving. Existing receipt-variance review uses `inventory.orders_manage`; the new batch authorization still needs secure server implementation and tests. Camera decoding, protected mappings, atomic batch, offline handoff and real-device validation remain outstanding. No production or hosted changes.
+
+## HERMA exception design approval — 2026-12-10
+
+- The owner approved the proposed same-phone manager adoption, shared-device boundaries, phone decoder evaluation, linked extra receipt and reviewer mixed-length allocation (D-173). The implementation scope now includes concrete contracts and regression cases. Documentation preparation only; no production change, dependency installation or deployment.
+
+## HERMA phone-first planning decisions — 2026-12-10
+
+- The owner approved manager adoption, over-delivery review, seven-day cache warnings, retention and restricted use of drafts after sign-out, and reviewed EAN-13 decoder selection (D-172). Dedicated handheld integration is deferred until after launch. Updated the implementation scope and test plan; no code, migrations, deployment or production changes were authorized or made.
+
+## HERMA implementation scope — 2026-12-09
+
+- The owner approved protected new-width creation, offline drafts, atomic mixed-length batches and order variance review in principle (D-171), and requested scope and tests before changes. See `docs/operations/HERMA-RECEIVE-IMPLEMENTATION-SCOPE.md`; no implementation or production changes are authorized by that request.
+
+## HERMA width and batch decisions — 2026-12-09
+
+- The owner confirmed one width per batch, user creation of a new product for another width, possible mixed roll lengths and all-or-none batch saving (D-170). Product-creation permissions/offline behavior and purchase-order matching remain to be designed; no implementation or production changes are authorized.
+
+## HERMA Receive detailed proposal — 2026-12-09
+
+- Expanded `docs/operations/HERMA-RECEIVE-PROPOSAL.md` with proposed protected mapping and exact-width matching, one-width all-or-none multi-length batches, offline cache and synchronization, idempotency, conflicts and outstanding owner decisions. It is design only; no implementation or production changes were made.
+
+## HERMA Receive choices — 2026-12-09
+
+- The owner chose phone and handheld barcode scanning, offline lookup, one batch for multiple lengths, and Standard/Other width options with Standard selected by default using a saved default for the mapped product. D-169 and `docs/operations/HERMA-RECEIVE-PROPOSAL.md` record these choices; detailed batch, mapping and offline behavior remain unresolved. No implementation or production changes are approved.
+
+## Revised label scan-only check — 2026-12-09
+
+- The owner reported printing the revised combined label, checking both QR scans without confirming a movement, and that the headings were fully readable. Fake Development remained at six 4,000 m rolls and 52 movements, latest 207. Task 36 remains open.
+
+## QR print and supplier barcode review — 2026-12-09
+
+- The owner confirmed pressing both movement confirmations after scanning the printed codes. Development history recorded the expected Pick 6 to 5 and Receive 5 to 6. Local mocked scan-and-cancel tests sent no movement request; a physical cancellation-only check has not been verified.
+- Local combined-label print CSS now adds a 3 mm top inset and hides embedded duplicate image text; headless synthetic print/PDF decoding passed, but the revised physical print and phone scans remain unverified. A supplier barcode proposal is at `docs/operations/HERMA-RECEIVE-PROPOSAL.md`; it is not approved or implemented.
+
+## Combined 100 × 35 mm material label — 2026-12-09
+
+- The owner approved Receive and Pick together on one 100 × 35 mm label. Local print CSS creates that page size; headless synthetic PDF output was one approximately 100 × 35 mm page and both QR codes decoded from the 300-dpi PDF raster. The original physical label scanned but clipped its headings; the revised layout and long names require physical validation. HERMA's subsequently supplied guide was reviewed; no vendor barcode mapping is approved.
+
+## Owner-led offline stock conflict — 2026-12-09
+
+- The owner reported an offline Pick entering review at zero stock, then retrying after the approved 0-to-7 correction. Fake Development checks showed one synced Pick, final stock six rolls, no duplicate after repeat sync and no unresolved outbox messages. Evidence remains; task 36 stays open.
+
+## Owner-led receipt variance review — 2026-12-09
+
+- The Development owner reviewed synthetic receipt 201. The review note and matching audit were verified; stock, movement count and outbox remained unchanged. Details are in `docs/operations/MVP-ACCEPTANCE-EVIDENCE.md`; task 36 remains open.
+
+## Owner-led synthetic order to stock — 2026-12-09
+
+- The Development owner completed an order, one-roll partial receipt, one-roll Pick and closure of the remainder. Read-only checks verified the order and create/close audits, 7 to 8 to 7 stock, both movements and unchanged outbox count. The order has no supplier reference or notes. Task 36 remains open; details are in `docs/operations/MVP-ACCEPTANCE-EVIDENCE.md`.
+
+## Owner-led import evidence download — 2026-12-09
+
+- The Development owner opened the approved synthetic import evidence and downloaded its CSV. The file hash matched the prepared original and a successful evidence-view audit identified the owner and import. Task 36 remains open.
+
+## Owner-led synthetic import approval — 2026-12-09
+
+- The fake-Development owner approved the labelled substrate import with source 3, physical 2 and one invalid row skipped. Read-only checks verified two 4,000 m rolls, one opening movement, retained original file and reconciliation evidence, approval audit and unchanged outbox count; see `docs/operations/MVP-ACCEPTANCE-EVIDENCE.md`. Task 36 remains open.
+
+## Inventory email suppression draft — 2026-12-09
+
+- Applied the owner-approved `supabase/migrations/20261209111111_in_app_inventory_notifications.sql` to fake Development: inventory email triggers and scheduled queueing are no-ops, with a direct-insert guard for four known inventory event types. Both `in_app_inventory_notifications.test.sql` and the updated `email_inventory_events.test.sql` passed in rolled-back transactions. The retained outbox entry's ID, key, event and delivered status matched its baseline; no synthetic users or products remained and no enabled inventory recipients or deployed email functions were found. Existing queued messages and independently configured external services are not disabled by this migration.
+
+## Owner-led in-app incident resolution — 2026-12-09
+
+- The owner checked and resolved the labelled fake-Development incident. Its resolution and view audits were verified, with zero open incidents and no incident outbox entry; screenshots show the open and resolved technical views and the cleared Home state. See `docs/operations/MVP-ACCEPTANCE-EVIDENCE.md` for limits; task 36 remains open.
+
+## Protected in-app incident draft — 2026-12-09
+
+- Implemented the owner-approved local incident summary, paginated incident views, refresh and in-app wording. On 2026-12-09 the owner approved and the migration `20261209100725_in_app_technical_incidents.sql` was applied to fake Development. The rollback-only in-app and technical-incident tests passed, including MFA and permission denials, an older open incident beyond the first page, view and resolution auditing, incident grouping and email suppression. Follow-up found no test identities or audit events, zero incidents and the same outbox count of one with none pending. No UI deployment or production change occurred.
+- The local UI and backend migration must be released together: without the migration the new incident APIs are unavailable. A fresh offline start cannot verify technical permission, so the protected Home summary is hidden until access has been verified; the dashboard still warns about stale inventory data. Test this limitation during acceptance.
+
+## In-app operational notifications — 2026-12-09
+
+- The owner chose in-app notifications instead of operational email (D-166). Task 36 no longer requires real email delivery or email timing, but must verify inventory and technical alert visibility when users return. Account recovery requirements remain separate; no implementation or deployment was authorized by this decision.
+
+## Task 36 checklist and test discovery — 2026-12-09
+
+- Prepared `docs/operations/TASK-36-OWNER-CHECKLIST.md` to credit existing evidence and track remaining owner-led acceptance. Vitest excludes the Node-only guarded restore test and uses thread workers; `npm test` passed 133 tests, lint passed, and the separate Node restore test passed 11 tests.
+
+## Phone language check and recovery status — 2026-12-09
+
+- The owner reported stock and movement history working in English and Danish on their phone. Task 36 evidence now credits completed fake-data backup and restore tasks 34 and 35; full acceptance and separate production recovery approval remain open.
+- Local lint passed; 133 Vitest tests passed with the Node-only restore test excluded, and 11 restore tests passed under Node with isolation disabled. The unfiltered test command still fails because Vitest discovers that Node-only file.
+
+## Owner-led phone offline Pick — 2026-12-09
+
+- The owner reported offline reload, successful Pick synchronization and a repeated sync. Fake Development verification found Task 19 QR stock 8 to 7 rolls and exactly one new movement; see `docs/operations/MVP-ACCEPTANCE-EVIDENCE.md`. Task 36 remains open.
+
+## Owner-led synthetic correction — 2026-12-08
+
+- Fake Development Task 18 Count substrate changed from three to four 4,000 m rolls. One new correction movement recorded the owner, reason and +4,000 m; no separate security audit event was found around that time. Evidence is in `docs/operations/MVP-ACCEPTANCE-EVIDENCE.md`; task 36 remains open.
+
+## Slot-2 Auth/function review — 2026-12-08
+
+- Read-only review of isolated `odrbsxryocpyuolrrejs` found public signup enabled, anonymous sign-in disabled and no Edge Functions. Fake Development has 14 active account/recovery functions. Its deployed `username-login` entrypoint and shared helper match local source; gateway JWT verification is disabled for this public-entry function. Proposed first app test requires separately approved disabling public signup and deploying only `username-login`; no configuration, deployment, cleanup or production change was made.
+
+## Slot-2 synthetic Storage recovery — 2026-12-08
+
+- The owner approved a narrow upsert retry after a missing-byte check. The labelled synthetic file was restored from slot 2 and its downloaded bytes matched the backup. The target still has 103 Auth users, 103 profiles and one synthetic Storage object metadata record; no Edge Functions are deployed. Both retained USB sets and three staged verification sets reverified. The restore guard is disabled; no configuration, cleanup or production changes occurred. Application recovery and tasks 34/35 remain incomplete.
+
+## Slot-2 isolated restore — 2026-12-08
+
+- Owner approved restoring the slot-2 fake-Development database, permissions and synthetic Storage file to `odrbsxryocpyuolrrejs` with no configuration, deployments, cleanup or production changes. The database and permissions snapshot committed transactionally; backup and target counts match for 103 Auth users, 103 profiles and one Storage object metadata record. The no-overwrite Storage upload failed after a missing-byte check; the restored metadata already contains the object's path. Storage bytes remain unverified, both restore guards are disabled, and further writes are paused pending review. Both retained USB sets still verify; no functions were deployed.
+
+## Slot-2 restore script review — 2026-12-08
+
+- Previous synthetic Auth restore project is now INACTIVE; new slot-2 target remains active and empty on read-only checks. Draft database and Storage scripts are pinned to the target and disabled pending approval; the database script adds a transactional empty-target preflight, and Storage verifies USB identity and uploads without overwrite. Syntax, scoped lint, disabled guards and backup vector-empty-block checks passed locally; no restore or target configuration was executed. Both retained USB sets still verify.
+
+## Slot-2 isolated target — 2026-12-08
+
+- The owner approved pausing `PrintLab Suite Auth Restore TEST ONLY` (`fobffznfdhijvjuoxmde`) and creating an empty test target, with no restore, deployment, configuration or cleanup. The pause request succeeded but the provider still reported `PAUSING` at last check. New Frankfurt project `PrintLab Suite Slot2 Restore TEST ONLY` (`odrbsxryocpyuolrrejs`) is active; read-only baseline found zero app relations/functions, Auth users, Storage buckets/objects and Edge Functions. No restore or production change occurred.
+
+## Slot-2 restore preparation — 2026-12-08
+
+- Read-only Supabase review found PrintLab on Free, with Development and the synthetic Auth restore target occupying both active slots. Prepared `docs/operations/SLOT2-RESTORE-PREPARATION.md` and guarded draft slot-2 database/Storage scripts; both fail closed until an approved new target is configured. Both USB retained sets still verify. No project pause, creation, configuration, restore, cleanup or production change occurred.
+
+## Normal Development USB backup — 2026-12-08
+
+- The owner ran the normal fake-Development backup. Independent manifest checks passed for the new December slot-2 set and the previous slot-1 set; all three staged verification sets passed, and all 18 previously inventoried staging entries remained present. The new version-2 set contains database roles/schema/data, permissions, and a Storage index with one bucket and one object. No isolated restore of this new set was performed; tasks 34/35 remain open pending their full requirements. No production change occurred.
+
+## USB inventory — 2026-12-08
+
+- Read-only check found the designated healthy removable PRINTLAB D: volume matches the saved identity. The single retained set in December slot 1 and three staged verification sets passed manifest checks. December slot 2 is empty and the current retention calculation selects no sets for removal; staging artifacts remain. No backup was run or changed. Recheck immediately before a normal owner-run backup.
+
+## Phased first-release approval — 2026-12-08
+
+- Owner approved D-165: first release includes stock viewing, online/offline Receive/Pick, Label Calculator and Die Cut Designer / Die Library with reconciled Papirlager die records; GitHub Pages remains planned subject to production sign-in review. Backup/restore, acceptance and explicit production-release approvals remain mandatory; no deployment or production change is authorized by this decision. The designated USB was not connected on the inventory check; no backup sets were inspected or changed.
+
+## Sidebar icon and spacing pass — 2026-12-07
+
+- The owner requested a tighter sidebar and distinct app icons. A local pass reduced desktop navigation spacing and added consistent inline icons for materials, coatings, orders, import, alerts and scanning while retaining existing routes and brand colors. Thirty-six focused app/calculator tests, scoped lint, build and synthetic calculator responsive checks passed; the build retains its bundle-size warning. No publish or production change occurred.
+
+## Authenticated label preset workflow — 2026-12-07
+
+- Owner-authorized fake-Development headless test passed preset create, edit, reload, deactivation, calculator exclusion, reactivation and settings-form geometry at 1280px and 390px. First attempt reloaded before the edit saved; its labelled synthetic preset remains at version 1. After fixing test timing, the second labelled synthetic preset passed at version 4. Both temporary accounts independently verified inactive, banned and without permissions, sessions or factors; synthetic presets and audit history remain. Production unchanged.
+
+## Incomplete label designs — 2026-12-07
+
+- The owner approved withholding results for incomplete started designs (D-164). Local calculation and interface regressions cover missing labels, missing/fully clamped lanes and untouched rows; 30 focused tests, scoped lint, build and synthetic desktop/phone calculator checks passed. Department-job validation, real authenticated preset lifecycle and protected-settings responsive review remain outstanding; calculator text remains English-only. Production and legacy app unchanged.
+
+## Label quantity validation — 2026-12-07
+
+- The owner confirmed label quantities must be whole numbers (D-163). The local calculator now rejects fractional quantities for the entire job and resumes after correction. All 28 focused tests, scoped lint, build and synthetic desktop/phone browser checks passed; the build retains its bundle-size warning. No hosted or legacy changes occurred.
+
+## Label quantity boundary — 2026-12-07
+
+- The owner reported checking the invalid preset warning without saving; a read-only Development check found no matching test preset and the two existing presets matched their prior fingerprint. Local synthetic checks showed zero and negative quantities produce no result, but 1.5 labels is accepted and rounded to a per-lane requirement of 2. Whole-number quantity validation requires owner confirmation before behavior changes.
+
+## Equal-lane Development verification — 2026-12-07
+
+- With owner approval, the pre-apply rollback test passed and left the two presets unchanged; the equal-lanes constraint was then applied to fake Development and the rollback security test passed. Independent checks confirmed the same preset fingerprint, one constraint, and no retained synthetic test users, sessions or presets. No production or legacy app changes occurred.
+
+## Equal-lane migration review — 2026-12-07
+
+- Read-only fake-Development review found two presets, neither violating equal-lane divisibility, and no existing equal-lanes constraint. Prepared a rollback-only pre-apply test including an invalid historical fixture, rejected writes and correction, and adjusted older synthetic security fixtures to comply. SQL tests and migration have not run; 26 local calculator tests passed.
+
+## Equal label lane validation — 2026-12-07
+
+- Owner approved equal output across lanes and divisibility validation (D-162). Local calculator and settings reject invalid presets without changing existing records; 26 focused tests, scoped lint, build and synthetic desktop/phone browser checks passed. A `NOT VALID` constraint migration was prepared locally but has not been applied or database-tested; it preserves existing rows but requires invalid rows to be corrected before any update. Production and legacy app unchanged.
+
+## Label lane validation — 2026-12-07
+
+- The owner confirmed lane counts must be whole numbers (D-161). The local calculator now rejects fractional lanes for the entire job with a clear message, and resumes after correction. All 23 focused tests, scoped lint, build and synthetic desktop/phone browser checks passed; the build retains its bundle-size warning. No hosted or legacy changes occurred.
+
+## Label Calculator boundary checks — 2026-12-07
+
+- Synthetic tests covered click-rounding boundaries, sequential lane clamping, fractional per-lane output and fractional lane input; 23 focused tests and scoped lint passed. A characterization test exposed that 100 labels on 1.5 lanes yields one result row needing 67 labels, so the draft can understate the requirement; no rule change was made. Fractional output from presets not evenly divisible by maximum lanes remains a production-rule question. No hosted or legacy changes occurred.
+
+## Label preset lifecycle test — 2026-12-07
+
+- A local component test using an in-memory synthetic backend verified changing setup clicks from 18 to 30, reloading the views, recalculation to 490 clicks, deactivation hiding the preset, and reactivation preserving the edited setting. All 18 focused calculator tests and scoped lint passed. The test did not exercise a hosted database, authentication or an actual browser reload; no hosted data changed.
+
+## Fixed output per label lane — 2026-12-07
+
+- The owner confirmed fixed per-lane output for every label product and clicks based on the largest occupied-lane requirement. Local Suite logic and regressions now use D-160, including one-lane, six-lane, unequal-lane and split-quantity cases; 17 calculator tests, scoped lint, build and synthetic desktop/phone browser checks passed. Legacy outputs remain historical evidence. No hosted data, production or legacy application was changed.
+
+## Penta-Petit calculation — 2026-12-07
+
+- The owner directed Suite to use Standard calculation for Penta-Petit and supplied the six-design example recorded in D-159. Existing preset records retain their stored types, but both types use the Standard calculation; legacy L-04 remains historical evidence and the legacy app is unchanged.
+
+## Label Calculator regression checks — 2026-12-07
+
+- Added mocked-interface tests for approved multi-design negative waste and failed preset-save feedback; 15 calculator tests and scoped lint passed. Synthetic headless Standard and Penta-Petit layout checks passed again at 320px, 390px and 1280px. Protected preset settings still have not been independently reviewed in an authenticated headless browser; no hosted or legacy changes occurred.
+
+## Label Calculator layout review — 2026-12-07
+
+- Scoped preset-form spacing and input styling to address inline fields. Synthetic headless calculator checks passed at 320px, 390px and 1280px in light/dark transitions for Standard and Penta-Petit examples; 13 calculator tests, scoped lint and build passed, with the existing bundle-size warning. The protected settings page was not checked in a real browser session. No hosted or legacy changes occurred.
+
+## Label Calculator layout — 2026-12-07
+
+- Scoped calculator form and results styling to separate controls and allow the table to scroll within the page on narrow screens. Headless local synthetic workflow passed at 390px and 1280px with expected calculation and no page overflow; 13 calculator tests, scoped lint and build passed. Build retained its existing large-bundle warning. No production, legacy app or hosted data was changed.
+
+## Development owner recovery pack — 2026-12-07
+
+- The owner reported printing, sealing and confirming the Development recovery pack. A read-only check verified that designated owner `dev.owner.47599414` is active, has one verified MFA factor and exactly one active recovery pack; no recovery secret was read.
+
+## Development owner transfer — 2026-12-07
+
+- With owner approval, fake Development designated-owner binding was transferred from inactive `fake.owner.be7151ae` to `dev.owner.47599414` after confirming an active profile, 14 permissions, a verified factor and an AAL2 session. A guarded transaction recorded the transfer audit; independent verification found the new binding and audit. No active recovery pack exists yet; owner must generate, print, seal and confirm one. Production and the legacy app were not changed.
+
+## Development owner setup — 2026-12-07
+
+- Owner approved creating a new fake-Development owner with the 14 current permissions, changing the inactive designated-owner binding only after MFA verification, and setting up a replacement recovery pack. Prepared a project-pinned private-password setup helper; Node syntax, focused lint and PowerShell parsing passed. Account creation, MFA, binding transfer and recovery pack remain pending the owner's private password entry. Production and the existing app were not changed.
+
+## Label Calculator test account preparation — 2026-12-07
+
+- Owner approved one temporary fake-Development account with only `calculator.label_presets_manage`, private password entry, and disablement after testing. Prepared local setup helpers and passed Node syntax, focused lint and PowerShell parsing; the owner must run the private password prompt. No account has been created by this preparation.
+
+## Label Calculator Development security — 2026-12-04
+
+- Owner approved the preset migration and rollback-only security test on fake Development. Migration applied; the synthetic authorization, MFA, validation, stale-edit, deactivation, audit and revoked-session script passed. Independent checks found zero presets, zero grants, zero synthetic users/sessions and no retained test audit events; anonymous function execution and direct authenticated table read were denied. Thirteen focused tests passed. No existing account was granted permission and no production or legacy app changes occurred.
+
+## Label Calculator workflow updates — 2026-12-04
+
+- Added preset search, a quick guide and Enter-key movement between design rows to the local draft. All 13 focused tests, scoped lint and build passed; Vite reported a large-bundle warning. Local development preview served on 127.0.0.1:5174. Shared preset migration and database authorization tests remain unapplied and unverified; no hosted or legacy application changes were made.
+
+## Label Calculator verification — 2026-12-04
+
+- Ten focused calculation and mocked-interface tests, focused lint, and build passed. Prepared `supabase/tests/database/label_calculator_presets.test.sql` as a synthetic rollback-only authorization and audit test; it has not been run, and the migration remains unapplied. Legacy product search, quick guide and Enter-key navigation remain parity gaps. No hosted database, legacy app or production change occurred.
+
+## Label Calculator local work — 2026-12-04
+
+- Owner approved empty initial presets, manual shared preset management and Standard/Penta-Petit types. Added local draft preset migration, protected settings and calculator routes. Seven focused tests, scoped lint and build pass; real database permission tests and full workflow parity remain outstanding. No migration was applied and no legacy app or production change was made.
+
+## Label Calculator implementation in progress — 2026-12-04
+
+- The owner approved zero starting products, manually created shared presets, protected management, deactivation and Standard or Penta-Petit types. A local calculation core and five synthetic regression tests were added; all five passed using Vitest's threads pool. This is not a complete calculator: shared storage, security, interface and end-to-end verification remain outstanding. No deployment or production change occurred.
+
+## Label Calculator review — 2026-12-04
+
+- Reviewed the pinned legacy source and approved L-01–L-05 examples; documented a review-only migration plan in `docs/LABEL-CALCULATOR-MIGRATION-PLAN.md`. Custom product settings are browser-local and the negative-waste baseline and Penta-Petit path require preservation. No implementation or deployment was performed.
+
+## Production preparation — 2026-12-03
+
+- The owner separately approved binding `test.owner.recovery.bc72776b` in isolated target `fobffznfdhijvjuoxmde`. Provider-backed synthetic break-glass recovery passed: pack consumption/replay denial, previous-session and recovery-only denial, weak password rejection, password and MFA replacement, invalid MFA denial, replacement pack confirmation and fresh named sign-in. Independent checks found one completed case, one active pack, one verified factor and 10 expected audit events. Fifteen backup tests and lint passed. The synthetic owner binding, accounts, key and evidence remain; prior backups are intact, two other projects are paused, and no cleanup or production release occurred. Regular owner-run backup and full operational recovery remain unverified; tasks 34/35 stay open.
+- D-157 synthetic Auth round trip passed: fake source account `test.authrestore.034e891a` signed in and verified MFA, a new USB set `verification-a3a279b7-2336-400d-a40b-18f4b2bf321f` preserved prior sets, and the isolated `fobffznfdhijvjuoxmde` target transactionally restored its database and permissions plus matching Storage bytes. The original synthetic password and MFA factor worked after restore; six rollback security tests passed. Two labelled synthetic owner fixtures were created with verified MFA; the first process ended before binding. The second fixture is awaiting explicit binding approval; original target binding remains unchanged. No cleanup or production release occurred.
+- Owner approved the synthetic authentication restore plan and confirmed pausing prior isolated project `ijkjtxgktpuumxoqhxaz`, creating a new fake target in PrintLab, and configuring the six reviewed functions and synthetic key. The prior isolated project was paused; `PrintLab Suite Auth Restore TEST ONLY` (`fobffznfdhijvjuoxmde`) was created and its initial baseline has zero application relations, users, Storage buckets/objects and Edge Functions. No cleanup or production release was authorized.
+- Prepared a review-only synthetic Auth restore and owner recovery plan. It separates testing a restored MFA factor from live synthetic-owner recovery, identifies the need for an empty Supabase target and explicit approval for any owner-binding change, and preserves existing USB sets and the no-cleanup boundary. No recovery, deployment, account change or production release was performed by the planning work.
+- Exercised the actual `finalizeBackup` and retained-set verification code on a copy of the permission-complete fake-Development USB backup in a separate labelled USB test directory. It passed and the existing retained set remained unchanged; no test artifacts were removed. This verifies finalization with real backup content, not a full owner-run regular-slot backup. Complete recovery and supported provider workflows remain open; tasks 34/35 stay unchecked.
+- Continued isolated restore owner verification using the restored fake-data owner without changing its binding: `slice3r_owner_break_glass`, `provider_admin_recovery` and `provider_admin_retry` passed in rollback-only transactions. Afterward the owner binding hash was unchanged, the owner remained inactive, and counts remained 54 packs and 78 recovery cases. These database transition tests do not exercise live provider MFA/password recovery or the owner-led workflow; tasks 34/35 stay open. No cleanup or production release occurred.
+- On the isolated restore project, a labelled non-owner was denied owner recovery actions at AAL1 and AAL2, and no pack details were disclosed. The first run failed because the test incorrectly expected HTTP 403 for AAL2 status; the endpoint correctly returned HTTP 200 with a null pack. Corrected test passed. Owner binding hash was unchanged; no non-owner packs or recovery cases were created. Two labelled synthetic test accounts remain as requested. Full valid-owner recovery and provider confirmation remain outstanding; tasks 34/35 stay open.
+- Owner approved deployment of five owner-recovery functions and creation of a synthetic-only recovery source key in isolated test project `ijkjtxgktpuumxoqhxaz`. JWT settings match Development: three protected, two public-entry. Unauthenticated protected calls returned 401; invalid password recovery returned generic 400. Recovery start initially returned 503 with its source key absent; after the approved key was configured, malformed and synthetic nonexistent-owner requests returned generic 400. The owner binding hash remained unchanged; two synthetic attempt-window records and the key remain for separately approved cleanup. Full owner recovery remains unverified, and tasks 34/35 remain open.
+- A rollback-only isolated-target test confirmed a labelled synthetic non-owner cannot start provider-administrator recovery or stage an owner break-glass pack; no recovery case was created, the temporary fixture was absent afterward and the owner-binding hash remained unchanged. Local MFA-proxy outage scenarios failed closed, repeated enrollment used distinct factor names, and four local webhook/recovery tests passed. No provider-backed owner recovery, email send, deployment or cleanup occurred. The five owner-recovery functions' Development JWT settings were reviewed for a possible separately approved endpoint test.
+- Continued isolated-restore verification without deployment or cleanup: recovery-state, email-inventory-event and technical-incident SQL regressions passed in rolled-back transactions; MFA audit, recovery-unready login and protected step-up regressions also passed. Eight local fake-provider/recovery tests passed. A temporary synthetic owner-binding test did not run because the provider confirmation expired; the existing owner-binding hash remained unchanged and no synthetic fixture was retained. Owner/provider end-to-end recovery and real email remain unverified; tasks 34/35 stay open.
+- D-156 isolated restore: paused reserved `PrintLab Suite` and created `PrintLab Suite Restore Rehearsal TEST ONLY` (`ijkjtxgktpuumxoqhxaz`). The separate version-2 USB verification set restored transactionally, including its permission snapshot; the same set's synthetic Storage bytes matched after upload. Five selected database counts matched the USB, permissions matched the snapshot, and six rollback-only security tests passed. With separate owner approval public signup was disabled and only `username-login` deployed; retained synthetic `test.restore.49c8f684` signed in and viewed a restored product in headless browser, with audit confirmed. Both USB sets still verify. No target cleanup or production release occurred. Regular retention-path backup, remaining Edge Functions/integrations and complete owner recovery/acceptance remain unverified; tasks 34/35 stay open.
+- Owner approved D-156: the quarantined reserved project was paused, and `PrintLab Suite Restore Rehearsal TEST ONLY` (`ijkjtxgktpuumxoqhxaz`) was created in PrintLab. Its initial read-only baseline had zero public relations, Auth users, Storage buckets/objects and deployed Edge Functions. The version-2 USB verification set and previous retained set reverified. No cleanup or production release was performed.
+- The owner approved temporarily pausing the quarantined reserved project and creating a separate fake-data restore target. The Supabase creation tool requires explicit organization confirmation, requested before pausing. The new USB set's own permissions snapshot was verified in a rollback-only target transaction with four security tests passing. No project pause, creation, cleanup or production release has yet occurred.
+- Created separate fake-Development USB verification set `verification-19f48e0d-dbe0-40bd-a352-3760183417b9` without retention cleanup. Its version-2 manifest and hashes verified, it captured 237 application permission objects and one bucket/object, and its labelled Storage file matched. The prior retained set still verifies. Fifteen backup tests and lint passed. Both available hosted projects already contain data and no branches exist; a clean hosted target was not available. Organization plan is Free; no target pause, creation, cleanup or production release was performed. Full restore and tasks 34/35 remain open.
+- Added version-2 backup manifests requiring a hashed application permissions snapshot and a draft restore step that reapplies object grants and checks object, schema and default grants, failing closed for unsupported owners/grantees/column grants. A live fake-Development snapshot and rollback-only target test corrected an injected anonymous grant and passed four security regressions; an injected schema-grant mismatch failed as intended and rolled back. Fifteen synthetic backup tests and lint passed. No new complete version-2 backup or clean-target restore was run; prior sets and rehearsal artifacts remain, and tasks 34/35 stay open.
+- Owner-authorized rehearsal ACL repair revoked 721 extra direct grants transactionally after source/target snapshot checks. Four affected security tests passed both before commit within savepoints and after commit; session-isolation and immutable-history tests also passed. All 1,057 object grants in `public`/`app_private` matched current Development after repair; neither had explicit column grants. No rehearsal cleanup or production release occurred. The backup/restore procedure is not yet fixed to preserve ACLs on a future restore; tasks 34/35 stay open.
+- Restore security regression: protected user/product mutation denial passed, while technical-event, email-outbox and notification-recipient direct-access checks failed in rollback-only target tests. Across 132 matching public relations/functions, target anonymous access was broader on 132 and authenticated access broader on 55 than current Development. Target `claim_email_outbox` was executable by anon/authenticated; `technical_events` had broader direct grants with RLS enabled. Checked temporary users were absent after rollback. No ACL fix, cleanup or production release was performed; target remains quarantined and tasks 34/35 remain open.
+- Owner-approved rehearsal disabled public signup and deployed only `username-login` to the quarantined reserved project. A headless local app signed in with retained synthetic account `test.restore.ee12232d` and displayed a restored synthetic substrate product; its successful sign-in audit was confirmed. Function and active test account remain as requested. The mixed snapshots and remaining protected/integration workflows prevent full restore acceptance; tasks 34 and 35 remain open.
+- The owner approved disabling public signup, deploying only `username-login` and testing the restored app with a labelled synthetic account in the quarantined target. No cleanup or production release is authorized.
+- The restored rehearsal target has no deployed Edge Functions; the app's named sign-in requires `username-login`. Read-only target Auth settings show public signup enabled and anonymous sign-in disabled. The source Development function is active with gateway JWT verification disabled. A narrow rehearsal plan to disable signup, deploy that one function and test with a labelled synthetic account awaits separate authorization; no setting or function was changed by these checks.
+- Owner-approved D-155 synthetic restore committed to the reserved project after two transactional failures at empty provider-owned `storage.buckets_vectors`; both documented vector tables were empty and omitted only in memory. Selected backup/target counts matched: 98 Auth users, 14 products, 74 movements, 98 profiles and 819 audit events. The separate labelled Storage fixture was uploaded and downloaded byte-for-byte. The target now contains fake rehearsal data and stays quarantined; cleanup and release remain unapproved. App recovery, a consistent database-plus-Storage snapshot and full restore acceptance remain unverified, so tasks 34 and 35 remain open.
+- The owner approved restoring the fake Development USB database backup and separate synthetic Storage fixture to the reserved project for a quarantined rehearsal (D-155). Cleanup and production release remain separately gated. Initial read-only baseline showed zero app relations/functions, Auth users/sessions/factors and Storage buckets/objects; the USB backup and separate fixture passed re-verification.
+- Created a clearly labelled synthetic private Storage bucket and file in fake Development, exported Storage to a separate USB staging fixture and verified the exported bytes. The existing verified database backup was preserved; it predates the fixture, so the two are separate evidence and not a single point-in-time full backup. Production restore and cleanup remain unapproved and unperformed; task 34 stays open.
+- The second owner-entered backup failed during roles export. All three fake-Development exports succeeded with CLI temporary access; the runner now uses that access instead of the entered database password. A complete USB backup then passed runner and independent destination hash checks; its Storage inventory matched Development's zero buckets/objects and the data dump includes the Auth users table. Thirteen tests and lint passed. No nonempty Storage or isolated restore has been verified; failed and diagnostic staging files remain, and task 34 stays open.
+- The first owner-run fake-Development USB backup failed at the roles export. Diagnostics identified that CLI 3.2.0 generated `--quote-all-identifier`, rejected by PostgreSQL 17; the hash-verified template is now narrowly corrected to `--quote-all-identifiers`. Thirteen backup tests and lint passed, and a labelled fake-Development roles diagnostic succeeded on the USB. Failed staging and diagnostic files remain; the complete backup has not yet been rerun or verified.
+- Connected the reviewed CLI templates to a portable PostgreSQL/Git Bash export path. Thirteen synthetic tests passed, including actual pipeline failure against an unreachable synthetic database; lint passed. The connected D: USB has no label, so no complete backup has been run pending owner identification and designation. Production was not changed.
+- Added a standalone CLI dry-run template validator for the prospective Docker-free backup. It pins the three reviewed CLI 3.2.0 templates, separates connection values in memory and rejects changes or unsafe values. Ten synthetic backup tests and lint passed; fake-Development roles/schema/data dry-run templates were accepted without displaying credentials. It is not connected to the backup runner and no export or restore occurred.
+- Read-only reserved-project baseline: active; zero public relations/functions, Auth users/sessions/MFA factors, Storage buckets/objects and deployed Edge Functions; migration-history table absent. No additional non-provider schema relations found. Settings, secret metadata, schedules and integrations were not fully checked. Git Bash awk/sed and portable PostgreSQL 17 are present; applying the CLI dry-run filters locally is an unverified Docker-free candidate. No production changes were made.
+- At the owner's request, prepared a review-only plan for temporarily restoring fake Development data into the reserved project, verifying provider-wide cleanup and separately approving the eventual release. The project's baseline, exact cleanup operations and a Docker-free complete export remain unverified; no restore or cleanup is authorized by the plan.
+- The backup runner now passes the checked project reference explicitly to the current Supabase CLI; a credential-suppressed fake-Development dry run and seven component tests and lint passed. CLI dry runs show provider-specific schema/role filtering, so the portable tools alone are not verified as equivalent. Project inventory showed only fake Development and the reserved production project; neither is an isolated restore target. No backup or restore ran.
+- The owner explicitly approved unencrypted backup files on a normal USB after being told that complete backups include account/authentication data (D-154). The draft drive check no longer requires BitLocker; seven component tests, lint, PowerShell syntax and a wrong-identity drive check passed. Complete export and restore verification remain outstanding.
+- The owner wants real operational use soon, prefers GitHub Pages to the Vercel trial, and requested an ordinary USB. A complete backup includes authentication data; the unencrypted-backup implications and revised recovery/hosting decisions need confirmation before changing safeguards. A preparation checklist was added; no production deployment or real-data import occurred.
+
+## Task 36 partial checks — 2026-12-02
+
+- A live fake-Development anonymous-sign-in request was rejected with `anonymous_provider_disabled`, returning no identity or session; the dedicated script passed syntax and lint checks. No settings or accounts were changed. Production and acceptance configuration remain unverified.
+- The read-only Development Auth settings endpoint reported anonymous sign-in disabled and public signup disabled. No anonymous sign-in attempt or account/configuration change was made; eventual acceptance/production configuration still requires verification.
+- With explicit owner approval, fake-data Development Auth `disable_signup` was set to true and confirmed after propagation. A synthetic public signup was denied; an MFA-verified synthetic manager created an account through the owner-controlled function, and that account signed in. Both runs' four accounts were independently verified inactive/banned with no permissions, factors or sessions; two creation audits remain. Production was not changed.
+- Fake-data Development's public Auth settings report `disable_signup=false` with email enabled, contrary to D-014 and local `auth.enable_signup=false`. A rollback test showed an Auth identity without a Suite profile was denied the selected inventory and protected operations; this does not excuse public registration. No signup request or provider configuration change was made. Owner approval is required before changing hosted configuration.
+- Owner confirmed there is currently no approved phone-accessible HTTPS staging address and no configured fake-data test-email sender/recipient. Camera and real-email acceptance remain unavailable until those are arranged.
+- A read-only recursive field-name check found no sensitive-name matches in `safe_metadata` for 812 Development audit records or `safe_context` for four technical records. It returned counts only and did not inspect values, other columns or provider logs; it is not proof of secret-free logging.
+- Read-only Development configuration check: `inventory.history_export` is protected; the bound Development owner profile is inactive without that permission, and no other active Development profile holds it. The temporary-account browser verification remains valid, but owner-led Development export needs separately authorized setup. No account or permission was changed.
+- The history CSV rollback regression now also checks that a revoked AAL2 session cannot export and does not create a successful export audit event. It passed in fake-data Development, with synthetic profiles, revocation and audit entries absent after rollback.
+- Reviewed previously passed authorized-path SQL coverage: `slice3_access` covers synthetic manager reads and lifecycle actions; the substrate and coating product regressions cover authorized create/edit/archive and selected stale/fixed-specification denials. This is a coverage review, not a new run or complete authorized-path audit.
+- A read-only installed-source pattern check found the expected permission or current-session guard reference in each of the 15 advisor-flagged public security-definer functions. It is not proof of control flow or a complete security audit.
+- Mapped all 15 current authenticated security-definer advisor findings to named calls in the previously passed protected-mutation and session-isolation SQL regressions. This is coverage evidence for selected cases, not a complete security audit or a new test run.
+- A rollback-only Development history check confirmed anonymous SELECT and authenticated UPDATE/DELETE grants were absent, and the immutable-evidence trigger rejected direct updates and deletes of a synthetic movement. The test product and movement were absent after rollback.
+- A rollback-only Development test passed session isolation, denial of management reads without permission/MFA, cross-user revocation denial and access loss after own-session revocation. Synthetic fixtures were absent after rollback; real-provider and complete security acceptance remain open.
+- A rollback-only Development test confirmed eight protected product/user mutations deny both AAL1 users with the relevant permissions and AAL2 users without those permissions. Fixture profiles, Auth users and sessions were absent afterward; full security and owner acceptance remain open.
+- Read-only Development security-advisor metadata review found 15 authenticated public security-definer functions, none executable by anonymous users; each had an empty search path and a guard-related source reference. The MFA evidence table has forced RLS, no policy and no direct SELECT grants for the checked roles. This is not a complete authorization audit; D-128's local password screen is not provider breach-feed protection.
+- Three additional Development recovery-state regressions passed in separate rolled-back transactions with a temporary synthetic owner binding: owner break-glass, provider-administrator recovery and retry. The original owner binding was unchanged and the synthetic profile was absent afterward. These were database-only checks, not a provider or real-owner rehearsal.
+- An authenticated headless Development CSV download passed using a dedicated temporary MFA account, a labelled synthetic product and product/category/type filters. Its single retained audit event matched the actor, filters and export identifier. Five test accounts from the attempts were verified inactive, banned and stripped of permissions, factors and sessions.
+- Owner approved the protected audited inventory-history CSV export and Development migration. The gated page, migration and synthetic rollback SQL authorization/filter/audit checks passed; fixture cleanup verified. The 103 local application tests, lint and build pass. Authenticated browser download and broader security/advisor review remain open; task 36 is still open.
+- Acceptance review found that required D-062/D-099 protected and audited CSV export of Suite inventory movement history appears unimplemented: the history page has no export action, and a read-only Development catalog check found no matching function or use of `inventory.history_export`. The legacy archive download is separate. This is an open task 36 acceptance gap; no behavior was changed.
+- Local headless scanner-input acceptance passed invalid-code rejection and explicit synthetic QR Receive/Pick review and confirmation with intercepted responses. No camera, physical scanner or live stock was tested.
+- Local headless Edge shell checks passed English/Danish switching, skip-link focus, sign-in labels and overflow at 390×844 and 1280×720 with external requests blocked. Six targeted dashboard tests passed date/urgency, stale handling and simulated 60-second refresh; real devices and live timing remain open.
+- Seven more rollback-only Development tests passed for foundation schema, RLS/trusted operations, named access, MFA audit/unready login, password reset and recovery state. Two old tests were corrected to target their two seed products; the RLS test now checks the current protected technical-event reader. Designated-owner recovery tests were not run against the existing binding.
+- Fresh Development concurrency testing passed duplicate Receive/Pick/correction, last-roll Pick, stale corrections and duplicate/stale stock counts. Seven synthetic movements remain; the temporary actor is inactive, banned and has zero permissions, factors or sessions. Six further import, QR, access and email SQL regressions passed in rolled-back transactions; the owner binding was unchanged.
+- Additional checks passed: mocked protected challenge at phone/desktop sizes, simulated MFA outage failures, nine fake-email tests, and 17 rollback-only Development database tests covering named access, inventory, offline, QR, catalogue, history, dashboard, technical alerts, orders, recipients and outbox. No email was sent; real device/provider, concurrency, backup/restore and owner acceptance remain open.
+- Owner authorized backup-independent acceptance work while tasks 34 and 35 are deferred. Vitest accidentally discovered Node-only backup tests; scoped exclusion restored the 101-test application run. Lint and build pass, with a large-bundle warning.
+- Synthetic headless Edge offline, dashboard, import, legacy archive and QR rehearsal checks passed using intercepted provider responses; generated offline shell and seven backup unit checks passed. Real-device, live-provider, restore and owner acceptance remain open. See `docs/operations/MVP-ACCEPTANCE-EVIDENCE.md`; task 36 remains unchecked.
+
+## Task 34 investigation — 2026-12-02
+
+- On 2026-12-03 the seven backup component tests passed with Node test isolation disabled, and backup script lint passed. The portable PostgreSQL 17.12 dump tools still run; their complete Supabase export equivalence remains unverified. The connected D: volume reports removable and healthy, but Windows denied BitLocker access even outside the sandbox, so the runner cannot verify encryption; no backup was performed. Task 34 remains open.
+- The owner requested deferring task 34 until near the end. Task 35 and any acceptance or go-live work depending on backup/restore remain gated until tasks 34 and 35 pass.
+- A checksum-verified EDB PostgreSQL 17.12 portable client starts without installation, matching fake-data Development's PostgreSQL 17 major version. Supabase CLI dry runs show provider-specific filtering; a portable export has not been proven equivalent or used for a real backup.
+- A labelled synthetic USB set passed file verification, failed-backup preservation and replacement, and its temporary fixture was removed. Windows denied the BitLocker status query without administrator rights; the existing runner correctly remains blocked rather than bypassing its encryption check. Task 34 stays open.
+- The owner chose D-153: the fifth week updates the fourth monthly slot. A draft runner and guide now combine the export, drive and manifest components with verification-first retention; seven synthetic tests and lint passed. No encrypted USB or real Development export has been tested, and the runner is not approved for real data.
+- Draft backup components enumerate and export Storage objects, hash and verify complete-file manifests, and check a BitLocker-protected removable drive; they are not yet a complete backup tool. Three synthetic tests pass. A five-week retention decision and USB verification remain outstanding.
+- Task 34 remains open. Approved D-112–D-119 require database/authentication and Storage coverage, a verified encrypted removable drive, safe retention, and a separate restore rehearsal.
+- No removable drive was visible during the initial check. The installed Supabase CLI help runs in the sandbox with `SUPABASE_TELEMETRY_DISABLED=1`; no backup tool or backup set has been created or verified.
+
+## Task 33 verified — 2026-12-02
+
+- Added the owner-facing import and cutover guide, checked its controls and prerequisites against the current implementation, and passed all 101 application tests.
+- The real Papirlager export procedure and operational rollback details remain to be agreed; backup, restore, physical printing, and phone scanning remain separate readiness work.
+
+## Task 32 verified — 2026-12-02
+
+- D-074 requires physical printing and test-scanning before activation, plus protected rollback copies of old QR mappings and label artifacts.
+- The owner approved D-152. Staged QR pairs, protected legacy mappings/artifacts, synthetic rehearsal, and separately confirmed owner activation are implemented; imported products cannot bypass staging. Development rollback tests and an authenticated synthetic headless rehearsal passed, and test codes remained inactive. The activation and subsequent replacement were tested only in rolled-back transactions.
+- A labelled synthetic import, opening movement, staged pair, rollback artifact and rehearsal remain in Development. The original owner binding was restored and both temporary accounts were disabled and stripped of access. No real cutover, physical printing or phone scan has been performed; physical checks remain for task 36.
+
+## Task 31 verified — 2026-12-01
+
+- No reliable owner-supplied structured history export is available in the repository. D-073 permits a dated protected CSV archive fallback; local owner/MFA-gated archive upload, read-only download, audited access, and migration/tests are prepared without stock changes.
+- The migration, rollback-only database security/immutability/audit checks, and authenticated headless upload and exact-byte download passed in fake-data Development. One labelled synthetic archive remains; the original owner binding was restored and the temporary account disabled and stripped of access. No legacy system was accessed.
+
+## Task 30 verified — 2026-12-01
+
+- D-150 approves designated-owner MFA-only protected database retention of the original file and reconciliation evidence, plus recorded pre-live reversal only without dependent activity.
+- The owner approved D-151 grouping matching substrate constructions into separate length groups; conflicting details, duplicate lengths and possible existing products remain flagged. Local synthetic tests pass.
+- The approved import migrations are applied to fake-data Development. Rollback-only SQL tests passed approval, retained original, retry, grouping, dependent-order denial and withdrawal; the owner binding was unchanged. A renamed existing-construction duplication defect was caught and fixed with a second migration.
+- Local checks and an authenticated headless Development approval, evidence view and withdrawal passed. A held-lock test confirmed competing order and withdrawal requests overlap and produce one successful operation with a consistent result; two earlier overlap attempts did not pass the test's overlap or timing assertions.
+- The original owner binding and timestamp were restored and verified. Four temporary test accounts are disabled and banned with no permissions, sessions or factors. Four labelled synthetic imports remain; a later check found one race fixture still active without withdrawal, correcting the earlier statement that all four had been withdrawn.
+
+## Task 29 verified — 2026-12-01
+
+- D-149 approves owner-only MFA-protected CSV mapping and an in-memory preview; protected retention and import approval remain task 30.
+- Local synthetic validation and mocked headless preview passed. The owner-access migration and rollback-only security regression passed in fake-data Development; the original owner binding and binding time were verified unchanged, and synthetic test profiles were rolled back.
+
+## Task 28 in progress — 2026-12-01
+
+- Prepared a protected, audited technical-event view and sanitized export; the local migration removes unaudited direct application reads. Local application checks pass, but the migration and its rollback tests are not yet deployed or verified.
+- D-120/D-124 require configurable technical-alert recipients but do not specify which permission manages them or how they relate to inventory recipients. Alert routing remains blocked on owner approval; task 28 remains unchecked.
+
+## Task 27 verified — 2026-12-01
+
+- Prepared a priority dashboard with Copenhagen-time delivery states, visible refresh/staleness, shortcuts, recent activity and protected receipt-variance review. Its server snapshot omits supplier notes and does not treat unrecorded stock as zero.
+- The approved dashboard migration, rollback security/stock regressions and headless Development dashboard and protected variance review passed. An existing labelled synthetic receipt was reviewed without changing stock; the temporary account was disabled and stripped of permissions, sessions and factors.
+- All 84 application tests, lint, build and synthetic headless dashboard/offline regressions pass; the existing build-size warning remains.
+
+## Task 26 verified — 2026-12-01
+
+- The owner approved D-147: retain uncertain sends for protected review and require explicit approval before resending. Local work includes a replaceable provider, fake delivery tests, event queueing, webhook validation and review controls.
+- The approved outbox migrations were installed in fake-data Development. Rollback database tests, fake-provider unit/integration tests, 78 application tests, lint and build pass; a same-second webhook ordering defect was fixed. No real email was sent.
+- The approved Development database-to-fake-provider and authenticated synthetic webhook check passed. One labelled outbox entry, its immutable start/completion attempt evidence and a delivery event remain; no real email was sent. The Brevo worker, webhook and scheduler still require separately approved configuration and deployment.
+
+## Task 25 verified — 2026-12-01
+
+- Prepared protected recipient administration with four independent event subscriptions, version checks, retry identifiers, removal and sanitized audit evidence. Email delivery remains task 26.
+- The approved migration, rollback-only permission/MFA/revocation/audit tests and headless Development recipient workflow passed. A disabled synthetic recipient remains; the temporary account was disabled, banned and stripped of permissions, sessions and MFA factors.
+- All 68 application tests, lint and build pass; the existing build-size warning remains. No email was sent.
+
+## Task 24 verified — 2026-12-01
+
+- Prepared substrate order creation, edits, delivery statuses, retained order history and protected cancellation/remainder closure. Existing receipt transactions update the order history; stock does not change when an order is registered.
+- The approved migration was installed in fake-data Development. Rollback database checks and a headless browser create, partial receipt and remainder closure passed; one labelled synthetic order and receipt remain. Both temporary accounts are disabled and banned, with no permissions, sessions or factors.
+- All 67 application tests, lint and build pass; the existing build-size warning remains. No real email was sent.
+
+## Task 23 review — 2026-11-30
+
+- The owner approved D-146: session-matched synchronization, retained conflicts, and a separate MFA-protected permission for audited cancellation. Browser-stored session metadata is not tamper-proof evidence.
+- Migration installed in fake-data Development. Rollback-only synthetic SQL tests passed duplicate Pick/Receive, changed orders, QR, revoked sessions, permission/MFA and cancellation checks; no synthetic users or movements remain from those tests.
+- Local mocked-browser reconnect, retry, conflict, sign-out and restart checks passed. A real headless browser signed in to fake-data Development, captured and synchronized one labelled receipt exactly once; the temporary accounts were disabled, banned and stripped of permissions, sessions and factors. Task 23 is verified.
+
+## Task 22 verified locally — 2026-11-30
+
+- The owner approved D-145: unencrypted browser-local snapshots and pending movement storage, scoped to the last verified named session, with remote reauthorization on reconnection. IndexedDB retains queued entries across browser restart; synchronization and conflict review remain task 23.
+- The blank offline reload was reproduced in headless Edge and traced to Vary: Origin cache matching; exact static-asset matches now ignore Vary. The owner requested no computer use. Local headless tests with mocked named-session/backend responses passed offline shell reload, substrate Receive/Pick, coating QR Pick and IndexedDB persistence across a full browser restart; real Development authentication and phone camera were not part of that test.
+- All 64 application tests, lint, build, and generated-worker checks pass. The existing build-size warning remains. No real data or live stock was changed by offline testing.
+
+## Task 21 verified — 2026-11-30
+
+- The owner requested task 20 be checked with its phone-camera test deferred to task 36. Task 21 remains unchecked pending simultaneous transaction evidence.
+- On the approved labelled synthetic product, sequential duplicate Receive and final-roll Pick checks produced one movement each and no negative stock. A deliberate overlap assertion showed the database connector serialized those requests, so this is not concurrency proof.
+- The owner approved temporary fake accounts and the stale-conflict migration for Development. Five synthetic accounts were verified inactive, banned, and without permissions, factors or sessions. Clearly labelled synthetic movements and counts remain in Development.
+- The installed migration changes deliberate stale-stock errors from SQLSTATE 40001 to P0001, avoiding API retry timeouts; correction and count screens recognize the conflict. Simultaneous duplicate Receive, Pick and correction, last-roll Pick, stale correction, and duplicate and stale count checks passed, as did installed rollback database regressions, 61 application tests, lint and build. The existing build-size warning remains.
+
+## Task 20 completed with phone check deferred — 2026-11-26
+
+- Added a local camera/scanner entry point that resolves material QR codes and opens the existing Receive/Pick review forms; a local migration rechecks the code atomically with movement confirmation and replacement.
+- With owner approval the migration is installed in fake-data Development, and its rollback-only database regression passed. A signed-in browser used scanner input to confirm a labelled synthetic receipt (0 → 1, +4,000 m) and pick (1 → 0, −4,000 m); both movements remain in Development.
+- All 60 application tests, lint and build passed using a single test worker, with the existing bundle-size warning. Actual camera decoding and phone validation remain unverified; the owner explicitly requested task 20 be checked and that the phone test be deferred to the real testing phase (task 36).
+
+## Task 19 verified — 2026-11-26
+
+- The owner approved D-144 versioned opaque QR identities and atomic audited replacement. Protected QR pair generation/replacement, active-code resolution, labelled PNG output, print/PDF layout and image-based test scanning are implemented; camera and stock movement remain task 20.
+- All 59 application tests, lint and build pass; the bundle-size warning remains. Development database regression passed, and the approved synthetic product's pair was generated, replaced, tested in the browser and audited; one-page print preview passed. The migration and tester permission are applied in fake-data Development only. Physical printing and saving a PDF were not tested.
+
+## Task 18 in progress — 2026-11-26
+
+- Protected physical count records selected substrate groups and coating containers, reviewed expected/actual values, count session and movement references; matching counts create no movement. Confirmation is atomic, rejects stale stock, and requires `inventory.correct` with MFA. The migration is installed in fake-data Development with owner approval.
+- All 58 application tests, lint and build pass; the existing bundle-size warning remains. Installed rollback-only SQL checks passed changed/unchanged counts, retry, AAL1 and anonymous denial, negative quantities and stale stock. An MFA-authenticated browser count retained two labelled rows, changed substrate 5 → 3 with −8,000 m, and left coating 4 → 4 without a movement. Synthetic count evidence remains in Development; phone and concurrency checks remain outstanding.
+
+## Task 17 in progress — 2026-11-26
+
+- Protected correction adds an MFA/`inventory.correct`-gated screen and trusted atomic correction RPC with stale-count checks, reasons, immutable movement evidence and duplicate retry protection. With owner approval, the migration is installed in fake-data Development and the dedicated synthetic inventory tester was granted correction permission.
+- All 57 application tests, lint and build pass, with the existing bundle-size warning. Installed rollback-only SQL checks passed substrate and coating corrections, anonymous/permission/AAL1/revoked-session denial, missing Other note, negative counts, stale counts and retry. An MFA-authenticated browser corrected labelled synthetic stock 2 → 3 and history showed +3,000 m, actor, reason and labelled note. The fake test account and its correction permission remain active; production was not changed. Phone and real coating browser flows were not independently tested.
+
+## Task 16 in progress — 2026-11-26
+
+- Online Pick adds one-item substrate/coating confirmation, length selection and a session-checked atomic RPC with duplicate protection. Following approval the migration is installed in fake-data Development. Rollback-only database checks covered substrate and coating, retry/conflict, empty stock, anonymous denial and revoked session; all 56 application tests, lint and build passed (existing bundle-size warning).
+- A signed-in Development browser selected and picked a synthetic 4,000 m roll; stock changed from one to zero and history showed −4,000 m and its actor, while the 3,000 m group stayed unchanged. The clearly labelled synthetic product and immutable movement remain in Development. Concurrency proof remains task 21; real coating browser and phone workflows were not independently checked.
+
+## Task 15 in progress — 2026-11-24
+
+- The owner approved the minimum order data and receipt linkage ahead of task 24 under D-143. A local migration and Receive draft now cover substrate and coating receipts, order snapshots, actual quantities and lengths, idempotent retry, and live-session checks.
+- Rollback-only Development database checks passed for a partial length variance, duplicate/conflicting operations, coating receipt, missing coating balance, direct-write/anonymous denial and revoked session. All 55 application tests, lint and build pass; the existing bundle-size warning remains. Following approval, `online_receive` is installed in Development and a labelled synthetic order and dedicated fake account were created. A signed-in browser received 11 of 12 containers, showed the variance, and verified stock 15 → 26, 55 kg, actor and order snapshot in history and the database. Concurrency proof remains task 21. The fake account remains active and must be disabled after testing.
+
+## Task 14 in progress — 2026-11-24
+
+- Added local stock totals, threshold indicators, paginated history and the D-142 actor-name lookup. The function passed a rollback-only fake-data Development database test, including session and access denial checks.
+- With owner approval, applied actor-name migration `20261124064953` to fake-data Development and reran the installed rollback-only access regression successfully. After explicit approval of permanent retention, created 22 clearly labelled synthetic movements for a separate test product; these immutable records remain in Development.
+- The signed-in local browser showed the 5-roll substrate total of 20,000 m / 6,600 m², 15 containers / 75 kg, and the history empty state. Production was not changed.
+- Task 14 passed: the populated Development browser showed actor names, 20/2 pagination, product/category/type/reason/date filtering and Danish text; 54 application tests, lint and build passed. The build retains its bundle-size warning. Phone layout was not independently checked.
+
+## Task 13 — roll-length groups and package quantities — 2026-11-24
+
+- The existing Slice 2 stock tables now feed read-only inventory cards: substrate length groups retain separate full-roll counts and coating/adhesive products show recorded full-container counts. Missing container records show `Not recorded`, not an invented zero; products without roll groups are labelled accordingly. Receive, correction, physical count and import remain the only future stock-changing workflows.
+- All 51 application tests passed with the single-worker thread pool; lint and build passed, retaining the existing bundle-size warning. A signed-in local browser using fake Development data showed 5 rolls × 4,000 m, 15 full containers and a product with no recorded group. No database migration or deployment was needed; no commit or push was made.
+
+## Development catalogue test account setup — 2026-11-23
+
+- At the owner's request, prepared `scripts/setup-development-test-account.ps1` and its Node helper to create the non-owner `dev.catalogue` account in fake-data Development only. The owner enters a password privately; the helper uses the D-128 screen and grants only `inventory.products_manage`, leaving the designated owner binding unchanged.
+- Syntax, password rejection, lint and read-only Development administrator preflight passed. Actual interactive account creation, MFA enrollment and browser sign-in have not yet been exercised. Partial provisioning is disabled and banned on failure; no password or provider key is printed or stored in Git.
+
+## Catalogue migrations applied to Development — 2026-11-23
+
+- With explicit owner approval, applied `substrate_product_records` as hosted migration `20261123121353` and `coating_adhesive_product_records` as `20261123121400` to the fake-data Development project. Both installed rollback-only database regressions passed. Production was not touched.
+- Restarted the local Vite server on port 5173 and confirmed the sign-in screen and catalogue navigation load. Authenticated product creation was not exercised in this step; use fake Development data only.
+
+## Task 12 local verification — 2026-11-23
+
+- Added bilingual searchable coating/adhesive records and protected settings with a fixed kilograms-per-container value, location, threshold, archive/restore, permission checks, optimistic versions and audit events. Stock quantities remain task 13.
+- The fake-data Development migration and database regression passed in a rollback-only transaction, including AAL1 denial, create/update, stale version, fixed weight and archive/audit checks. All 51 application tests, lint and build passed; the build retains its bundle-size warning. A local browser checked catalogue navigation and unauthenticated settings denial; authenticated and mobile browser flows remain unverified. No migration was deployed or committed.
+
+## Task 11 verification — 2026-11-23
+
+- The rollback-only fake-data Development regression passed after adding the ordinary-session context to its fixture. It covers AAL1 denial, direct-write denial, create/update, stale versions, fixed-width protection, archive and audit evidence. The transaction rolled back; no migration was deployed.
+- The substrate catalogue supports search and fixed-width editing protection. Focused tests, lint and build passed after the final changes; the earlier full suite passed 50 tests. The build retains its bundle-size warning. Task 11 is complete locally; task 12 is next and production remains separately gated.
+
+## Task 11 local implementation blocked at database execution — 2026-11-23
+
+- The local Slice 4 substrate catalogue now has bilingual responsive read-only product cards plus MFA/`inventory.products_manage`-protected create, edit, archive, and restore settings. The provider-neutral adapter shares the existing Supabase browser client; trusted RPCs validate required master fields, enforce optimistic versions, and append security audit evidence. Roll-length groups, stock, movements, QR, and Lak & Lim remain outside task 11.
+- All 50 application tests pass with the Windows-safe one-worker thread pool; lint and build pass with the existing bundle-size warning. Desktop and 390×844 browser checks passed in English/Danish and dark mode, denied unauthenticated settings access correctly, and produced no fresh console warnings/errors after the shared-client correction.
+- Task 11 remains unchecked. Docker and `psql` are unavailable locally, and the rollback-only fake-data Development migration/regression call was rejected before execution because the workspace owner’s spend cap prevented automatic approval review. No migration was applied, Production was untouched, and no commit or push occurred.
+
+## Task 10 completed under D-141 — 2026-11-20
+
+- The owner removed the unsigned onsite workstation requirement. D-141 requires a named Suite account for ordinary operational work on every device/network, with password-only ordinary sign-in and protected-action MFA under D-140; shared named accounts remain acceptable.
+- The provider-neutral policy and session contract no longer allow unsigned workstation principals. Development's existing backend has no anonymous privileges on its 25 public tables or public RPCs. A rollback-only anonymous-denial SQL check and a real fake-user password/AAL1/step-up/AAL2 check passed; the fixture was inactive, banned and clear of permissions, factors and sessions afterward.
+- Local tests, lint and build passed; the build retains its bundle-size warning. Public shell and recovery pages remain available without granting operational access. No new hosted deployment, commit or push was performed; Production release remains separately approved.
+
+## D-140 Development step-up verification — 2026-11-20
+
+- The owner changed the named access rule: username and password suffice for ordinary sign-in and work anywhere; protected actions retain the exact permission and authenticator requirement. The separate unsigned onsite-workstation requirement has not been withdrawn and remains pending trusted recognition.
+- With explicit approval, Development migration `20261120120017 protected_action_step_up` and `username-login` v8 now provide password-only ordinary access and enforce permission plus AAL2 for protected operations. The two existing protected routes prompt for an authenticator.
+- A real Development browser completed password-only sign-in, TOTP enrollment and protected administration; direct provider tests confirmed AAL1 ordinary access, AAL1 protected denial, and AAL2 protected permission. One combined test initially failed because it tried enrolling a second factor at AAL1; removing the first fake factor between checks resolved the fixture issue. One- and two-factor MFA recovery, break-glass, and installed access/recovery SQL regressions passed. All six recent fake profiles and the reused fake owner were verified inactive, banned, without permissions, factors or provider sessions.
+- Local checks passed 54 application tests, lint, build, and the mocked phone/desktop challenge check; the build retains its bundle-size warning. Development health is clear and existing security advisor notices remain. Production was not changed, and no commit or push was performed. Task 10 remains unchecked pending the separate unsigned onsite-workstation recognition decision and IT feasibility evidence.
+
+## Task 10 interim MFA safeguard — 2026-11-20
+
+- The owner approved a Development-only fix while workstation recognition remains pending an IT feasibility check. Hosted migration `20261120111421 require_mfa_without_trusted_workstation` requires AAL2 for ordinary named-session data and permission checks, including old onsite-labelled sessions; `username-login` v7 treats both caller-supplied location values as unverified remote. Recovery-specific paths remain separate.
+- Local lint, build and 48 application tests passed. Development fake-user tests passed forged onsite login, AAL1 denial, MFA enrollment and AAL2 access; installed access, RLS, password-reset, MFA-recovery, recovery-state and break-glass SQL regressions passed. Real fake-user one- and two-factor MFA recovery and fake-owner break-glass passed. Synthetic identities were verified inactive and banned without permissions, factors or provider sessions. One old SQL test initially failed because the shared fake-data project retained extra profiles; scoping its user count to its own fixtures fixed it.
+- Task 10 remains unchecked: trusted company-workstation and onsite-network recognition still needs IT feasibility evidence, approved architecture, implementation, and end-to-end access tests. The temporary MFA-for-all-named rule is intentionally conservative and must not be represented as completed shared-workstation access. Production remains separately gated; no commit or push was performed.
+
+## Task 9 Development recovery and rehearsal — 2026-11-20
+
+- Task 9 is complete in fake-data Development. Owner-approved hosted migrations `20261120072635 provider_admin_recovery_development` and `20261120073221 provider_admin_recovery_retry_development` provide a database-administrator-only deny-first start and exact-case atomic retry, with recovery-only password/TOTP and replacement-pack gates. Cleanup failure records a Critical event; simulated logging failure still leaves access denied.
+- Following owner approval, hosted `20261120073649 invalidate_compromised_owner_pack` immediately invalidates old active and pending packs, and `20261120074720 serialize_owner_pack_recovery` serializes replacement with recovery start. Fake-owner checks passed old-key and stale-pending denial, interactive administrator start and simulated-failure retry, concurrent retry and completion, recovery gates and fresh sign-in. Desktop/phone browser checks and owner-screen keyboard focus passed. The fake owner ended inactive and banned, with no permissions, factors, sessions, usable packs or unfinished cases.
+- Local checks passed 45 tests, lint, build and installed rollback SQL regressions; build retains its bundle-size warning. `docs/operations/RECOVERY-RUNBOOK.md` records the Development rehearsal and escalation paths. An actual owner-led physical-envelope rehearsal and production release remain separate; the Critical event currently hardcodes Development and must be reviewed before any production migration. No commit or push was performed.
+
+## Task 8 development verification — 2026-11-20
+
+- Slice 3R-4 is complete in `PrintLab Suite Development`: hosted migrations `20261120060358`, `20261120061026`, and `20261120062315` install the fixed-owner sealed-pack lifecycle, keyed 10-per-source/15-minute and 60-total/hour failure limits, access-deny-first provider cleanup, forced screened password/TOTP replacement, and mandatory replacement-pack confirmation. Five new trusted Edge Functions are active at v1 and `username-login` is v6.
+- Two disposable fake-owner API runs and a phone/desktop browser run passed invalid-key, atomic race, replay, rate-limit, ordinary-access denial, password retry, invalid/valid TOTP, completion race, fresh sign-in, provider-failure, audit, and final cleanup checks. The failed-attempt counter qualification and missing foreign-key index found during verification were corrected; the installed rollback-only SQL regression passed afterward.
+- Final local checks pass 43 tests in 9 files with the Windows-safe single-worker thread pool, lint, build, and diff checks. Log review found only platform path/JWT-method/role metadata—not submitted recovery keys, capabilities, passwords, TOTP codes, or full tokens; exact secret-value scanning was not possible because test secrets were deliberately never retained. Development health is clear, only prior security notices remain, Production is still blank, and no commit or push was performed.
+
+## Task 7 final development verification — 2026-11-19
+
+- With owner approval, deployed `mfa-recovery-audit-proxy` v3 to the fake-data development project only. Real-provider tests passed both factor branches, an interrupted enrollment followed by a successful replacement, owner and unauthorized denial, direct-provider gate denial, replay, concurrent starts, and concurrent completions. All 47 fake profiles were verified inactive, banned, without permissions, factors, or sessions after cleanup.
+- Local checks passed 40 application tests (thread pool), lint, build, and four simulated outage/repeated-enrollment checks. The build retains its bundle-size warning; D-139's accepted direct-provider failed-attempt audit limitation remains. Task 7 is complete in development; task 8 is reserved for a fresh session. No commit, push, or production deployment was authorized.
+
+## Current review-fix status — 2026-11-19
+
+- The owner requested fixes for the review findings before committing: repeated replacement authenticator names and misleading recovery-start failure text. Local changes give each replacement enrollment a unique provider name and explain that a failed or lost response may still have revoked sessions.
+- Local regression coverage includes repeated enrollment naming, provider and network error mapping, and the owner-facing warning. The updated audit proxy has not yet been deployed or tested against the fake-data development project; the complete task 7 diff and separate commit/push approval remain pending. Task 8 must not be started in this session.
+
+## Current handoff — Slice 3R-3 (2026-11-19)
+
+- Task 7 is complete as a development implementation and test checkpoint. The owner accepted the narrowly scoped free-plan direct-provider failed-attempt audit limitation under D-139. Production release remains separate.
+- Hosted development migration `20261119115318 deny_unready_mfa_recovery_login` closes the unsafe ordinary-login response while provider cleanup is unfinished. Its installed regression, recovery-state, password-reset and MFA audit regressions passed.
+- Real provider tests passed the one-factor and two-factor paths, owner/unauthorized denial, wrong code/case/factor/user, direct-provider completion denial, replay, simultaneous starts and simultaneous completions. Both recovery paths passed a local browser check at phone width; simulated provider and audit-store outage checks failed closed. Latest local lint/build and 36 application tests passed; the build retains its bundle-size warning.
+- Forty-four synthetic profiles remain as protected development evidence; all are inactive and banned with no factors, permissions, or unrevoked sessions. Development health advisor is clear. The owner requested stopping here: do not start task 8 in this session. Changes are uncommitted; review the complete diff and obtain separate explicit approval before any commit or push.
+
+## Slice 3R-3 work in progress (2026-11-19)
+
+- The owner approved non-expiring MFA recovery cases and moving the fixed owner-binding foundation into Slice 3R-3; see D-136.
+- The local MFA recovery draft is incomplete and must not be deployed or relied on. Review identified unresolved proof of a newly enrolled replacement factor, remaining-factor challenge binding, recovery-session revocation, and safe owner binding. Finish and test these server-side gates before considering the slice ready.
+- The application test suite passed 33 tests after updating the password-recovery test fixture. These existing tests do not validate the new MFA recovery flow. The previously created `PROJECT_OVERVIEW.md` and `TASKS.md` are separate uncommitted user-requested documents and must be preserved.
+- Subsequent local work adds factor/session checks, blocks recovery until provider factor deletion is confirmed, fails closed without a designated owner, and revokes recovery sessions on completion. Two mocked screen-flow tests pass for one-factor and two-factor recovery (35 total tests; lint and build pass). These tests do not prove the SQL or real Supabase behavior: database regressions, provider-backed end-to-end tests, review of failure/race cases, and full diff review remain required before this slice can be considered safe or complete.
+- Following explicit approval, development migration `20261119091543 slice3r_mfa_recovery_workflow`, four MFA recovery functions v1, and `username-login` v4 were deployed to `PrintLab Suite Development` only. A rollback-only synthetic SQL check passed for one-factor case creation, owner last-factor denial, provider-deletion gate, recovery completion, replay denial, and session revocation. The existing password-reset SQL regression passed; the prior recovery-state regression failed because it supplies an expiry for an MFA case, which D-136 now forbids. Provider-backed one-factor/two-factor flows, real concurrency/races, and wider failure cases remain unverified. Production remains outside this deployment. Do not treat Slice 3R-3 as complete.
+- The recovery-state SQL fixture now uses a non-expiring MFA case and tests single-use capability handling against a password case. It passes against development. The prior `replace_totp` capability test no longer applies to the approved session-based MFA flow; the generic capability helper still rejects a case with no expiry and must not be assumed to support such a case. The local Supabase CLI has no access token, so the trusted Admin Auth fixture setup and provider-backed race tests have not run.
+- The owner subsequently signed in to the CLI. `scripts/check-development-auth.mjs` successfully performed a read-only Admin Auth preflight against the explicitly pinned development project without printing credentials. No fake users were created by this preflight. Both real MFA flows, race tests, and fixture cleanup still remain outstanding. Stop after task 7; task 8 is for a fresh session.
+- Real development Auth testing subsequently passed one-factor and two-factor recovery, ordinary-access denial, remaining-factor AAL1 denial, fresh sign-in routing, replay denial, and two simultaneous completion requests yielding exactly one success for each branch. Three synthetic users remain for immutable audit and fixed owner-binding evidence. All three profiles are inactive and banned, with zero permissions, zero factors and zero unrevoked provider sessions; cleanup initially failed to ban due to a password length error and was corrected and verified. Other failure/race cases, real browser and accessibility evidence, advisor/log review, and final diff remain outstanding; task 7 is not complete. Do not start task 8.
+- A local real-browser check subsequently confirmed English and Danish sign-in fields have accessible labels. It did not exercise the authenticated MFA recovery screens, phone layouts, or full keyboard flow. Development health advisor returned no findings; security advisor reported 11 previously documented authenticated security-definer warnings and the approved local-password-screening provider warning; performance advisor reported unused indexes. Further MFA failure/race checks, recovery-screen accessibility, audit/log review and final security/diff review are still outstanding.
+- Additional development-only real-provider tests reused the designated fake owner and passed wrong-code, wrong-case, lost-factor-as-replacement, wrong-user completion, and simultaneous completion tests for both recovery branches. Cleanup verification found all five synthetic profiles inactive and banned, with zero permissions, factors or unrevoked provider sessions. Seven MFA recovery database functions were confirmed executable only by service_role, not anon/authenticated. Authenticated recovery-screen browser accessibility, start/supersession races, log review, and complete security/diff review remain unverified; do not mark task 7 complete or start task 8.
+- A real concurrent-start test produced zero successful requests: one case was superseded and the other entered `provider_cleanup_required`; the original session was denied. This safely blocks access but requires trusted repair, so start/supersession handling remains an unresolved task 7 issue. All eight fake profiles were confirmed inactive and banned, with no factors or permissions. Actual authenticated recovery-screen browser/accessibility testing and full review remain outstanding.
+- The owner approved D-137 simultaneous-start handling. Local migration `20261119103102_serialize_mfa_recovery_start.sql` serializes same-user starts and rejects in-flight or same-factor duplicates; the local endpoint and bilingual UI include an in-progress response. Build, lint and all 35 application tests pass. The new migration and updated endpoint have not been applied/deployed or race-tested in development. Recovery-screen accessibility and the full security/diff review remain outstanding; do not mark task 7 complete or start task 8.
+- The owner separately approved development application: hosted migration `20261119104017 serialize_mfa_recovery_start` and `start-mfa-recovery` v2 are active. Real-provider one-factor, two-factor, wrong-code, wrong-case, wrong-factor, wrong-user, completion-race, replay, and concurrent-start tests passed; the concurrent start produced exactly one success and denied the old session. Eleven synthetic profiles were verified inactive and banned, with zero factors and permissions. Authenticated recovery-screen browser/accessibility checks, full failure/race coverage, log inspection and complete security/diff review remain outstanding. Do not mark task 7 complete or start task 8.
+- Further real development testing passed unauthenticated and AAL1 non-manager start denial, designated-owner last-factor denial, both recovery branches, invalid code/case/factor/user checks, and concurrent start/completion checks. Fourteen synthetic profiles are inactive and banned, with zero permissions, factors, or unrevoked provider sessions. An aggregate check of recent function-log attribute names found no password, secret, token, TOTP, or recovery-capability named fields; this does not prove that message values are secret-free. Authenticated recovery-screen browser/accessibility tests and comprehensive security/diff review remain outstanding.
+- Both recovery branches subsequently passed real authenticated Edge browser tests at 390x844, including TOTP entry, replacement verification, and fresh-sign-in routing; desktop sign-in had no horizontal overflow. The owner dialog now requires explicit lost-factor and verification-method selection, moves keyboard focus into the dialog, traps Tab and supports Escape; unit coverage passes. Build/lint and 36 tests passed. Twenty-three synthetic profiles were verified inactive, banned, factor-free, permissionless and without unrevoked provider sessions. Security audit review found that replacement-enrollment and recovery failure events required by D-130 are not comprehensively recorded in Suite audit. This is an unresolved task 7 blocker; do not mark it complete or start task 8.
+- Supabase's MFA Verification Attempt Auth Hook is documented as Teams/Enterprise only, conflicting with the approved free startup path. The development `auth.audit_log_entries` table was empty when checked; provider external logs are separate and are not proven equivalent to the immutable Suite security audit. A free trusted Suite MFA proxy is a possible design for app-mediated attempts, but direct provider calls and provider outages mean its coverage must not be assumed complete. No new hook, provider setting, or audit proxy has been installed. D-130 audit coverage remains unresolved.
+- The owner approved D-138 app-mediated MFA audit proxy and direct-provider investigation. Local changes add an authenticated trusted function, a service-role-only audit RPC and SQL regression, and route the recovery UI's enrollment/verification through that function. The earlier real-provider test harness directly used Supabase Auth, demonstrating that direct-provider activity bypasses this proxy. Build, lint and 36 local application tests pass; the new migration, endpoint, SQL regression and actual browser/provider flow remain untested in development. Provider outages and audit-store failures also need negative tests. No deployment of the new audit boundary has occurred; task 7 remains incomplete and task 8 is not started.
+- After explicit approval, development migration `20261119112424 mfa_recovery_audit_proxy` and `mfa-recovery-audit-proxy` v1 were deployed. The installed SQL authorization regression passed. Both real browser recovery branches passed through the proxy, including bad and good replacement codes; Suite audit contained enrollment success plus verification failure/success events. Thirty-three synthetic profiles were inactive and banned, without factors, permissions or unrevoked sessions. Direct Supabase Auth calls can bypass the proxy and its audit; this remains a material limitation against comprehensive D-130 failure audit. Audit-store/provider outage negative tests and final complete diff/security review remain outstanding. Do not mark task 7 complete or start task 8.
+- Local migration `20261119113119_require_audited_mfa_recovery.sql` and local proxy changes are an unverified draft that require session/case/factor-bound evidence from the audited proxy before remaining-factor confirmation or recovery completion. Direct failed provider attempts still cannot be recorded by this approach; Supabase documents its MFA verification hook as Teams/Enterprise only. Lint, build and 36 existing application tests pass, but they do not exercise this draft. It has not been deployed or tested in the database, and outage tests remain outstanding. Task 7 remains incomplete.
+- Following owner approval, hosted development migration `20261119113600 require_audited_mfa_recovery` and audit proxy v2 were deployed. Real provider tests proved direct remaining-factor verification cannot be confirmed and direct enrollment/verification cannot complete recovery without audited proxy evidence. Both audited recovery branches, wrong-code handling, simultaneous completion and start, and real local browser phone-width flows passed. Isolated injected provider-outage, pre-provider audit outage and post-provider audit outage tests failed closed; they are simulated outages, not actual provider outages. All 41 synthetic profiles were inactive and banned with no factors, permissions or unrevoked sessions. Health advisor was clear; security advisor showed an intentional RLS-with-no-policy informational finding on the deny-all evidence table plus 11 earlier authenticated-function warnings and the approved password-screen provider warning. Direct failed Supabase Auth requests still bypass Suite audit; owner has not waived D-130's complete audit requirement. Task 7 remains open and task 8 must not start.
+- The owner accepted the direct-provider failed-attempt audit limitation for the free initial release under D-139. Final review then found that an MFA case awaiting provider removal or repair could cause the username-login adapter to return an ordinary sign-in response even though the database denies Suite access. Local migration `20261119115132_deny_unready_mfa_recovery_login.sql` and a corresponding regression are prepared to fail closed, but have not been deployed or tested against the development database. Task 7 remains open until this fix is validated; task 8 must not start.
+
 Last updated: 2026-11-19
 
 ## Current project phase
@@ -245,6 +876,206 @@ Prepare Slice 3R-1 locally: implement the approved provider-neutral recovery sta
 
 ## Last completed action
 
+On 2026-12-04, the owner reported printing and scanning the synthetic Receive
+QR with their phone and seeing the correct TEST ONLY Receive form. The scan was
+not independently observed and no additional stock confirmation was reported;
+broader device acceptance and tasks 34–38 remain open.
+
+On 2026-12-04, a second owner-reported phone offline Receive synchronized once:
+movement 193 recorded a synthetic 4,000 m roll, stock seven to eight, and one
+operation-linked history row. The verification was read-only; task 36 remains open.
+
+On 2026-12-04, the owner reported completing the phone offline Receive workflow.
+Read-only Development checks confirmed a synced offline result linked to exactly
+one synthetic 4,000 m receipt, stock six to seven. The account and movement
+remain; the owner's offline steps were not independently observed and task 36
+remains unchecked.
+
+On 2026-12-04, the owner reported a synthetic phone Pick. Development movement
+191 recorded one 4,000 m Pick from 7 to 6 rolls; an earlier distinct Pick 190
+from 8 to 7 also remains. The read-only check did not independently observe
+camera input or confirmation. No stock or production data was changed.
+
+On 2026-12-04, prepared and locally decoded a synthetic Pick QR for the active
+fake-Development TEST ONLY product. Seven 4,000 m rolls were recorded at the
+read-only check. The owner has not yet performed the phone Pick test; no stock
+or production data was changed in preparation.
+
+On 2026-12-04 the owner reported that the published Pick form and bottom
+navigation look good on their phone. This is a layout confirmation, not a new
+Pick movement or full device acceptance; tasks 34–38 remain unchecked.
+
+On 2026-12-04, the owner-approved Pick and navigation layout update was published
+as preview commit `b42b40a2ec414738c5c6e999d3db36a32f1bf551`. All 11 served
+files matched and a 375-pixel mocked browser check passed. Main, Development
+settings, synthetic data and production were unchanged; phone retest remains.
+
+On 2026-12-04, an unpublished Pick/navigation phone layout preview and complete
+diff were prepared and tested at phone widths, in both languages and with the
+project-path offline shell. Publication remains unapproved; existing `main`,
+Development settings, synthetic data and production were not changed.
+
+On 2026-12-04 the owner confirmed the published Receive layout looked much
+better. Locally fixed the related Pick selector and insufficient mobile bottom
+navigation spacing. Synthetic phone-width browser tests, English/Danish nav
+checks, Receive/Pick regressions and lint passed. The new fixes are unpublished;
+the synthetic account and movement remain and task 36 remains unchecked.
+
+On 2026-12-04, the approved phone Receive layout fix was published as preview
+commit `c2373c3b5c461eccc3b6c38701df312843d14d4c`; all 11 served app files
+matched the reviewed artifact and the 375-pixel mocked browser check passed.
+The owner's phone retest remains open; main, Development settings, synthetic
+data and production were not changed.
+
+On 2026-12-04, a new unpublished phone preview artifact and complete staged
+diff were prepared for the Receive form layout fix. The exact build passed
+synthetic 375/320-pixel workflow and project-path offline/branding tests. It
+would replace the two old hashed asset paths and rotate the worker cache;
+publication remains unapproved and tasks 34–38 remain unchecked.
+
+On 2026-12-04, locally fixed the cramped phone Receive form by stacking its
+labels and controls. Mocked headless Receive/Pick layout tests passed at 375 and
+320 pixels after correcting the test's asynchronous wait; Receive regression and
+lint passed. The preview has not been republished or tested on the owner's phone.
+The synthetic account and movement remain; task 36 is still unchecked.
+
+On 2026-12-04, the owner reported a phone scan and confirmed a synthetic Receive;
+Development history recorded one 4,000 m roll and stock moved from 5 to 6.
+The phone image shows cramped form labels/inputs; this remains to fix and retest.
+The test account and movement remain; task 36 and other release gates remain open.
+
+On 2026-12-04, prepared an active fake-Development Receive QR image and a
+private-password phone-test account setup with no protected permissions. QR
+decoding, script syntax, lint and password-mismatch rejection passed. Account
+creation and phone camera have not yet been tested; no cleanup was performed.
+
+On 2026-12-04, D-158 approved and published the fake-Development phone preview
+on `codex/phone-preview` at https://printlab26.github.io/PrintLab-Suite/ and
+added its host origin while retaining four local origins. HTTPS artifact hashes,
+CORS and a headless mobile sign-in screen passed; phone camera and authenticated
+preview remain unverified. `main`, production and email settings were unchanged.
+
+On 2026-12-04, a 12-file preview candidate was staged in a separate local
+scratch index without committing; `tmp/phone-preview-commit-diff.patch` is its
+complete binary-capable diff. Its files matched the reviewed artifact. A live
+fake-Development preflight rejected the candidate Pages origin and public signup
+and anonymous sign-in remained disabled. Pages publishing and the exact shared
+allowed-origins setting remain separately unapproved; no external changes made.
+
+On 2026-12-04, reviewed the public GitHub Pages preview: a 12-file local
+artifact and hashes were prepared, and exact-artifact offline/brand checks
+passed. The candidate is a separate preview-only branch, not a source commit;
+Development origin configuration and publication remain unapproved. Local
+tracked diff and untracked path inventory are in ignored `tmp` review files.
+
+On 2026-12-04, a local fake-Development phone-preview build was prepared for a
+GitHub Pages project path. The private repository's plan/Pages settings remain
+unknown; no custom Development allowed-origins setting exists. Publication,
+the exact origin and Development CORS change need separate review and approval.
+No deployment, production change or cleanup occurred.
+
+On 2026-12-04, a preservation-safe normal USB backup test was prepared: recheck
+the designated drive and retention candidates in a later empty slot, pause all
+Development writes and other backup activity, and reverify the inventory after
+the owner-run backup. The precheck is not a lock. The current occupied slot
+cannot be tested by the unmodified normal runner without replacing a set; no
+retention change, backup deletion or production action was authorized.
+
+On 2026-12-04, a new labelled fake-Development USB staging verification set
+passed database, permissions, manifest and synthetic Storage-fixture checks;
+the existing retained set remained verified and unchanged. No retention or
+cleanup ran. Cross-service write freeze and normal owner-run backup remain
+unverified; tasks 34–38 remain unchecked.
+
+On 2026-12-04, the USB backup guide's status was updated to acknowledge partial
+synthetic restore, authentication and app verification while retaining the
+normal backup and full recovery gates. No backup or production data was changed;
+tasks 34–38 remain unchecked.
+
+On 2026-12-04, the owner import guide was corrected to reflect D-154: USB backup
+files may be unencrypted and must be kept in controlled company custody. Backup
+and full restore remain unverified; tasks 34–38 remain unchecked.
+
+On 2026-12-03, a review-only Operational Inventory release draft recorded the
+dirty checkout, migration/function inventory and remaining recovery, acceptance,
+hosting and production approval gates. It is not a release candidate; no
+production action or cleanup occurred and tasks 34–38 remain unchecked.
+
+On 2026-12-03, a local production-mode preview against the isolated restore
+queued a synthetic offline receipt, survived offline reload and synchronized
+exactly once after reconnect. The account, movement and test build remain;
+physical-device and full acceptance work remains, with tasks 34–38 unchecked.
+
+On 2026-12-03, the headless restored app successfully reviewed and confirmed a
+synthetic Receive and Pick. Both matching movements remain and stock returned
+to its starting value; tasks 34–38 remain unchecked pending full acceptance.
+
+On 2026-12-03, a headless local app against the isolated restore signed in and
+confirmed one labelled synthetic receipt, with matching stock and history. Two
+earlier disallowed-origin attempts failed before movement and their retained
+accounts had none; the allowed-origin rerun passed. Tasks 34–38 remain open.
+
+On 2026-12-03, a retained synthetic user exercised Receive and Pick against the
+isolated restore; duplicate requests produced one stock and history change each.
+The pair returned stock to its starting count, and both movements remain. This
+API check does not complete tasks 34–38, which remain unchecked.
+
+On 2026-12-03, an isolated restored-project synthetic user successfully signed in
+and received a roll; replaying the same request produced one stock change and
+one history record. The labelled account and movement remain under the no-cleanup
+instruction. This does not complete restore or full acceptance; tasks 34–38 stay
+unchecked.
+
+On 2026-12-03, after the project-path fix, the full local application suite
+passed (43 files, 103 tests) and full ESLint passed. Owner-led acceptance,
+normal backup and restore, hosting review and release remain outstanding;
+tasks 34–38 remain unchecked.
+
+On 2026-12-03, a read-only restore comparison found matching row-security flags
+on 31 public tables and zero Storage-schema policies in both fake Development
+and the isolated restore. Named-user Storage access and production configuration
+remain unverified. Tasks 34–38 remain unchecked.
+
+On 2026-12-03, read-only fingerprints of 101 public function definitions,
+43 row-access policies and 21 triggers matched fake Development and the
+isolated authentication restore target. This checks definitions only, not
+runtime behavior or external integrations; tasks 34–38 remain unchecked.
+
+On 2026-12-03, the local app's service worker and brand image URLs were corrected
+to use Vite's configured base. A `/PrintLab-Suite/` build, desktop/mobile
+headless offline navigation and reload, six app tests, TypeScript and lint passed.
+This verifies a local synthetic shell, not production hosting or authenticated
+offline movements. No publication or cleanup occurred; tasks 34–38 remain open.
+
+On 2026-12-03, a local GitHub Pages project-subpath build succeeded, but its
+service-worker registration and two brand image URLs remained rooted at `/`.
+Record this as a hosting review issue; the intended hosting path is undecided
+and no deployment or path change was made. The local build remains in
+`.codex-hosting-check` under the no-cleanup instruction. Tasks 34–38 stay open.
+
+On 2026-12-03, the production readiness checklist was updated to reflect the
+Docker-free synthetic backup/restore evidence and GitHub's current Pages guidance
+on password transactions and public sites. Hosting suitability remains a review
+gate; no hosting decision or release was made. Tasks 34–38 remain open.
+
+On 2026-12-03, the isolated fake restore target passed synthetic managed-account,
+password-recovery and one- and two-factor recovery checks. Fourteen deployed
+function names and JWT settings matched Development. Labelled test accounts and
+evidence remain under the no-cleanup instruction; no email was sent. The normal
+owner-run USB backup remains unverified because its current weekly slot contains
+an existing set the owner requires preserved; tasks 34 and 35 remain unchecked.
+
+The restored outbox also passed a labelled synthetic fake-provider and simulated
+webhook integration, with nine local email tests passing. No email was sent;
+real provider configuration and delivery remain unverified. Read-only catalog
+checks found no pg_cron, pg_net, or matching public HTTP webhook trigger in
+Development or the restore target; external scheduling was not ruled out.
+The preserved synthetic verification manifest and restored Storage bytes were
+rechecked read-only, and anonymous download was denied. Named-user Storage
+permissions and real operational files were not verified by that check.
+
+Task 28: D-148 approves separate technical-alert recipients managed with `system.configure`; technical event viewing and incident review require `technical.integrations`. Both migrations, rollback database tests, and an MFA headless browser check passed in fake-data Development. The temporary tester was disabled and stripped of access; no email sender or schedule was enabled.
+
 Implemented and development-verified Slice 3R-1. The provider-neutral recovery module defines the approved kinds, unfinished/terminal states, expiry behavior, purposes, and forward transitions. The additive migration adds non-secret recovery cases, digest-only capabilities and break-glass packs, one-unfinished-case and one-active-pack concurrency invariants, recovery-only session purpose/binding, direct-access denial, narrowly held trusted transitions, and an ordinary-access gate that denies users with unfinished recovery. Lint/build and all 31 TypeScript tests pass. After a successful rollback-only proof, the owner approved durable application only to `PrintLab Suite Development`; hosted migration `20261118114007_slice3r_recovery_state_and_gates` and the installed SQL regression passed. Security advisors reported the existing intentional protected-RPC/D-128 warnings but no exposed recovery helper; performance reported expected unused-index information in the nearly empty database; health was clear. Production remains blank at zero migrations/zero public tables.
 
 ## Next recommended action
@@ -260,3 +1091,234 @@ Review the final Slice 3R-1 diff and development evidence, then request explicit
 - Static prototype: `dist/`
 - Original brand archive: `brand/source/PrintLab-Brand-Kit-v1.1.zip`
 - No external hosting project, production deployment, or backup automation has been configured.
+## Slot-2 restore sign-in preparation (8 December 2026)
+
+Owner confirmed an unchanged synthetic Task 18 stock count in fake Development. The owner-attributed retained entry has expected 3, actual 3 and no movement; stock stayed at three 4,000 m rolls, entries rose one to two and movements remained one. An initial read-only query used the wrong timestamp column and was corrected. Task 36 remains open.
+
+Owner reported the synthetic import reconciliation preview correctly showed source 3, pretend physical count 2 and difference -1. A read-only Development check found no matching synthetic products. No import was applied; full import acceptance remains open.
+
+Owner's fake-Development import preview screenshot showed the prepared valid synthetic substrate row ready for review and the nonnumeric quantity flagged invalid. A read-only check found no matching products created. No import was approved; task 36 remains open.
+
+Prepared `tmp/task36-synthetic-import-preview.csv` for an owner-led fake-Development preview only. Local parser validation found one valid substrate row and one invalid whole-roll quantity; a read-only Development lookup found no matching synthetic product names or supplier codes. No import was approved or applied; task 36 remains open.
+
+Owner checked the fake-Development Operational attention dashboard and reported Refresh worked without an error. Screenshot showed demo order and variance items and an unrecorded-stock warning. This is local desktop evidence; live timing and full acceptance remain open.
+
+Owner reported that guided English/Danish switching and keyboard navigation on the local fake-Development stock and history pages worked as expected. Task 36 remains open; this is not a full accessibility or device audit.
+
+Owner completed a local fake-Development history CSV download for the Task 19 QR synthetic product. The downloaded file had 44 rows, all for that product, and the matching successful export audit was attributed to the Development owner. Task 36 remains open for its remaining acceptance checks.
+
+Final task 34/35 review: marked both complete for the verified fake-data backup and isolated restore rehearsal. The normal owner-run set, updated guarded restore, independent 242-object permission and synthetic Storage checks, and representative usable-app/security workflows across two same-backup test targets provide the evidence. All 26 focused backup/restore tests passed. Real production recovery target/method, production owner recovery, real email and go-live remain separately gated; no occupied-slot USB replacement was performed.
+
+Owner approved closing signup and restoring the fake-Development slot-2 set on isolated `jpzkpgmdzuynibsfooya` with the updated plan-and-confirm tool. Restore passed; independent permission comparison matched 242 objects and one synthetic Storage file matched USB bytes. Target counts: 103 Auth users, 103 profiles, 14 products, 81 movements; both USB sets reverified. No functions were deployed or email sent. App use on this new target and complete operational recovery remain unverified; tasks 34/35 stay open.
+
+For completion of tasks 34/35, paused guarded restore target `asfaxplgqwslmmqbcvtl` and created empty Frankfurt test project `jpzkpgmdzuynibsfooya`. The updated tool's first read-only plan failed closed because the CLI wraps its project list; updated the parser and regression test, and all 11 restore tests and lint passed. The corrected read-only plan verified slot-2 backup and target identity; no restore or signup configuration occurred. Both retained USB sets were verified. The new target's signup must be checked and closed before restoring fake accounts; preserve all projects and USB sets.
+
+Implemented locally the reviewed guarded restore planning changes: provider project identity/organization/region/status checks, backup and plan digests, exact confirmation and human safety acknowledgement, rechecked signup/anonymous settings, and explicit uncertain-database/partial-Storage failure reporting. Eleven local restore tests, scoped lint and PowerShell syntax passed. The new path has not been rehearsed live; external schedule isolation, source provenance and exclusive access remain human checks. No remote project, email or USB change occurred; tasks 34/35 remain unchecked.
+
+Owner approved the empty replacement target approach in principle. Prepared `docs/operations/RECOVERY-TOOL-CHANGE-REVIEW.md` describing proposed read-only plan, independent provider identity checks, explicit confirmation, partial-restore handling, local tests and runbook changes. No operational tool changes or remote actions were made; tasks 34/35 remain open.
+
+Prepared `docs/operations/OPERATIONAL-RECOVERY-PROPOSAL.md`: propose an explicitly approved empty replacement project, retaining existing target denials and a separate reviewed switch. The earlier same-set workflow checks plus guarded restore sign-in/stock evidence support task 35's representative usable-app criterion, but do not prove all integrations or production recovery; task 35 depends on still-open task 34. No implementation or target changes were approved by the proposal.
+
+Prepared `docs/operations/OWNER-RECOVERY-RUNBOOK.md` and an evidence assessment in the slot-2 restore record, distinguishing the guarded target from the earlier workflow/recovery target and clearly marking the production recovery path unverified. Tasks 34 and 35 remain unchecked.
+
+Owner confirmed restored Task 19 QR stock and history displayed correctly in the guarded preview; the target independently showed eight 4,000 m rolls, 44 movements and latest Receive from seven to eight. No stock changed.
+
+Updated the backup guide and guarded-restore rehearsal record to distinguish the successful owner-run empty-slot backup and new guarded restore from unverified occupied-slot replacement and full operational recovery. Read-only guarded-target stock baseline: Task 19 QR has eight 4,000 m rolls and 44 movements; its latest movement is Receive from seven to eight. Browser stock/history confirmation is pending.
+
+Owner reported signing in and completing MFA on guarded restore target `asfaxplgqwslmmqbcvtl`. Independent read-only checks confirmed a new successful `dev.owner.47599414` sign-in audit at 09:35 UTC and an `aal2` session created at that time. The guarded restore's remaining application and integration recovery checks are still open; tasks 34/35 remain unchecked.
+
+With owner approval, deployed only fake-Development `username-login` (JWT verification off) to guarded restore target `asfaxplgqwslmmqbcvtl`. Local preview at `127.0.0.1:5173` serves that target; sign-in preflight allows its origin. Restored password and MFA use remain untested pending private owner sign-in. No other function, email, USB backup or production change occurred.
+
+With owner approval, disabled public signup and restored normal fake-Development slot-2 set using the guarded tool to `PrintLab Suite Guarded Restore TEST ONLY` (`asfaxplgqwslmmqbcvtl`). The guarded run succeeded; independent permission capture matched the backup for 242 objects, the one synthetic Storage object independently matched USB bytes, and restored counts were 103 Auth users, 103 profiles, 14 products and 81 movements. Both retained USB sets reverified; no functions were deployed. Public signup and anonymous sign-in remain disabled. Application sign-in and full recovery on this target remain unverified; tasks 34/35 stay open. No cleanup, email or production change occurred.
+
+Owner approved pausing slot-2 and creating a new empty isolated target without restoration. Pause request for `odrbsxryocpyuolrrejs` succeeded; last observed status PAUSING. New Frankfurt project `PrintLab Suite Guarded Restore TEST ONLY` (`asfaxplgqwslmmqbcvtl`) is active; read-only preflight found no app relations/functions, Auth users, Storage buckets/objects or Edge Functions. Public signup is enabled and anonymous sign-in disabled; signup requires separate review before restored data. Both USB sets reverified. `--no-psqlrc` was added to the guarded restore; eight local tests and lint passed. No restore, email, cleanup or production change occurred.
+
+Added an isolated-test guarded restore prototype and synthetic local safeguards tests. It rejects known Development/reserved production targets, checks version-2 manifests, permissions and empty-target preflight, and refuses existing Storage bytes. Source identity is not attested by the backup manifest; Storage absence and upsert are not atomic, so exclusive target access is necessary. A live end-to-end rehearsal and provider-setting checks remain outstanding. No USB, remote target, deployment or cleanup was changed.
+
+Owner confirmed that fake-Development writes were stopped throughout the 8 December backup. All 15 backup component tests passed outside the sandbox after two subprocess tests hit sandbox EPERM; scoped backup/rehearsal lint passed and both December USB sets reverified. The guide now records the restore sequence and identifies the existing restore scripts as disabled, target-pinned rehearsal drafts. Full reusable recovery and integration coverage remain open; tasks 34/35 stay unchecked.
+
+Owner-approved fake-provider slot-2 outbox integration passed without email; the labelled synthetic delivered item and attempt records remain. Preflight found no pending outbox work, deployed email worker, email secret names, pg_cron/pg_net or matching public HTTP trigger; external schedulers were not independently ruled out. Real delivery and deployed worker remain unverified.
+
+With explicit approval, slot-2 owner recovery functions and a synthetic-only key were configured; a synthetic owner replaced the restored owner binding on that test target. Full synthetic break-glass password/MFA recovery, pack replay and fresh sign-in passed, with audit evidence. One initial MFA-ready fixture was retained after its test process lost stdin; a second synthetic owner completed the test. Its binding and records remain, and the original restored owner's active pack record still exists. Synthetic secrets were not retained; keep the target quarantined. No Development, production, USB or email change occurred.
+
+Owner approved deployment of four MFA-recovery functions and a retained three-account synthetic slot-2 test. One- and two-factor recovery, audit-gate and invalid/wrong-user denials, concurrent completion, replay denial and fresh sign-in passed; two completion audit events were confirmed. The designated-owner ID and username remained unchanged. Owner break-glass and broader restore acceptance remain open.
+
+Owner approved deployment of three password/account functions and a retained synthetic test on slot 2. Managed user creation, AAL1 denial, password reset and replacement login, weak-password denial and capability replay denial passed; account and reset audit events were confirmed. Two labelled test accounts remain; the designated owner stayed `dev.owner.47599414`. MFA recovery and broader restore acceptance remain open.
+
+After the owner clicked Sync now a second time for the restored synthetic offline receipt, the target remained at nine rolls, version 48, 47 movements and one synced result. This checks repeat sync of a completed item, not replay of an interrupted request.
+
+Owner completed the approved isolated Task 19 QR Pick and offline Receive. Pick returned nine to eight rolls; while the offline receipt was pending, server stock stayed at eight and 46 movements. After owner reconnected, the receipt showed Synced; server showed nine rolls and 47 movements, with one linked synced offline result. Repeat Sync now remains untested; all three synthetic movements were retained.
+
+Owner completed the approved isolated synthetic Receive for Task 19 QR. Verified stock increased from eight to nine 4,000 m rolls and product history from 44 to 45 movements, with one new Receive; Pick and offline sync remain to be tested.
+
+Six rollback-only slot-2 security tests passed for history immutability, protected mutation, session isolation, technical events, outbox and notification recipients; test Auth users and history fixture were absent afterward. The Task 19 QR synthetic stock baseline is eight 4,000 m rolls, version 45, 44 movements. No persistent stock test was performed.
+
+Owner screenshots confirmed restored synthetic substrate stock and movement history, including a latest Receive ending at eight rolls matching the stock card. A rollback-only immutable-history security test on the slot-2 target passed, and its synthetic product and movement were absent afterward. Broader restore requirements remain open.
+
+The owner reported signing in with the restored Development owner password and authenticator code and provided a screenshot of the restored access-management user list. Read-only target checks found 103 Auth users, 103 profiles, four verified MFA factors and one Storage object; only username-login is deployed. Both retained USB backup sets passed manifest verification again. Full application/integration and recovery-function restoration remains open; no production change or cleanup was performed.
+
+The owner approved adding `http://127.0.0.1:5188` to the isolated restore project's username-login origin list after its preview was blocked. The four original local origins were retained and all five passed preflight checks. Password and MFA verification still require the owner's private sign-in.
+
+In fake-data `PrintLab Suite Slot2 Restore TEST ONLY`, public signup was disabled and only the Development-matching `username-login` function was deployed. Anonymous sign-in remains disabled; the email authentication provider was left unchanged. The restored `dev.owner.47599414` profile is active, is the designated owner, and has one verified MFA factor; actual restored password and MFA sign-in remain untested. `scripts/preview-slot2-restore.ps1` prepares a separate localhost preview for that test. The two existing USB backup sets were rechecked and preserved; no production release or cleanup was performed.
+
+# 2026-12-11 — Local HERMA sign-out
+
+- Added a bilingual sign-out control to the local HERMA Receive page for switching accounts without developer-console code. A confirmation explains that saved device drafts remain and unfinished forms are lost. Only the current browser session is signed out; an unconfirmed server sign-out is reported separately.
+- Local checks: full Vitest suite 175 passed; focused HERMA page tests 7 passed; TypeScript check passed. The local preview responded on port 5174. Real-browser account switching remains for owner verification; no production or existing operational app was changed.
+
+# 2026-12-11 — HERMA over-delivery denial
+
+- Owner reported the fake-Development tester's synthetic over-delivery was denied. Read-only verification found the one-roll order still received 0 and remaining 1; stock remained 2 × 4,000 m and 1 × 3,500 m, with only the two previous movements, and no undelivered outbox records. The precise denial reason and receipt-batch count were not independently checked. Preserve any local draft and don't retry without a separate plan.
+
+# 2026-12-14 — HERMA denial reason and next test
+
+- The owner's screenshot confirmed the existing over-delivery draft is in review with `PRINTLAB_HERMA_OVERDELIVERY_REVIEW_REQUIRED`. A separate authenticated stale-mapping submission test is prepared for review in `docs/operations/HERMA-FAKE-DEVELOPMENT-REHEARSAL.md`; it has not been run. Preserve the existing review draft.
+
+# 2026-12-14 — Stale-mapping submission verified
+
+- A separate-profile fake-Development tester submission after synthetic mapping version 5 changed to 6 showed `PRINTLAB_HERMA_MAPPING_CHANGED` in review. Server stock stayed at 3 × 4,000 m and 1 × 3,500 m, with movements 220–222, two batches and no undelivered outbox records. The first attempt had already produced movement 222 before the mapping update through a shared-profile session; retain that evidence and both browser profiles' drafts.
+
+# 2026-12-14 — New-width permission denial proposed
+
+- Prepared a fake-Development 335 mm synthetic new-width denial test for owner review. The tester lacked `inventory.products_manage` on read-only check, mapping version 6 had no 335 mm member, and the proposed TEST ONLY product name did not exist. The test has not been run; retain existing drafts and evidence.
+
+# 2026-12-14 — New-width permission denial verified
+
+- The fake-Development tester reported `PRINTLAB_PERMISSION_DENIED` for a 335 mm synthetic new-width receipt. Read-only checks found no proposed product, 335 mm mapping or new-width result; mapping version 6, existing stock, movements 220–222, two batches and outbox were unchanged. Retain local review drafts and evidence.
+
+# 2026-12-14 — Replacement receipt proposed
+
+- Prepared a fake-Development replacement receipt after cancellation `fadda8fb-c54c-4fb9-8c19-ccf677802453`, verified with no receipt under that draft ID. Proposed fresh synthetic 1 × 4,000 m no-order receipt would increase existing 4,000 m stock from 3 to 4, retaining all evidence. This plan has not been run.
+
+# 2026-12-14 — Replacement receipt verified
+
+- Fake-Development synthetic replacement draft `6d50297c-0499-4d9e-b7c7-a9d43be83592` created one receipt and movement 223, +1 × 4,000 m, by `dev.inventory.receive`; stock is 4 × 4,000 m and 1 × 3,500 m. Successful audit, original cancellation and unchanged outbox verified. The association to the cancellation is procedural and retry idempotency for this receipt remains untested. Retain all evidence.
+
+# 2026-12-14 — Replacement retry proposed
+
+- Prepared a rollback-only fake-Development retry of replacement draft `6d50297c-0499-4d9e-b7c7-a9d43be83592`, using its exact server-retained capture and simulated original-session claims; expected original movement 223 and unchanged stock/evidence/outbox. It has not been run and does not purport to test a live browser authentication session.
+
+# 2026-12-14 — Replacement retry verified
+
+- The approved rollback-only fake-Development retry used the exact server-retained replacement capture with simulated original-session claims. The server returned synced with existing movement 223; in-transaction assertions and post-rollback reads confirmed unchanged stock, movements, batches, cancellation and outbox. This does not verify a live-browser authentication or retry flow.
+
+# 2026-12-14 — Changed-order receipt test proposed
+
+- Prepared a fake-Development offline order-conflict test for review: new synthetic two-roll order, offline one-roll draft, separate-manager notes edit and expected `PRINTLAB_OFFLINE_ORDER_CHANGED` without stock movement. The new order, notes edit, history, audit and local draft would persist. The test has not been run.
+
+# 2026-12-14 — Changed-order denial verified
+
+- Fake-Development offline order-linked draft showed `PRINTLAB_OFFLINE_ORDER_CHANGED` after synthetic order `fc444361-46b9-4bd0-a8db-254fd4aa5b51` was edited from version 1 to 2 in a separate manager profile. Order stayed 0 received/2 remaining, no linked receipt, stock and movements 220–223 unchanged, and no undelivered outbox records. Preserve the local review draft and evidence.
+
+# 2026-12-14 — Operation-ID conflict proposed
+
+- Prepared a rollback-only fake-Development conflict test for review: use replacement draft `6d50297c-0499-4d9e-b7c7-a9d43be83592`, alter only the first roll count in an in-memory copy, and expect `PRINTLAB_OPERATION_CONFLICT` with no persistent changes. Simulated session claims do not establish live-browser behavior. Not yet run.
+
+# 2026-12-14 — Operation-ID conflict verified
+
+- Approved rollback-only fake-Development test submitted an in-memory altered count with the existing replacement draft ID and simulated original-session claims. The server returned `PRINTLAB_OPERATION_CONFLICT` (22023); scoped records were unchanged inside the transaction and post-rollback checks confirmed the baseline. This was not a live-browser authentication check.
+
+# 2026-12-14 — Mixed-length validation test proposed
+
+- Prepared a rollback-only fake-Development mixed-length invalid-row test for owner review. A new synthetic draft ID and in-memory capture would use 1 × 4,000 m followed by invalid 0 × 3,500 m; expected `PRINTLAB_INVALID_HERMA_BATCH` and no changes. The implementation validates every row before writing, so this tests prevalidation rather than a failure after the first write. Not yet run.
+
+# 2026-12-14 — Mixed-length prevalidation verified
+
+- Approved rollback-only fake-Development invalid-row test used a new synthetic draft ID, a valid 1 × 4,000 m row, invalid 0 × 3,500 m row and simulated tester/session claims. The server returned `PRINTLAB_INVALID_HERMA_BATCH` (22023); scoped records remained unchanged inside and after rollback. This verifies prevalidation, not a mid-write rollback or live browser.
+
+# 2026-12-14 — HERMA Pages phone preview published
+
+- At the owner's request published fake-Development static build commit `28e6d26d38685445e46068900a4fc5dce4335217` to public `codex/phone-preview`. All 11 served files matched the build, Pages returned 200 and Development sign-in CORS preflight accepted the Pages origin; 175 local tests passed. GitHub `main` and production were not changed. Workspace source changes are not synced; physical-phone sign-in and barcode scan remain unverified. Preserve browser drafts.
+
+# 2026-12-14 — HERMA phone scan verified
+
+- Owner reported the public fake-Development Pages preview on their phone scanned physical HERMA EAN `4016289176899` and displayed the mapped TEST ONLY HERMA PP product at 333 mm. Read-only server check found no product movements since 10 December; stock was 4 × 3,900 m and 1 × 3,450 m. No receipt was confirmed. This is one scan and lookup, not broad phone or offline acceptance.
+
+# 2026-12-14 — Phone offline receipt test proposed
+
+- Prepared a fake-Development phone offline/reload/sync test for owner review using physical-label mapping `4016289176899` to the 333 mm TEST ONLY product. Proposed +1 × 3,900 m would change that group from 4 to 5; stock, batch, movement, audit and phone draft evidence would be retained. No receipt has been submitted under this plan.
+
+# 2026-12-14 — Phone offline HERMA sync verified
+
+- Owner reported the approved phone receipt remained pending through offline reload and showed synced after reconnection. Server baseline was unchanged offline; afterward batch `865ecb67-a6a1-467b-b79b-2f04c2c7e4e5` and movement 224 added 1 × 3,900 m, giving 5 × 3,900 m and 1 × 3,450 m. The batch and successful audit were attributed to Development owner `dev.owner.47599414`; outbox unchanged. Preserve phone draft and evidence. Phone receipt replay was not tested.
+
+# 2026-12-14 — Phone handoff test skipped by owner
+
+- Owner chose to skip a separate phone manager-handoff test, crediting the successful PC manager handoff and phone offline save/reload/sync. Phone account-switching and phone handoff were not directly tested; preserve that limitation.
+
+# 2026-12-14 — Phone barcode repeatability
+
+- Owner reported five phone scans of the same physical HERMA label all produced `4016289176899` and the correct TEST ONLY 333 mm product. Read-only checks found stock 5 × 3,900 m and 1 × 3,450 m, movements 208–211 and 224, four batches and unchanged outbox; no receipt was confirmed during scans. This evidence is limited to that phone and label.
+
+# 2026-12-14 — HERMA session-security test proposed
+
+- Reviewed the installed fake-Development Suite session guard and prepared a rollback-only test for review: assert the existing synthetic tester session is authorized, insert a transaction-local Suite revocation, then expect a new in-memory HERMA receipt to fail with `PRINTLAB_PERMISSION_DENIED`; rollback and verify all evidence and revocation state. Simulated claims do not prove actual provider token expiry or revocation; those remain separate gaps. Not yet run.
+
+# 2026-12-14 — Suite revoked-session HERMA guard verified
+
+- Approved rollback-only fake-Development test verified synthetic tester/session claims authorized before a transaction-local Suite revocation, then denied the new in-memory HERMA receipt with `PRINTLAB_PERMISSION_DENIED` (42501). Scoped records stayed unchanged and post-rollback checks found no persisted revocation. Simulated claims do not verify actual provider token expiry or provider revocation.
+
+# 2026-12-14 — Real expired-token check proposed
+
+- Prepared a fake-Development real-provider expired access-token check for review. Proposed separate browser profile/session for existing synthetic tester, no-write positive control, transient-only capture of actual signed token, wait past its genuine expiry, then direct invalid-payload HERMA RPC expecting gateway HTTP 401; retain session/context and non-secret evidence. No account, token setting, existing draft or production change is proposed. Exact helper and compatibility still require review; the test has not run and does not establish provider revocation behavior.
+
+# 2026-12-14 — Expired-token helper prepared
+
+- Owner approved the real-provider expired-token plan. Prepared `tmp/herma-expired-token-check.js`; local simulated expiry, wrong-account and ambiguous-401 checks passed without token logging. Fake-Development stock and outbox baseline unchanged. Awaiting owner sign-in to a new isolated browser profile; no real expired-token request has been made.
+
+# 2026-12-14 — Local HERMA interface polish
+
+- Using the installed Impeccable and PrintLab brand-compliance guidance, reviewed the existing HERMA Receive screen and applied scoped local styling for clearer primary actions, labels and form fields, 44 px controls, keyboard focus, draft wrapping and small-screen spacing. Receipt and authorization behavior were not intentionally changed. Focused HERMA interaction tests passed (3 files, 12 tests); app TypeScript, lint and a temporary project-path Vite build passed. Rendered desktop/phone visual inspection remains outstanding because computer use was not used. No deployment, production or existing operational app change.
+
+# 2026-12-14 — Local app-wide interface consistency pass
+
+- At the owner's request, used Impeccable and PrintLab brand guidance to add shared screen-only operational control styling across inventory, dashboard, access and management pages: consistent buttons, inputs, labels, focus, wrapping and touch sizes. The existing graphite/cyan tokens, module-specific styles and print layouts remain in place. Corrected shell page titles for routes that previously displayed Home, including English/Danish order title regression coverage, and allowed the desktop sidebar to scroll on short screens.
+- Full Vitest suite passed (56 files, 176 tests), app TypeScript, lint and temporary project-path Vite build passed; Vite reported its existing large-bundle warning. No browser/computer-use visual inspection was performed, so screen-by-screen visual and responsive acceptance remains open. No deployment, production or existing operational app change. Existing unrelated workspace changes were preserved.
+
+# 2026-12-14 — Inventory catalogue dialogs
+
+- At the owner's request, replaced the below-list Add/Edit forms for substrates and coatings with native modal dialogs. Dialogs autofocus a field, provide cancel/Escape and focus restoration, keep save errors inside, prevent dismissal while saving, and use viewport-bounded scrolling and the existing PrintLab theme. Catalogue Receive/Pick forms now also open as dialogs; after an uncertain attempted movement, Escape cannot dismiss the retry state. QR and other existing inline uses retain their existing behavior.
+- Full Vitest suite passed (56 files, 178 tests), including dialog focus, cancellation, save-error placement and uncertain receipt retry; TypeScript, lint and temporary project-path Vite build passed. Real desktop/mobile visual and native-dialog checks remain unverified because computer use was not used. No deployment, production or operational-app changes; existing user changes and browser drafts preserved.
+
+# 2026-12-14 — Long-list action navigation
+
+- Continued the local Impeccable review: choosing an order, notification recipient, technical recipient or label preset now brings its existing editor or review panel into view and moves keyboard focus to it. Panels retain their current confirmation, permission and uncertain-retry behavior, with a scroll margin for small and large screens. Catalogue dialogs remain as previously recorded.
+- Full Vitest suite passed (56 files, 178 tests), including focus checks for order and preset editing; the local production build passed with a large-bundle warning. Rendered desktop/mobile inspection remains outstanding; no computer use, deployment or production changes.
+
+# 2026-12-14 — Label Calculator navigation
+
+- At the owner's request, exposed the existing Label Calculator route in the local desktop and mobile navigation, with English and Danish labels. Preset management remains protected by its existing permission gate. Focused shell tests and the local build passed; rendered mobile and desktop checks remain outstanding. No deployment or production change.
+
+# 2026-12-14 — Label preset pop-up
+
+- At the owner's request, moved new and edited label preset forms into the existing local modal pattern, with focus return, cancellation and save-error visibility. Existing protected access and versioned save behavior are retained. The 18 focused calculator tests and local build passed; visual desktop and mobile checks remain outstanding. No deployment or production change.
+
+# 2026-12-14 — Pop-up review and expired-token result
+
+- The owner confirmed the label preset pop-up works. A source review identified purchase-order editing and notification/technical-recipient editing as remaining long-list actions that currently focus inline forms and could benefit from dialogs. Their review and uncertain-result retry states need to remain intact. Stock count and HERMA receive are multi-step workflows rather than simple list-item editors; no further UI code was changed in this review.
+- The owner supplied a screenshot of the real expired-token helper: the read-only positive control passed, then the delayed request returned HTTP 400 and the helper reported INCONCLUSIVE. The response body was not shown. This does not establish gateway expiry enforcement or successful receipt; the earlier rollback-only Suite-revocation result remains separate.
+
+# 2026-12-14 — Order and recipient edit dialogs
+
+- At the owner's request, existing purchase-order, inventory-recipient and technical-recipient editing now opens in local dialogs. Review and confirmation remain within the edit dialog; attempted uncertain saves remain available for retry and cannot be dismissed with Escape. Creation and order closing retain their existing inline workflows and protected access.
+- Full Vitest suite passed (56 files, 182 tests), including recipient cancellation and uncertain order/recipient retries. Local TypeScript/build and lint passed; rendered desktop and mobile checks remain outstanding. No deployment, production changes or email activation.
+
+# 2026-12-14 — Order dialog spacing
+
+- Owner screenshots showed the recipient edit dialog with spacing and the order edit dialog with fields against its edges. Applied the existing form container styling to the order dialog locally; the three focused order tests and local build passed. Owner visual recheck, including mobile, remains outstanding. No deployment or production change.
+
+# 2026-12-14 — Order dialog mobile visual check
+
+- The owner confirmed the corrected order edit pop-up looks good at mobile size. This is owner-reported visual evidence; saving and desktop or physical-device checks are not inferred from that report. Next check: inspect the recipient edit pop-ups at mobile size without saving. No deployment or production change.
+
+# 2026-12-14 — First production roadmap
+
+- Prepared `docs/operations/FIRST-PRODUCTION-ROADMAP.md` as a six-phase owner-facing tracker. It credits existing synthetic evidence, identifies the Die Cut Designer / Die Library implementation and data reconciliation assessment as the largest known planning uncertainty, and retains separate real-data and production-release approvals. No release date is committed; no production changes or deployment.
+
+# 2026-12-14 — Die integration assessment
+
+- Reviewed D-040/D-053/D-054/D-055/D-165, the characterized legacy designer and Papirlager interface inventory against the Suite router and feature tree. The local legacy PrintLab-App checkout reports approved revision `3d4ca9b`; no Suite die designer/library route or feature was found in the inspected source. Papirlager export format, record identifiers, count, quality and file availability remain unverified. Updated the first-production roadmap with implementation, reconciliation, acceptance and explicit authority/cutover gates; no application, data, production or deployment changes.
+
+# 2026-12-14 — Cross-device developer handover
+
+- Prepared `docs/operations/DEVELOPER-HANDOVER.md` and updated the README and empty environment-variable example for a fresh clone. Release and real-data approval gates remain unchanged. Review validation and the Git state at handover time; ignored credentials, browser drafts, databases and backup media are not transferable through Git.

@@ -1,5 +1,9 @@
-import { createClient } from "@supabase/supabase-js";
 import type { AssuranceLevel } from "../../../domain/access/accessPolicy";
+import {
+  getSupabaseBrowserClient,
+  getSupabaseBrowserConfiguration,
+  type SupabaseBrowserClient,
+} from "../../../shared/api/supabaseBrowserClient";
 
 export type NamedAccessMode = "named_onsite" | "named_remote";
 
@@ -50,9 +54,23 @@ export interface PasswordResetReveal {
   readonly expiresAt: string;
 }
 
+export interface BreakGlassPackReveal {
+  readonly packId: string;
+  readonly packIdentifier: string;
+  readonly recoveryKey: string;
+}
+
+export interface ManagedMfaFactor {
+  readonly id: string;
+  readonly friendlyName: string | null;
+  readonly createdAt: string;
+}
+
 export type UsernameSignInResult =
   | { readonly recoveryRequired: false; readonly requiresMfa: boolean; readonly assuranceLevel: AssuranceLevel }
-  | { readonly recoveryRequired: true; readonly recoveryCapability: string; readonly recoveryExpiresAt: string };
+  | { readonly recoveryRequired: true; readonly recoveryKind: "password"; readonly recoveryCapability: string; readonly recoveryExpiresAt: string }
+  | { readonly recoveryRequired: true; readonly recoveryKind: "mfa"; readonly recoveryCaseId: string; readonly remainingFactorRequired: boolean }
+  | { readonly recoveryRequired: true; readonly recoveryKind: "owner-break-glass"; readonly recoveryCaseId: string };
 
 export type AccessManagementErrorCode =
   | "OWNER_SELF_DEACTIVATION_DENIED"
@@ -65,6 +83,9 @@ export type AccessManagementErrorCode =
   | "PASSWORD_REJECTED"
   | "PASSWORD_CONFIRMATION_MISMATCH"
   | "USERNAME_UNAVAILABLE"
+  | "OWNER_BREAK_GLASS_REQUIRED"
+  | "MFA_RECOVERY_IN_PROGRESS"
+  | "MFA_RECOVERY_STATUS_UNCERTAIN"
   | "MANAGEMENT_OPERATION_FAILED";
 
 export class AccessManagementError extends Error {
@@ -84,6 +105,21 @@ interface RecoveryLoginResponse {
   readonly recoveryRequired: true;
   readonly recoveryCapability: string;
   readonly recoveryExpiresAt: string;
+}
+
+interface MfaRecoveryLoginResponse {
+  readonly mfaRecoveryRequired: true;
+  readonly accessToken: string;
+  readonly refreshToken: string;
+  readonly recoveryCaseId: string;
+  readonly remainingFactorRequired: boolean;
+}
+
+interface OwnerBreakGlassLoginResponse {
+  readonly ownerBreakGlassRequired: true;
+  readonly accessToken: string;
+  readonly refreshToken: string;
+  readonly recoveryCaseId: string;
 }
 
 interface SessionRow {
@@ -134,35 +170,6 @@ function mapManagementError(message: string): AccessManagementError {
   return new AccessManagementError(matched?.[1] ?? "MANAGEMENT_OPERATION_FAILED");
 }
 
-function browserConfiguration() {
-  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-  const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
-  if (!url || !publishableKey) {
-    throw new Error("PrintLab Suite development access is not configured.");
-  }
-  return { url, publishableKey };
-}
-
-function createBrowserClient() {
-  const { url, publishableKey } = browserConfiguration();
-  return createClient(url, publishableKey, {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: false,
-    },
-  });
-}
-
-type BrowserClient = ReturnType<typeof createBrowserClient>;
-
-let sharedClient: BrowserClient | null = null;
-
-function getSharedBrowserClient(): BrowserClient {
-  sharedClient ??= createBrowserClient();
-  return sharedClient;
-}
-
 function toAssuranceLevel(value: string | null): AssuranceLevel {
   return value === "aal2" ? "aal2" : "aal1";
 }
@@ -172,12 +179,12 @@ function toAssuranceLevel(value: string | null): AssuranceLevel {
  * narrow API rather than Supabase response shapes (D-105 and D-107).
  */
 export class SupabaseAccessAdapter {
-  readonly #client: BrowserClient;
+  readonly #client: SupabaseBrowserClient;
   readonly #url: string;
   readonly #publishableKey: string;
 
-  constructor(client: BrowserClient = getSharedBrowserClient()) {
-    const configuration = browserConfiguration();
+  constructor(client: SupabaseBrowserClient = getSupabaseBrowserClient()) {
+    const configuration = getSupabaseBrowserConfiguration();
     this.#client = client;
     this.#url = configuration.url;
     this.#publishableKey = configuration.publishableKey;
@@ -200,9 +207,27 @@ export class SupabaseAccessAdapter {
       throw new Error("USERNAME_OR_PASSWORD_INVALID");
     }
 
-    const login = (await response.json()) as OrdinaryLoginResponse | RecoveryLoginResponse;
+    const login = (await response.json()) as OrdinaryLoginResponse | RecoveryLoginResponse | MfaRecoveryLoginResponse | OwnerBreakGlassLoginResponse;
+    if ("ownerBreakGlassRequired" in login) {
+      const { error } = await this.#client.auth.setSession({ access_token: login.accessToken, refresh_token: login.refreshToken });
+      if (error) throw new Error("SESSION_ESTABLISHMENT_FAILED");
+      return { recoveryRequired: true, recoveryKind: "owner-break-glass", recoveryCaseId: login.recoveryCaseId };
+    }
+    if ("mfaRecoveryRequired" in login) {
+      const { error } = await this.#client.auth.setSession({
+        access_token: login.accessToken,
+        refresh_token: login.refreshToken,
+      });
+      if (error) throw new Error("SESSION_ESTABLISHMENT_FAILED");
+      return {
+        recoveryRequired: true,
+        recoveryKind: "mfa",
+        recoveryCaseId: login.recoveryCaseId,
+        remainingFactorRequired: login.remainingFactorRequired,
+      };
+    }
     if ("recoveryCapability" in login) {
-      return login;
+      return { ...login, recoveryKind: "password" };
     }
     const { error: sessionError } = await this.#client.auth.setSession({
       access_token: login.accessToken,
@@ -217,6 +242,88 @@ export class SupabaseAccessAdapter {
       requiresMfa: login.requiresMfa,
       assuranceLevel: toAssuranceLevel(data.currentLevel),
     };
+  }
+
+  async listManagedMfaFactors(userReference: string): Promise<readonly ManagedMfaFactor[]> {
+    const payload = await this.#authenticatedFunction<{ factors?: ManagedMfaFactor[] }>(
+      "list-managed-mfa-factors", { userReference },
+    );
+    if (!payload.factors) throw new AccessManagementError("MANAGEMENT_OPERATION_FAILED");
+    return payload.factors;
+  }
+
+  async startMfaRecovery(
+    userReference: string,
+    factorId: string,
+    verificationMethod: IdentityVerificationMethod,
+  ): Promise<{ readonly remainingFactorRequired: boolean }> {
+    let payload: { code?: string; started?: boolean; remainingFactorRequired?: boolean };
+    try {
+      payload = await this.#authenticatedFunction("start-mfa-recovery", { userReference, factorId, verificationMethod });
+    } catch {
+      // A lost response does not prove that session revocation did not occur.
+      throw new AccessManagementError("MFA_RECOVERY_STATUS_UNCERTAIN");
+    }
+    if (payload.code === "OWNER_BREAK_GLASS_REQUIRED") {
+      throw new AccessManagementError("OWNER_BREAK_GLASS_REQUIRED");
+    }
+    if (payload.code === "MFA_RECOVERY_IN_PROGRESS") {
+      throw new AccessManagementError("MFA_RECOVERY_IN_PROGRESS");
+    }
+    if (payload.started !== true || typeof payload.remainingFactorRequired !== "boolean") {
+      throw new AccessManagementError("MFA_RECOVERY_STATUS_UNCERTAIN");
+    }
+    return { remainingFactorRequired: payload.remainingFactorRequired };
+  }
+
+  async confirmMfaRecoveryFactor(recoveryCaseId: string): Promise<void> {
+    const payload = await this.#authenticatedFunction<{ confirmed?: boolean }>(
+      "confirm-mfa-recovery-factor", { recoveryCaseId },
+    );
+    if (payload.confirmed !== true) throw new Error("MFA_RECOVERY_FAILED");
+  }
+
+  async enrollRecoveryTotp(recoveryCaseId: string) {
+    const payload = await this.#authenticatedFunction<{
+      id?: string; totp?: { qr_code: string; secret: string };
+    }>("mfa-recovery-audit-proxy", { action: "enrollment", recoveryCaseId });
+    if (!payload.id || !payload.totp) throw new Error("MFA_ENROLLMENT_FAILED");
+    return { factorId: payload.id, qrCode: `data:image/svg+xml;utf-8,${payload.totp.qr_code}`, secret: payload.totp.secret };
+  }
+
+  async verifyRecoveryTotp(recoveryCaseId: string, factorId: string, code: string): Promise<void> {
+    const payload = await this.#authenticatedFunction<{ accessToken?: string; refreshToken?: string }>(
+      "mfa-recovery-audit-proxy", { action: "verification", recoveryCaseId, factorId, code },
+    );
+    if (!payload.accessToken || !payload.refreshToken) throw new Error("MFA_CODE_INVALID");
+    const { error } = await this.#client.auth.setSession({ access_token: payload.accessToken, refresh_token: payload.refreshToken });
+    if (error) throw new Error("SESSION_ESTABLISHMENT_FAILED");
+  }
+
+  async completeMfaRecovery(recoveryCaseId: string, replacementFactorId: string): Promise<void> {
+    const payload = await this.#authenticatedFunction<{ completed?: boolean }>(
+      "complete-mfa-recovery", { recoveryCaseId, replacementFactorId },
+    );
+    if (payload.completed !== true) throw new Error("MFA_RECOVERY_FAILED");
+    await this.signOutCurrent();
+  }
+
+  async #authenticatedFunction<T>(name: string, body: Record<string, unknown>): Promise<T> {
+    const { data } = await this.#client.auth.getSession();
+    const accessToken = data.session?.access_token;
+    if (!accessToken) throw new AccessManagementError("MANAGEMENT_OPERATION_FAILED");
+    const response = await fetch(`${this.#url}/functions/v1/${name}`, {
+      method: "POST",
+      headers: {
+        apikey: this.#publishableKey,
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+    const payload = await response.json() as T;
+    if (!response.ok) return payload;
+    return payload;
   }
 
   async startPasswordReset(
@@ -257,10 +364,93 @@ export class SupabaseAccessAdapter {
     }
   }
 
+  async startOwnerBreakGlass(username: string, packIdentifier: string, recoveryKey: string) {
+    const response = await fetch(`${this.#url}/functions/v1/start-owner-break-glass`, {
+      method: "POST", headers: { apikey: this.#publishableKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ username, packIdentifier, recoveryKey }),
+    });
+    const payload = await response.json() as { capability?: string; expiresAt?: string };
+    if (!response.ok || !payload.capability || !payload.expiresAt) throw new Error("RECOVERY_UNAVAILABLE");
+    return { capability: payload.capability, expiresAt: payload.expiresAt };
+  }
+
+  async completeOwnerBreakGlassPassword(capability: string, password: string): Promise<void> {
+    const response = await fetch(`${this.#url}/functions/v1/complete-owner-break-glass-password`, {
+      method: "POST", headers: { apikey: this.#publishableKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ capability, password }),
+    });
+    const payload = await response.json() as { code?: string; completed?: boolean };
+    if (!response.ok || payload.completed !== true) {
+      if (payload.code === "PASSWORD_TOO_SHORT" || payload.code === "PASSWORD_REJECTED") throw new AccessManagementError(payload.code);
+      throw new Error("RECOVERY_FAILED");
+    }
+  }
+
+  async enrollOwnerRecoveryTotp(recoveryCaseId: string) {
+    const payload = await this.#authenticatedFunction<{ id?: string; totp?: { qr_code: string; secret: string } }>(
+      "owner-break-glass-factor-proxy", { action: "enrollment", recoveryCaseId },
+    );
+    if (!payload.id || !payload.totp) throw new Error("MFA_ENROLLMENT_FAILED");
+    return { factorId: payload.id, qrCode: `data:image/svg+xml;utf-8,${payload.totp.qr_code}`, secret: payload.totp.secret };
+  }
+
+  async verifyOwnerRecoveryTotp(recoveryCaseId: string, factorId: string, code: string): Promise<void> {
+    const payload = await this.#authenticatedFunction<{ accessToken?: string; refreshToken?: string }>(
+      "owner-break-glass-factor-proxy", { action: "verification", recoveryCaseId, factorId, code },
+    );
+    if (!payload.accessToken || !payload.refreshToken) throw new Error("MFA_CODE_INVALID");
+    const { error } = await this.#client.auth.setSession({ access_token: payload.accessToken, refresh_token: payload.refreshToken });
+    if (error) throw new Error("SESSION_ESTABLISHMENT_FAILED");
+  }
+
+  async generateOwnerReplacementPack(recoveryCaseId: string): Promise<BreakGlassPackReveal> {
+    const pack = await this.#authenticatedFunction<Partial<BreakGlassPackReveal>>("finish-owner-break-glass", { action: "generate", recoveryCaseId });
+    if (!pack.packId || !pack.packIdentifier || !pack.recoveryKey) throw new Error("RECOVERY_FAILED");
+    return pack as BreakGlassPackReveal;
+  }
+
+  async confirmOwnerReplacementPack(recoveryCaseId: string, factorId: string, packId: string): Promise<void> {
+    const payload = await this.#authenticatedFunction<{ completed?: boolean }>("finish-owner-break-glass", {
+      action: "confirm", recoveryCaseId, factorId, packId,
+    });
+    if (payload.completed !== true) throw new Error("RECOVERY_FAILED");
+    await this.signOutCurrent();
+  }
+
+  async getOwnerBreakGlassStatus(): Promise<{ packIdentifier: string; packStatus: string } | null> {
+    const payload = await this.#authenticatedFunction<{ pack?: { pack_identifier: string; pack_status: string } | null }>(
+      "manage-owner-break-glass-pack", { action: "status" },
+    );
+    return payload.pack ? { packIdentifier: payload.pack.pack_identifier, packStatus: payload.pack.pack_status } : null;
+  }
+
+  async generateOwnerBreakGlassPack(): Promise<BreakGlassPackReveal> {
+    const pack = await this.#authenticatedFunction<Partial<BreakGlassPackReveal>>("manage-owner-break-glass-pack", { action: "generate" });
+    if (!pack.packId || !pack.packIdentifier || !pack.recoveryKey) throw new Error("BREAK_GLASS_FAILED");
+    return pack as BreakGlassPackReveal;
+  }
+
+  async confirmOwnerBreakGlassPack(packId: string): Promise<void> {
+    const payload = await this.#authenticatedFunction<{ confirmed?: boolean }>("manage-owner-break-glass-pack", { action: "confirm", packId });
+    if (payload.confirmed !== true) throw new Error("BREAK_GLASS_FAILED");
+  }
+
   async listVerifiedTotpFactors() {
     const { data, error } = await this.#client.auth.mfa.listFactors();
     if (error) throw new Error("MFA_FACTORS_UNAVAILABLE");
     return data.totp;
+  }
+
+  async getProtectedAccessState(permission: string): Promise<"denied" | "challenge" | "ready"> {
+    if (permission === "owner.import_preview") {
+      const result = await this.#client.rpc("import_preview_access");
+      const access: unknown = result.data;
+      return !result.error && (access === "ready" || access === "challenge") ? access : "denied";
+    }
+    const result = await this.#client.rpc("get_my_access_context");
+    const context = (result.data as unknown as { permission_codes: string[]; assurance_level: string }[] | null)?.[0];
+    if (result.error || !context || !context.permission_codes.includes(permission)) return "denied";
+    return context.assurance_level === "aal2" ? "ready" : "challenge";
   }
 
   async enrollTotp(friendlyName: string) {

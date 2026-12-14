@@ -1,0 +1,241 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { LabelCalculatorPage, LabelPresetSettingsPage } from './LabelCalculatorPage';
+
+const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
+vi.mock('../../shared/api/supabaseBrowserClient', () => ({ getSupabaseBrowserClient: () => ({ rpc: mocks.rpc }) }));
+beforeEach(() => { mocks.rpc.mockReset(); });
+it('shows the empty starting list without inserting products', async () => {
+  mocks.rpc.mockResolvedValue({ data: [], error: null });
+  render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  expect(await screen.findByText(/No active presets/)).toBeInTheDocument();
+  expect(mocks.rpc).toHaveBeenCalledWith('list_label_calculator_presets', { p_include_inactive: false });
+  expect(mocks.rpc).not.toHaveBeenCalledWith('save_label_calculator_preset', expect.anything());
+});
+it('sends a manually entered Penta-Petit preset for protected saving', async () => {
+  mocks.rpc.mockImplementation((name: string) => Promise.resolve(name === 'list_label_calculator_presets' ? { data: [], error: null } : { data: 'synthetic', error: null }));
+  const user = userEvent.setup(); render(<MemoryRouter><LabelPresetSettingsPage /></MemoryRouter>);
+  await user.click(screen.getByRole('button', { name: 'Add preset' }));
+  await user.type(screen.getByLabelText('Product name'), 'Synthetic preset');
+  await user.selectOptions(screen.getByLabelText('Calculation type'), 'penta-petit');
+  await user.click(screen.getByRole('button', { name: 'Save preset' }));
+  await waitFor(() => { expect(mocks.rpc).toHaveBeenCalledWith('save_label_calculator_preset', expect.objectContaining({ p_label: 'Synthetic preset', p_type: 'penta-petit', p_id: null, p_active: true })); });
+});
+const fixtures = [
+  { id: 'one', label: 'TEST ONLY Standard', max_lanes: 8, labels_per_click: 240, extra_clicks: 15, calculation_type: 'standard', active: true, version: 1 },
+  { id: 'two', label: 'TEST ONLY Penta', max_lanes: 6, labels_per_click: 4, extra_clicks: 18, calculation_type: 'penta-petit', active: true, version: 1 },
+];
+it('opens and cancels a preset editor without saving', async () => {
+  mocks.rpc.mockResolvedValue({ data: fixtures, error: null });
+  const user = userEvent.setup(); render(<MemoryRouter><LabelPresetSettingsPage /></MemoryRouter>);
+  await screen.findByText(/TEST ONLY Standard/);
+  const edit = screen.getAllByRole('button', { name: 'Edit' })[0];
+  if (!edit) throw new Error('Missing preset edit button');
+  await user.click(edit);
+  expect(screen.getByRole('dialog', { name: 'Edit preset' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(edit).toHaveFocus();
+  expect(mocks.rpc).not.toHaveBeenCalledWith('save_label_calculator_preset', expect.anything());
+});
+it('calculates the standard example and resets designs on product change', async () => {
+  mocks.rpc.mockResolvedValue({ data: fixtures, error: null });
+  const user = userEvent.setup(); render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  await screen.findByRole('option', { name: 'TEST ONLY Standard' });
+  await user.selectOptions(screen.getByLabelText('Product'), 'one');
+  await user.type(screen.getByLabelText('Total labels'), '10000');
+  await user.type(screen.getByLabelText('Lanes for this design'), '1');
+  expect(screen.getByText('500')).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText('Product'), 'two');
+  expect(screen.getByLabelText('Total labels')).toHaveValue(null);
+  expect(screen.getByText(/Enter total labels and lanes/)).toBeInTheDocument();
+});
+it('clamps excess lanes and shows the approved warning', async () => {
+  mocks.rpc.mockResolvedValue({ data: fixtures, error: null });
+  const user = userEvent.setup(); render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  await screen.findByRole('option', { name: 'TEST ONLY Standard' });
+  await user.selectOptions(screen.getByLabelText('Product'), 'one');
+  await user.type(screen.getByLabelText('Total labels'), '20000');
+  await user.type(screen.getByLabelText('Lanes for this design'), '99');
+  expect(screen.getByText('Total lanes have been limited to max 8 for this product.')).toBeInTheDocument();
+  expect(screen.getByLabelText('Lanes for this design')).toHaveValue(8);
+});
+it('submits a versioned deactivation of an existing preset', async () => {
+  mocks.rpc.mockImplementation((name: string) => Promise.resolve(name === 'list_label_calculator_presets' ? { data: fixtures, error: null } : { data: 'one', error: null }));
+  const user = userEvent.setup(); render(<MemoryRouter><LabelPresetSettingsPage /></MemoryRouter>);
+  await screen.findByText(/TEST ONLY Standard/);
+  const firstEdit = screen.getAllByRole('button', { name: 'Edit' }).at(0);
+  if (!firstEdit) throw new Error('Missing preset edit button');
+  await user.click(firstEdit);
+  expect(screen.getByRole('dialog', { name: 'Edit preset' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Product name')).toHaveFocus();
+  expect(screen.getByLabelText('Product name')).toHaveValue('TEST ONLY Standard');
+  await user.click(screen.getByLabelText('Active'));
+  await user.click(screen.getByRole('button', { name: 'Save preset' }));
+  await waitFor(() => { expect(mocks.rpc).toHaveBeenCalledWith('save_label_calculator_preset', expect.objectContaining({ p_id: 'one', p_version: 1, p_active: false })); });
+});
+it('filters presets by search and keeps the selected preset visible', async () => {
+  mocks.rpc.mockResolvedValue({ data: fixtures, error: null });
+  const user = userEvent.setup(); render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  await screen.findByRole('option', { name: 'TEST ONLY Standard' });
+  await user.selectOptions(screen.getByLabelText('Product'), 'one');
+  await user.type(screen.getByLabelText('Search products'), 'penta');
+  expect(screen.getByRole('option', { name: 'TEST ONLY Penta' })).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: 'TEST ONLY Standard' })).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText('Product'), 'two');
+  expect(screen.queryByRole('option', { name: 'TEST ONLY Standard' })).not.toBeInTheDocument();
+});
+it('opens and closes the quick guide', async () => {
+  mocks.rpc.mockResolvedValue({ data: [], error: null });
+  const user = userEvent.setup(); render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  const guide = screen.getByRole('button', { name: 'Quick guide' });
+  await user.click(guide); expect(guide).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByText('Choose the correct product size.')).toBeInTheDocument();
+  await user.click(guide); expect(screen.queryByText('Choose the correct product size.')).not.toBeInTheDocument();
+});
+it('Enter adds a design and focuses the same column in the next row', async () => {
+  mocks.rpc.mockResolvedValue({ data: fixtures, error: null });
+  const user = userEvent.setup(); render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  await screen.findByRole('option', { name: 'TEST ONLY Standard' });
+  await user.selectOptions(screen.getByLabelText('Product'), 'one');
+  await user.type(screen.getByLabelText('Total labels'), '10000{Enter}');
+  const fields = screen.getAllByLabelText('Total labels');
+  expect(fields).toHaveLength(2);
+  await waitFor(() => { expect(fields[1]).toHaveFocus(); });
+});
+it('displays waste using the highest per-lane requirement', async () => {
+  mocks.rpc.mockResolvedValue({ data: fixtures, error: null });
+  const user = userEvent.setup(); render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  await screen.findByRole('option', { name: 'TEST ONLY Standard' });
+  await user.selectOptions(screen.getByLabelText('Product'), 'one');
+  await user.type(screen.getByLabelText('Total labels'), '12000');
+  await user.type(screen.getByLabelText('Lanes for this design'), '2');
+  await user.click(screen.getByRole('button', { name: 'Add design' }));
+  const totals = screen.getAllByLabelText('Total labels');
+  const lanes = screen.getAllByLabelText('Lanes for this design');
+  const secondTotal = totals.at(1); const secondLanes = lanes.at(1);
+  if (!secondTotal || !secondLanes) throw new Error('Second design missing');
+  await user.type(secondTotal, '9000'); await user.type(secondLanes, '3');
+  expect(screen.getAllByText('600')).toHaveLength(2);
+  expect(screen.getAllByText('3.600')).toHaveLength(3);
+  expect(screen.getByText(/Total clicks to print: 220/)).toBeInTheDocument();
+});
+it('keeps entered preset values when a save fails', async () => {
+  mocks.rpc.mockImplementation((name: string) => Promise.resolve(name === 'list_label_calculator_presets' ? { data: [], error: null } : { data: null, error: { message: 'synthetic failure' } }));
+  const user = userEvent.setup(); render(<MemoryRouter><LabelPresetSettingsPage /></MemoryRouter>);
+  await user.click(screen.getByRole('button', { name: 'Add preset' }));
+  await user.type(screen.getByLabelText('Product name'), 'TEST ONLY failed save');
+  await user.click(screen.getByRole('button', { name: 'Save preset' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('result is uncertain');
+  expect(screen.getByLabelText('Product name')).toHaveValue('TEST ONLY failed save');
+});
+it('retains edited setup clicks across reload, deactivation and reactivation', async () => {
+  let row = { id: 'synthetic', label: 'TEST ONLY lifecycle', max_lanes: 6, labels_per_click: 24, extra_clicks: 18, calculation_type: 'standard', active: true, version: 1 };
+  type Save = { p_id: string; p_version: number; p_label: string; p_max_lanes: number; p_labels_per_click: number; p_extra_clicks: number; p_type: string; p_active: boolean };
+  mocks.rpc.mockImplementation((name: string, args: { p_include_inactive?: boolean } & Partial<Save>) => {
+    if (name === 'list_label_calculator_presets') return Promise.resolve({ data: row.active || args.p_include_inactive ? [row] : [], error: null });
+    if (name !== 'save_label_calculator_preset' || args.p_id !== row.id || args.p_version !== row.version) return Promise.resolve({ data: null, error: 'stale' });
+    row = { ...row, label: args.p_label ?? row.label, max_lanes: args.p_max_lanes ?? row.max_lanes, labels_per_click: args.p_labels_per_click ?? row.labels_per_click, extra_clicks: args.p_extra_clicks ?? row.extra_clicks, calculation_type: args.p_type ?? row.calculation_type, active: args.p_active ?? row.active, version: row.version + 1 };
+    return Promise.resolve({ data: row.id, error: null });
+  });
+  const user = userEvent.setup();
+  const settings = render(<MemoryRouter><LabelPresetSettingsPage /></MemoryRouter>);
+  await screen.findByText(/TEST ONLY lifecycle/); await user.click(screen.getByRole('button', { name: 'Edit' }));
+  const extra = screen.getByLabelText('Extra setup clicks'); await user.clear(extra); await user.type(extra, '30');
+  await user.click(screen.getByRole('button', { name: 'Save preset' }));
+  await waitFor(() => { expect(row.extra_clicks).toBe(30); });
+  settings.unmount();
+  const calculator = render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  await screen.findByRole('option', { name: 'TEST ONLY lifecycle' });
+  await user.selectOptions(screen.getByLabelText('Product'), 'synthetic');
+  await user.type(screen.getByLabelText('Total labels'), '1820'); await user.type(screen.getByLabelText('Lanes for this design'), '1');
+  expect(screen.getByText(/Total clicks to print: 490/)).toBeInTheDocument();
+  calculator.unmount();
+  const settingsAgain = render(<MemoryRouter><LabelPresetSettingsPage /></MemoryRouter>);
+  await screen.findByText(/TEST ONLY lifecycle/); await user.click(screen.getByRole('button', { name: 'Edit' }));
+  expect(screen.getByLabelText('Extra setup clicks')).toHaveValue(30);
+  await user.click(screen.getByLabelText('Active')); await user.click(screen.getByRole('button', { name: 'Save preset' }));
+  await waitFor(() => { expect(row.active).toBe(false); }); settingsAgain.unmount();
+  const inactive = render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  expect(await screen.findByText(/No active presets/)).toBeInTheDocument(); inactive.unmount();
+  const reactivation = render(<MemoryRouter><LabelPresetSettingsPage /></MemoryRouter>);
+  await screen.findByText(/TEST ONLY lifecycle/); await user.click(screen.getByRole('button', { name: 'Edit' }));
+  await user.click(screen.getByLabelText('Active')); await user.click(screen.getByRole('button', { name: 'Save preset' }));
+  await waitFor(() => { expect(row.active).toBe(true); }); reactivation.unmount();
+  render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  await screen.findByRole('option', { name: 'TEST ONLY lifecycle' });
+  expect(row.extra_clicks).toBe(30); expect(row.version).toBe(4);
+});
+it('rejects fractional lane input and resumes after correction', async () => {
+  mocks.rpc.mockResolvedValue({ data: fixtures, error: null });
+  const user = userEvent.setup(); render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  await screen.findByRole('option', { name: 'TEST ONLY Standard' });
+  await user.selectOptions(screen.getByLabelText('Product'), 'one');
+  await user.type(screen.getByLabelText('Total labels'), '100');
+  await user.type(screen.getByLabelText('Lanes for this design'), '1.5');
+  expect(screen.getByLabelText('Lanes for this design')).toHaveValue(1.5);
+  expect(screen.getByRole('alert')).toHaveTextContent('Lane counts must be whole numbers.');
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  await user.clear(screen.getByLabelText('Lanes for this design'));
+  await user.type(screen.getByLabelText('Lanes for this design'), '1');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByRole('table')).toBeInTheDocument();
+});
+it('rejects fractional label quantities and resumes after correction', async () => {
+  mocks.rpc.mockResolvedValue({ data: fixtures, error: null });
+  const user = userEvent.setup(); render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  await screen.findByRole('option', { name: 'TEST ONLY Standard' }); await user.selectOptions(screen.getByLabelText('Product'), 'one');
+  await user.type(screen.getByLabelText('Lanes for this design'), '1');
+  await user.type(screen.getByLabelText('Total labels'), '1.5');
+  expect(screen.getByRole('alert')).toHaveTextContent('Label quantities must be whole numbers.');
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  await user.clear(screen.getByLabelText('Total labels')); await user.type(screen.getByLabelText('Total labels'), '2');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument(); expect(screen.getByRole('table')).toBeInTheDocument();
+});
+it('withholds the full result when a started design is incomplete', async () => {
+  mocks.rpc.mockResolvedValue({ data: fixtures, error: null });
+  const user = userEvent.setup(); render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  await screen.findByRole('option', { name: 'TEST ONLY Standard' }); await user.selectOptions(screen.getByLabelText('Product'), 'one');
+  await user.type(screen.getByLabelText('Total labels'), '100'); await user.type(screen.getByLabelText('Lanes for this design'), '1');
+  expect(screen.getByRole('table')).toBeInTheDocument(); await user.click(screen.getByRole('button', { name: 'Add design' }));
+  const total = screen.getAllByLabelText('Total labels').at(1); const lane = screen.getAllByLabelText('Lanes for this design').at(1);
+  if (!total || !lane) throw new Error('Second design missing');
+  await user.type(total, '100'); expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent('Enter labels and available lanes');
+  await user.type(lane, '1'); expect(screen.getByRole('table')).toBeInTheDocument();
+  await user.clear(total); expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent('Enter labels and available lanes');
+});
+it('blocks saving an invalid preset and permits it after correction', async () => {
+  mocks.rpc.mockImplementation((name: string) => Promise.resolve(name === 'list_label_calculator_presets' ? { data: [], error: null } : { data: 'synthetic', error: null }));
+  const user = userEvent.setup(); render(<MemoryRouter><LabelPresetSettingsPage /></MemoryRouter>);
+  await user.click(screen.getByRole('button', { name: 'Add preset' }));
+  await user.type(screen.getByLabelText('Product name'), 'TEST ONLY unequal');
+  const perClick = screen.getByLabelText('Labels per click'); await user.clear(perClick); await user.type(perClick, '25');
+  await user.click(screen.getByRole('button', { name: 'Save preset' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('evenly divisible');
+  expect(mocks.rpc).not.toHaveBeenCalledWith('save_label_calculator_preset', expect.anything());
+  await user.clear(perClick); await user.type(perClick, '24'); await user.click(screen.getByRole('button', { name: 'Save preset' }));
+  await waitFor(() => { expect(mocks.rpc).toHaveBeenCalledWith('save_label_calculator_preset', expect.objectContaining({ p_labels_per_click: 24 })); });
+});
+it('blocks calculation for an existing unequal preset without changing it', async () => {
+  const invalid = { ...fixtures[0], id: 'invalid', label: 'TEST ONLY unequal', max_lanes: 6, labels_per_click: 25 };
+  mocks.rpc.mockResolvedValue({ data: [invalid], error: null });
+  const user = userEvent.setup(); render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  await screen.findByRole('option', { name: 'TEST ONLY unequal' }); await user.selectOptions(screen.getByLabelText('Product'), 'invalid');
+  await user.type(screen.getByLabelText('Total labels'), '100'); await user.type(screen.getByLabelText('Lanes for this design'), '1');
+  expect(screen.getByRole('alert')).toHaveTextContent('evenly divisible');
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(mocks.rpc).not.toHaveBeenCalledWith('save_label_calculator_preset', expect.anything());
+});
+it('blocks edits that make an existing preset unequal', async () => {
+  mocks.rpc.mockResolvedValue({ data: [fixtures[0]], error: null });
+  const user = userEvent.setup(); render(<MemoryRouter><LabelPresetSettingsPage /></MemoryRouter>);
+  await screen.findByText(/TEST ONLY Standard/); await user.click(screen.getByRole('button', { name: 'Edit' }));
+  const perClick = screen.getByLabelText('Labels per click'); await user.clear(perClick); await user.type(perClick, '241');
+  await user.click(screen.getByRole('button', { name: 'Save preset' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('evenly divisible');
+  expect(mocks.rpc).not.toHaveBeenCalledWith('save_label_calculator_preset', expect.anything());
+});

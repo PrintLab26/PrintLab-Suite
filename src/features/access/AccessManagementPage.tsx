@@ -8,6 +8,7 @@ import {
   SupabaseAccessAdapter,
   type IdentityVerificationMethod,
   type PasswordResetReveal,
+  type ManagedMfaFactor,
 } from "./infrastructure/supabaseAccessAdapter";
 
 function formatDate(value: string, language: "en" | "da") {
@@ -42,6 +43,11 @@ export function AccessManagementPage() {
   const [resettingPassword, setResettingPassword] = useState<ManagedUserSummary | null>(null);
   const [verificationMethod, setVerificationMethod] = useState<IdentityVerificationMethod>("in_person");
   const [passwordResetReveal, setPasswordResetReveal] = useState<PasswordResetReveal | null>(null);
+  const [recoveringMfa, setRecoveringMfa] = useState<ManagedUserSummary | null>(null);
+  const [recoverableFactors, setRecoverableFactors] = useState<readonly ManagedMfaFactor[]>([]);
+  const [selectedLostFactorId, setSelectedLostFactorId] = useState("");
+  const [mfaVerificationMethod, setMfaVerificationMethod] = useState<IdentityVerificationMethod | null>(null);
+  const mfaDialogRef = useRef<HTMLDivElement>(null);
   const [newUsername, setNewUsername] = useState("");
   const [newDisplayName, setNewDisplayName] = useState("");
   const [newContactEmail, setNewContactEmail] = useState("");
@@ -73,6 +79,13 @@ export function AccessManagementPage() {
   useEffect(() => {
     if (creatingUser) newUsernameRef.current?.focus();
   }, [creatingUser]);
+
+  useEffect(() => {
+    if (!recoveringMfa) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    mfaDialogRef.current?.focus();
+    return () => { previousFocus?.focus(); };
+  }, [recoveringMfa]);
 
   async function inspectSessions(user: ManagedUserSummary) {
     if (!adapter) return;
@@ -220,6 +233,45 @@ export function AccessManagementPage() {
     }
   }
 
+  async function openMfaRecovery(user: ManagedUserSummary) {
+    if (!adapter) return;
+    setStatus("working");
+    setOperationError(null);
+    try {
+      const factors = await adapter.listManagedMfaFactors(user.userReference);
+      setRecoveringMfa(user);
+      setRecoverableFactors(factors);
+      setSelectedLostFactorId("");
+      setMfaVerificationMethod(null);
+    } catch (error) {
+      showOperationError(error);
+    } finally {
+      setStatus("ready");
+    }
+  }
+
+  function closeMfaRecovery() {
+    setRecoveringMfa(null);
+    setRecoverableFactors([]);
+    setSelectedLostFactorId("");
+    setMfaVerificationMethod(null);
+  }
+
+  async function startMfaRecovery() {
+    if (!adapter || !recoveringMfa || !selectedLostFactorId || !mfaVerificationMethod) return;
+    setStatus("working");
+    setOperationError(null);
+    try {
+      await adapter.startMfaRecovery(recoveringMfa.userReference, selectedLostFactorId, mfaVerificationMethod);
+      closeMfaRecovery();
+      await refreshUsers();
+    } catch (error) {
+      showOperationError(error);
+    } finally {
+      setStatus("ready");
+    }
+  }
+
   return (
     <section className="management-page" aria-labelledby="management-title">
       <div className="environment-note" role="note">{t("access.developmentNote")}</div>
@@ -238,7 +290,7 @@ export function AccessManagementPage() {
 
       {status === "loading" ? <p role="status">{t("management.loading")}</p> : null}
       {status === "denied" ? <p className="form-error" role="alert">{t("management.denied")}</p> : null}
-      {operationError && !creatingUser ? <p className="form-error" role="alert">{operationError}</p> : null}
+      {operationError && !creatingUser && !recoveringMfa ? <p className="form-error" role="alert">{operationError}</p> : null}
 
       {status !== "loading" && status !== "denied" ? (
         <div className="management-grid">
@@ -256,6 +308,9 @@ export function AccessManagementPage() {
                   <button type="button" onClick={() => { openPermissionEditor(user); }}>{t("management.editPermissions")}</button>
                   <button type="button" onClick={() => { setResettingPassword(user); setPasswordResetReveal(null); setOperationError(null); }}>
                     {t("management.resetPassword")}
+                  </button>
+                  <button type="button" onClick={() => { void openMfaRecovery(user); }}>
+                    {t("management.recoverMfa")}
                   </button>
                   <button
                     className={user.isActive ? "danger-action" : undefined}
@@ -427,6 +482,66 @@ export function AccessManagementPage() {
               </div>
             </div>
           )}
+        </div>
+      ) : null}
+
+      {recoveringMfa ? (
+        <div
+          ref={mfaDialogRef}
+          tabIndex={-1}
+          className="confirmation-panel permission-editor"
+          role="dialog"
+          aria-labelledby="mfa-recovery-title"
+          aria-modal="true"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && status !== "working") {
+              event.preventDefault();
+              closeMfaRecovery();
+            }
+            if (event.key === "Tab") {
+              const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)"));
+              const first = controls[0];
+              const last = controls.at(-1);
+              if (!first || !last) { event.preventDefault(); return; }
+              if (event.shiftKey && (document.activeElement === first || document.activeElement === event.currentTarget)) {
+                event.preventDefault(); last.focus();
+              } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault(); first.focus();
+              }
+            }
+          }}
+        >
+          <h3 id="mfa-recovery-title">{t("mfaRecovery.ownerTitle").replace("{name}", recoveringMfa.displayName)}</h3>
+          <p>{t("mfaRecovery.ownerHelp")}</p>
+          {operationError ? <p className="form-error" role="alert">{operationError}</p> : null}
+          {recoverableFactors.length ? (
+            <fieldset className="verification-options">
+              <legend>{t("mfaRecovery.factorLegend")}</legend>
+              {recoverableFactors.map((factor) => (
+                <label key={factor.id}>
+                  <input
+                    type="radio"
+                    name="lost-factor"
+                    checked={selectedLostFactorId === factor.id}
+                    onChange={() => { setSelectedLostFactorId(factor.id); }}
+                  />
+                  {factor.friendlyName || t("mfaRecovery.unnamedFactor")} · {formatDate(factor.createdAt, language)}
+                </label>
+              ))}
+            </fieldset>
+          ) : <p className="form-error" role="alert">{t("mfaRecovery.noFactors")}</p>}
+          <fieldset className="verification-options">
+            <legend>{t("reset.verificationLegend")}</legend>
+            <label><input type="radio" name="mfa-verification-method" checked={mfaVerificationMethod === "in_person"} onChange={() => { setMfaVerificationMethod("in_person"); }} /> {t("reset.inPerson")}</label>
+            <label><input type="radio" name="mfa-verification-method" checked={mfaVerificationMethod === "known_phone"} onChange={() => { setMfaVerificationMethod("known_phone"); }} /> {t("reset.knownPhone")}</label>
+          </fieldset>
+          <p className="reset-warning">{t("mfaRecovery.ownerWarning")}</p>
+          <div className="confirmation-actions">
+            <button type="button" onClick={closeMfaRecovery}>{t("management.cancel")}</button>
+            <button className="danger-action" type="button" disabled={status === "working" || !selectedLostFactorId || !mfaVerificationMethod} onClick={() => { void startMfaRecovery(); }}>
+              {t("mfaRecovery.ownerConfirm")}
+            </button>
+          </div>
         </div>
       ) : null}
     </section>

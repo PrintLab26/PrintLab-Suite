@@ -12,4 +12,11 @@ build/
 coverage/
 tmp/
 temp/
+.codex-hosting-check/
+__pycache__/
+*.py[cod]
+*.pem
+*.key
+*.p12
+*.pfx
 
