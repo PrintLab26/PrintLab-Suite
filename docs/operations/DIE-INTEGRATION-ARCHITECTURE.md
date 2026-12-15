@@ -139,7 +139,7 @@ States presented: **Needs ordering → Ordered (expected date, reference) → Ov
 
 ## 12. Implementation slices (each needs its own approval)
 
-1. **Parity core:** copy the legacy domain and normalization, port the legacy tests and DD-01–DD-08, run locally. No backend, no UI change.
+1. **Parity core:** copy the legacy domain and normalization, port the legacy tests and DD-01–DD-08, run locally. No backend, no UI change. *Implemented locally on 15 December 2026 (`src/domain/die-cut/`): 66 legacy tests unchanged and DD-01–DD-08 engine-level parity pass; Simple-mode readiness is deferred to slice 2.*
 2. **Designer port:** Suite designer UI (bilingual, brand-compliant) using an in-memory adapter, with visual and behavior parity review against the legacy app.
 3. **Library foundation:** migrations for profiles, die types, design history, movements and permissions; protected profile entry; create/save/archive; database tests (rollback-only) in a fake environment.
 4. **Plates and alerts:** assignments, damaged-plate flows, alert evaluation and lifecycle.

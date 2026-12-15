@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint . --max-warnings=0",
-    "test": "vitest run",
+    "test": "vitest run && npm run test:die-legacy",
+    "test:die-legacy": "node --test src/domain/die-cut/legacy/tests/*.test.ts",
     "test:watch": "vitest"
   },
   "dependencies": {
