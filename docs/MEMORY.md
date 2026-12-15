@@ -1,5 +1,9 @@
 # Project Memory
 
+## Die integration architecture and owner decisions — 2026-12-15
+
+- From `11e3aaf`, reviewed the D-040 legacy designer source read-only (pure domain, `localStorage` repository, live profile references, library JSON import and hard delete) and Suite's access, inventory and preset patterns. The owner resolved the open questions as D-182–D-187: permission/MFA matrix with three non-MFA press-side permissions, author-only 30-day device drafts, PDF/image attachments up to 20 MB, pinned immutable machine-profile versions entered manually, archive-only library without import (archiving clears a preset link), and alert re-flag with purchaser closure. Drafted `docs/operations/DIE-INTEGRATION-ARCHITECTURE.md` for owner approval. No code, migration, hosted, production, backup or legacy-application change; nothing committed.
+
 ## HERMA over-delivery denial preparation — 2026-12-11
 
 - Prepared a fake-Development authenticated over-delivery denial test. Baseline for the existing synthetic 330 mm product: 2 × 4,000 m and 1 × 3,500 m, two movements and one batch; no proposed test order, undelivered email or enabled inventory recipients. The Receive Tester lacks order-management permission and the Development owner has it. The review plan calls for a retained one-roll synthetic order and a tester's two-roll draft, expects the specific server denial and no stock/order/receipt changes, and distinguishes local draft from retained server records. No test or hosted mutation performed.

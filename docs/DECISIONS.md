@@ -1,5 +1,29 @@
 # Decision Log
 
+## D-187 — Die purchase-alert re-flag and no-longer-needed closure
+
+- Date: 2026-12-15. The owner chose: one open purchase alert per die type remains (D-180). A further qualifying quantity drop while it is open updates that alert and clears any acknowledgment so it shows as new again. When the need disappears (for example quantity restored by correction or the die archived), the alert is marked No longer needed and remains visible until a user with die-purchasing permission closes it with a reason. No email or automatic order. No implementation, deployment or production change is authorized.
+
+## D-186 — Shared die library actions and archiving an assigned plate
+
+- Date: 2026-12-15. The owner chose: the Suite shared library has no library JSON import (consistent with D-176) and no permanent deletion; shared die records are archived/restored with audit. Duplicate, search and the legacy purchase-specification exports (copy, CSV, JSON, print) remain. Personal drafts may be deleted by their author. Archiving a die that is the active plate on a label preset clears that assignment in the same audited operation after the affected preset has been shown; the preset remains usable with no active plate. This is an approved difference from the legacy designer's import/delete actions. No implementation, deployment or production change is authorized.
+
+## D-185 — Versioned machine profiles entered manually
+
+- Date: 2026-12-15. The owner chose: each machine-profile change creates a new immutable version; a saved design keeps calculating with the version it was saved with and shows when a newer version exists; an authorized editor previews and re-saves to adopt it. Calculation formulas remain unchanged (D-040); only the supplied profile values are versioned. This is an approved difference from the legacy live-reference behavior. Suite starts with no machine profiles; the owner or authorized manager enters press, finisher and cylinder values manually with MFA; the legacy built-in profiles are not preloaded. Entered values must be checked against the D-040 baseline before production use. No implementation, deployment or production change is authorized.
+
+## D-184 — Die attachments
+
+- Date: 2026-12-15. The owner chose PDF, PNG, JPEG and WebP attachments up to 20 MB each. Replacing a file keeps earlier versions. Signed-in users may download through private, short-lived links; users with die-design edit permission upload or archive. Files are never public and must be included in backup/restore scope. Vector formats (AI, EPS, DXF, SVG) are excluded for now. The legacy reference-file text and purchase-readiness behavior remain unchanged. Changing backup tooling and creating storage require separate approval; no implementation, deployment or production change is authorized.
+
+## D-183 — Personal die design drafts on shared devices
+
+- Date: 2026-12-15. The owner chose: personal offline design drafts stay on the device after sign-out, but only their author's signed-in session can list, open, submit or delete them; other users do not see them in the app. Drafts are deleted automatically 30 days after their last edit. The app discloses that browser storage is unencrypted and readable by anyone with access to the device (D-145). Shared save requires the author's live authorized online session; stale versions stop for review; revoked or expired sessions cannot submit. No stock, assignment, order or receipt action can be prepared offline, and manager adoption of drafts is not included. No implementation, deployment or production change is authorized.
+
+## D-182 — Die permission and MFA matrix
+
+- Date: 2026-12-15. The owner approved the recommended matrix. Any signed-in named user may view/search the library, use the designer, keep personal drafts, view orders and alerts, and acknowledge an alert. Permissions without MFA: `dies.designs_edit` (save shared designs, upload/archive files, archive/restore dies), `dies.plates_operate` (assign/remove plates and the D-177–D-179 damaged-plate flows) and `dies.receive` (confirm actual receipts). Permissions with MFA: `dies.records_manage` (create die records with opening quantity, free quantity corrections), `dies.settings_manage` (thresholds and machine profiles) and `dies.orders_manage` (record/edit/cancel orders, close no-longer-needed alerts). This resolves the open permission-code and MFA questions in D-176–D-181. No implementation, deployment or production change is authorized.
+
 ## D-181 — Die plate order and receipt permissions and changes
 
 - Date: 2026-12-15. The owner approves the recommended die purchasing workflow: the owner or a user with a separately assignable die-purchasing permission records and manages supplier orders after ordering externally; a signed-in operator with a separate die-receipt permission can review and confirm actual receipts without administrator approval. Signed-in users can view order and alert status. Record named actor and time for order changes and receipts, order links and actual receipt differences. No automatic supplier email or order sending.
