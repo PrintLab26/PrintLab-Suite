@@ -1322,3 +1322,33 @@ In fake-data `PrintLab Suite Slot2 Restore TEST ONLY`, public signup was disable
 # 2026-12-14 — Cross-device developer handover
 
 - Prepared `docs/operations/DEVELOPER-HANDOVER.md` and updated the README and empty environment-variable example for a fresh clone. Release and real-data approval gates remain unchanged. Review validation and the Git state at handover time; ignored credentials, browser drafts, databases and backup media are not transferable through Git.
+
+# 2026-12-15 — Proposed die integration and reconciliation
+
+- Prepared `docs/operations/DIE-INTEGRATION-REVIEW.md` for owner review using D-040 and the legacy designer contract. Proposed shared persistence, security boundaries, synthetic matching and tests; permissions, offline behavior, profiles, files and import policy remain open and unapproved. No implementation, source data, deployment or production change.
+
+# 2026-12-15 — Die records created from scratch
+
+- D-176 records the owner's decision to create die records from scratch and not import legacy die records, designer data or files, superseding the earlier die-import/reconciliation plan. The owner approved the recommended access, offline-draft, profile and file direction; exact security, permissions, file limits and implementation remain to be reviewed. Requested die-plate association with label presets; cardinality and calculation behavior remain undecided. Prepared `docs/operations/DIE-IMPLEMENTATION-SCOPE.md` with options, slices and tests; no implementation, deployment or production changes.
+
+# 2026-12-15 — Active plate per label preset
+
+- D-177 records the owner's choice of one active die plate per label preset. Optionality, sharing the same plate across presets, permission and replacement rules, and any effect on calculations remain undecided. No implementation or production changes.
+
+- The owner subsequently confirmed that the association is optional, a plate cannot be active on multiple presets, and it has no effect on calculator values or calculations. D-177 and the scope have been updated; assignment permissions and replacement/archiving behavior remain open.
+
+- The owner further specified that ordinary operators may remove an active plate and activate a replacement without administrator permission. D-177 and the implementation scope record this; the combined damaged-plate discard/quantity workflow and archived/unavailable handling remain undecided. No implementation or production changes.
+
+- The owner confirmed that replacing a damaged plate must record its discard and reduce its usable quantity. D-177 and the implementation scope now record this; the exact replacement flow, same-type spare handling and failure safeguards remain to be specified. No implementation or production changes.
+
+- D-178 records the owner's approval of the no-replacement discard, atomic link removal, stale/error/idempotent-retry safeguards and authorized online operation. The owner also requires an in-app purchase alert when usable quantity drops from one to zero. The implementation scope and test matrix are updated; no implementation or production changes.
+
+- D-179 records approval of the same-type spare replacement flow and requires a persistent in-app purchase alert also on 2→1, independent of the configured threshold. Alert acknowledgement/resolution/repeat behavior remains to be designed. Scope and tests updated; no implementation or production changes.
+
+- D-180 records approval of the die purchase-alert lifecycle and the owner's requirement to follow the affected plate's own threshold. Purchase alerts resolve on receipt of the ordered quantity while a low-stock warning remains at or below that die's threshold. Ordering/receipt permissions and cancelled-order handling remain open. No implementation or production changes.
+
+- D-181 records owner approval of separate die-purchasing and die-receipt access, named status viewing, reviewed/audited order edits, reasoned cancellation or remainder closure, preserved partial receipts and safe concurrent/retry handling. Exact permission codes and MFA remain for implementation design. Scope and tests updated; no implementation or production changes.
+
+# 2026-12-15 — Expert developer handoff
+
+- Updated `docs/operations/DEVELOPER-HANDOVER.md` to reflect D-176–D-181, no die-data import, critical plate/order/alert rules, open architecture and security decisions, and the fact that the new die documents are local uncommitted changes beyond the previously pushed `86171ed` checkpoint. No commit, push, deployment or production change is authorized by this handoff.

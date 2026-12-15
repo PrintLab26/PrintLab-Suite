@@ -6,14 +6,14 @@
 
 ## What the first version includes
 
-The approved phased release direction (D-165) includes stock viewing, online and offline Receive/Pick, Label Calculator, and Die Cut Designer / Die Library with reconciled Papirlager die records. The approved HERMA phone-camera Receive work and in-app notifications are being assessed as part of the current integration work. Email delivery and handheld-scanner integration are not required for this release under the owner's current choices.
+The approved phased release direction includes stock viewing, online and offline Receive/Pick, Label Calculator, and Die Cut Designer / Die Library. D-176 supersedes the D-165 die-record import approach: the owner will create all die records from scratch, with no imported legacy die data or files. Physical verification and the source-of-truth transition remain to be planned. The approved HERMA phone-camera Receive work and in-app notifications are being assessed as part of the current integration work. Email delivery and handheld-scanner integration are not required for this release under the owner's current choices.
 
 ## At a glance
 
 | Phase | Goal | Current status |
 | --- | --- | --- |
 | 1 | Agree scope and establish the foundations | **Substantially complete**; release boundaries still need a final check |
-| 2 | Finish the included features | **In progress**; inventory, HERMA and Label Calculator have evidence; Die Cut Designer / Die Library integration and reconciliation remain open |
+| 2 | Finish the included features | **In progress**; inventory, HERMA and Label Calculator have evidence; Die Cut Designer / Die Library integration and manual setup remain open |
 | 3 | Complete real-world acceptance with synthetic data | **In progress**; task 36 has useful evidence but remains open |
 | 4 | Prepare the production environment and recovery | **Open**; Development backup/restore evidence exists, production readiness remains to be verified |
 | 5 | Reconcile data and approve the release | **Open**; owner approval required before real data and production release |
@@ -36,12 +36,14 @@ Phases can overlap where safe. A phase is only complete when its relevant eviden
 - [x] Implement the Label Calculator locally and collect calculation regression evidence; confirm its release readiness in phase 3.
 - [ ] Complete the HERMA Receive evidence and resolve any remaining integration, accessibility or security gaps. Existing synthetic tests include phone scanning and offline sync, order allocation, manager handoff and conflict handling; review their precise coverage before sign-off.
 - [x] **Assess Die Cut Designer / Die Library:** compare the approved legacy baseline with the Suite source and documented Papirlager evidence. Findings and limitations are below; this does not establish a release date or complete the integration.
-- [ ] Complete the approved Die Cut Designer / Die Library integration, data reconciliation and parity tests, preserving established calculations and workflows.
+- [ ] Complete the Die Cut Designer / Die Library integration, manual-record setup plan and parity tests, preserving established calculations and workflows. Die-to-label-preset behavior requires a separate decision.
 - [ ] Finish blocking local usability fixes and regression-test changes on desktop and mobile.
 
 **Exit:** Each included feature is implemented and has appropriate local/Development evidence. The Die assessment is the largest known planning uncertainty.
 
 ### Die Cut Designer / Die Library assessment — 14 December 2026
+
+**15 December update:** D-176 replaces the legacy die-import approach described in the historical assessment below. No legacy die records, designer data or files will be imported; the owner will create records from scratch. The [implementation scope](DIE-IMPLEMENTATION-SCOPE.md) supersedes the earlier import proposal. Physical verification and the cutover plan remain open.
 
 **What exists:** The approved PrintLab-App baseline is commit `3d4ca9bf7181d08f15926e3b471812799d481cbc` (D-040); the local legacy checkout reports that revision. The designer includes geometry, a browser-local library, machine profiles and purchase specification. Eight characterized cases (DD-01–DD-08) and library, persistence, purchase and phone workflows form the baseline. The existing Suite has a Label Calculator route, but the inspected Suite router and feature tree have no Die Cut Designer / Die Library module or route. This is a source review, not proof about every environment.
 
@@ -85,7 +87,7 @@ Use the [task 36 owner checklist](TASK-36-OWNER-CHECKLIST.md) and existing evide
 
 ## Phase 5 — Data and go-live decision
 
-- [ ] Prepare a reviewed inventory and die-data import/reconciliation and cutover plan, including how discrepancies are handled and who approves them.
+- [ ] Prepare the reviewed inventory import/cutover plan and a separate plan for manually creating and physically verifying die records. No legacy die-data import is planned under D-176.
 - [ ] Review outstanding defects, acceptance results, operational responsibilities and the final change set.
 - [ ] Obtain explicit owner approval for real-data work and cutover, and separate approval for production release (task 38). No approval is implied by this roadmap.
 
@@ -101,7 +103,7 @@ Use the [task 36 owner checklist](TASK-36-OWNER-CHECKLIST.md) and existing evide
 
 ## Next actions
 
-1. Prepare the owner-reviewable Die Cut Designer / Die Library integration architecture and synthetic data-reconciliation plan, using the assessment above; make no implementation or real-data changes until the proposed architecture and remaining decisions are approved.
+1. Review the [die implementation scope and one-active-plate direction](DIE-IMPLEMENTATION-SCOPE.md). Finalize the open link behavior, permission, offline-security and file details before implementation; do not import legacy die data.
 2. Update the task 36 checklist to credit the completed HERMA, incident, import, order and offline evidence accurately while retaining genuinely open checks.
 3. Use those findings to estimate the remaining work and agree a realistic release schedule. The earlier 4–12 week range was a rough planning estimate, not a commitment or verified forecast.
 
