@@ -32,6 +32,8 @@ The 14 December application checkpoint was `86171edd2f9e0fe9a1d3e34dea249df74886
 
 ## Next developer task
 
+**15 December update:** D-182–D-187 resolve the permission/MFA, draft, attachment, profile, library-action and alert questions. Review [the die integration architecture](DIE-INTEGRATION-ARCHITECTURE.md) with the owner and obtain approval of it and of slice 1 before implementing.
+
 Review D-176 through D-181 and the [die implementation scope](DIE-IMPLEMENTATION-SCOPE.md). Prepare a concrete owner-reviewable architecture and implementation slices for the designer, shared library, operator plate replacement, die orders and in-app purchase alerts. The owner has approved functional directions, but the exact technical architecture, permission/MFA matrix, offline/shared-device safeguards, profile versioning, attachment rules and some lifecycle details remain to be reviewed before dependent implementation. Do not create a die-data import/reconciliation workflow. Then complete task 36 and production readiness as recorded in the roadmap.
 
 ## Critical die behavior to preserve

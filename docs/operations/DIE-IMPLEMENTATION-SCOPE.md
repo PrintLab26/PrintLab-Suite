@@ -1,5 +1,7 @@
 # Die Cut Designer and Die Library — implementation scope and tests
 
+> **Update 15 December 2026:** D-182–D-187 resolve the permission/MFA, offline/shared-device, attachment, machine-profile, library-action and alert-lifecycle questions below. The proposed technical design is in [the die integration architecture](DIE-INTEGRATION-ARCHITECTURE.md), awaiting owner approval.
+
 **15 December 2026.** D-176 and D-177 record the owner's decisions. This is a reviewable scope, not authorization to implement, deploy, alter production or import die data. Plate assignment is optional and exclusive to one preset; it does not affect calculations.
 
 ## Approved direction and boundaries
