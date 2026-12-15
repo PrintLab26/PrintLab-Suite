@@ -17,6 +17,7 @@ const routeTitles: Record<string, readonly [string, string]> = {
   "/owner-emergency-recovery": ["Owner recovery", "Ejergendannelse"],
   "/calculators/labels": ["Label Calculator", "Etiketberegner"],
   "/calculators/labels/settings": ["Manage label presets", "Administrer etiketindstillinger"],
+  "/dies/designer": ["Die Cut Designer", "Die Cut Designer"],
   "/inventory/orders": ["Purchase orders", "Indkøbsordrer"],
   "/inventory/import": ["Import preview", "Importforhåndsvisning"],
   "/inventory/legacy-history": ["Legacy history archive", "Arkiv for historik"],
