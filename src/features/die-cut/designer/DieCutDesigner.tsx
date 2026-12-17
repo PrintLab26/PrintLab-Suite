@@ -47,6 +47,14 @@ export interface DieCutDesignerProps {
   base: SavedState;
   input?: DieCutTabInput;
   callbacks?: DieCutTabCallbacks;
+  /**
+   * Suite server save (slice 3). When given, Save awaits it: a returned message
+   * keeps the changes unsaved and shows the message; null means stored.
+   */
+  persist?: (state: SavedState) => Promise<string | null>;
+  /** Replaces the development-preview notice when the designer is server-backed. */
+  notice?: string;
+  savedMessage?: string;
 }
 
 // Suite port of the legacy DigitalDieDesigner calculator and purchase views
@@ -55,13 +63,15 @@ export interface DieCutDesignerProps {
 // (architecture §2): persistence goes through the adapter callbacks instead of
 // localStorage, so the hydration/recovery screens are not used; the Library and
 // Machines tabs are replaced by later server-backed slices; text is bilingual.
-export function DieCutDesigner({ base, input, callbacks }: DieCutDesignerProps) {
+export function DieCutDesigner({ base, input, callbacks, persist, notice, savedMessage }: DieCutDesignerProps) {
   const text = useDesignerText();
   const [state, setState] = useState<SavedState>(() => applyTabInput(base, input ?? {}));
   const [tab, setTab] = useState<Tab>("calculator");
   const [calculatorMode, setCalculatorMode] = useState<CalculatorMode>("simple");
   const [dirty, setDirty] = useState(false);
   const [toast, setToast] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [layers, setLayers] = useState<Layers>({ machine: true, plate: true, margins: true, labels: true, measurements: true });
 
   useEffect(() => { const guard = (event: BeforeUnloadEvent) => { if (dirty) event.preventDefault(); }; window.addEventListener("beforeunload", guard); return () => { window.removeEventListener("beforeunload", guard); }; }, [dirty]);
@@ -97,11 +107,17 @@ export function DieCutDesigner({ base, input, callbacks }: DieCutDesignerProps) 
     });
   }, [onChange, effectiveDie, calc, purchase, dirty, purchasePolicy.blocked]);
 
-  const save = () => {
+  const save = async () => {
+    if (persist) {
+      setSaving(true); setSaveError("");
+      const failure = await persist(state).catch(() => text.saveFailed);
+      setSaving(false);
+      if (failure) { setSaveError(failure); return; }
+    }
     callbacks?.onSave?.(state);
     callbacks?.onExport?.({ state, purchaseJson: purchaseJsonPayload, purchaseCsv: purchaseCsvPayload });
     setDirty(false);
-    setToast(text.savedToast);
+    setToast(savedMessage ?? text.savedToast);
   };
 
   const purchaseBlocked = purchasePolicy.blocked;
@@ -109,14 +125,15 @@ export function DieCutDesigner({ base, input, callbacks }: DieCutDesignerProps) 
   const fixedMargin = FIXED_CUTTING_PLATE_MARGIN_MM.toFixed(1);
 
   return <div className="die-designer">
-    <p className="dd-preview-notice" role="note">{text.previewNotice}</p>
+    <p className="dd-preview-notice" role="note">{notice ?? text.previewNotice}</p>
+    {saveError && <p className="dd-save-error" role="alert">{saveError}</p>}
     <header className="dd-toolbar">
       <nav aria-label={text.mainNavigation}>
         {(["calculator", "purchase"] as Tab[]).map((item) => <button type="button" key={item} className={tab === item ? "active" : ""} aria-pressed={tab === item} onClick={() => { setTab(item); }}>{item === "purchase" ? text.tabPurchase : text.tabCalculator}</button>)}
       </nav>
       <div className="dd-header-actions">
         <button type="button" className="dd-secondary" disabled={tab === "purchase" && purchaseBlocked} title={tab === "purchase" && purchaseBlocked ? text.printBlocked : undefined} onClick={() => { window.print(); }}>{text.printSummary}</button>
-        <button type="button" className="dd-primary" onClick={save}>{dirty ? text.saveChanges : text.saved}</button>
+        <button type="button" className="dd-primary" disabled={saving} onClick={() => { void save(); }}>{saving ? text.saving : dirty ? text.saveChanges : text.saved}</button>
       </div>
     </header>
 

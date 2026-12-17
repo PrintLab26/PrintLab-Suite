@@ -17,6 +17,9 @@ const routeTitles: Record<string, readonly [string, string]> = {
   "/owner-emergency-recovery": ["Owner recovery", "Ejergendannelse"],
   "/calculators/labels": ["Label Calculator", "Etiketberegner"],
   "/calculators/labels/settings": ["Manage label presets", "Administrer etiketindstillinger"],
+  "/dies": ["Die library", "Stansebibliotek"],
+  "/dies/new": ["New die", "Ny stanse"],
+  "/dies/profiles": ["Die machine profiles", "Maskinprofiler til stanser"],
   "/dies/designer": ["Die Cut Designer", "Die Cut Designer"],
   "/inventory/orders": ["Purchase orders", "Indkøbsordrer"],
   "/inventory/import": ["Import preview", "Importforhåndsvisning"],
@@ -58,7 +61,9 @@ export function AppShell({ children }: AppShellProps) {
 
   const themeLabel = theme === "dark" ? t("theme.light") : t("theme.dark");
   const explicitTitle = routeTitles[location.pathname];
-  const pageTitle = explicitTitle ? explicitTitle[language === "da" ? 1 : 0] : location.pathname.startsWith("/inventory/history")
+  const pageTitle = explicitTitle ? explicitTitle[language === "da" ? 1 : 0] : location.pathname.startsWith("/dies/designer/")
+    ? "Die Cut Designer"
+    : location.pathname.startsWith("/inventory/history")
     ? t("history.title")
     : location.pathname.startsWith("/inventory/coatings/settings")
     ? t("coating.settings")
@@ -91,6 +96,7 @@ export function AppShell({ children }: AppShellProps) {
             <span>{t("navigation.signIn")}</span>
           </NavLink>
           <NavLink className="navigation-item" to="/calculators/labels"><Icon name="calculator" /><span>{language === "da" ? "Etiketberegner" : "Label Calculator"}</span></NavLink>
+          <NavLink className="navigation-item" to="/dies"><Icon name="boxes" /><span>{language === "da" ? "Stansebibliotek" : "Die library"}</span></NavLink>
           <NavLink className="navigation-item" to="/inventory/substrates">
             <Icon name="roll" />
             <span>{t("navigation.inventory")}</span>
@@ -170,6 +176,7 @@ export function AppShell({ children }: AppShellProps) {
           <span>{t("navigation.signIn")}</span>
         </NavLink>
         <NavLink to="/calculators/labels"><Icon name="calculator" /><span>{language === "da" ? "Etiketberegner" : "Label Calculator"}</span></NavLink>
+        <NavLink to="/dies"><Icon name="boxes" /><span>{language === "da" ? "Stansebibliotek" : "Die library"}</span></NavLink>
         <NavLink to="/inventory/substrates">
           <Icon name="boxes" />
           <span>{t("navigation.inventory")}</span>

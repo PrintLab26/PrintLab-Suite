@@ -1,0 +1,98 @@
+/*
+ * Die Library screens (slice 3). PrintLab Brand Kit v1.1 tokens from
+ * global.css; every selector is scoped with the dl- prefix.
+ */
+.die-library {
+  display: grid;
+  gap: 16px;
+  max-width: 1100px;
+  color: var(--text);
+}
+
+.die-library h2 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.die-library h3 { margin: 12px 0 4px; font-size: 0.95rem; }
+.die-library p { margin: 0; }
+
+.dl-heading { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.dl-heading > p { color: var(--muted); max-width: 60ch; }
+.dl-links, .dl-card-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.dl-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dl-button.dl-primary { border-color: var(--cyan-accessible); background: var(--cyan-accessible); color: var(--white); }
+html[data-theme="dark"] .dl-button.dl-primary { color: var(--graphite); }
+.dl-button:disabled { opacity: 0.55; cursor: not-allowed; }
+.dl-button:focus-visible, .die-library input:focus-visible, .die-library select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.dl-filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
+.dl-field { display: grid; gap: 4px; min-width: 0; font-size: 0.9rem; }
+.dl-field > span { color: var(--muted); font-weight: 600; }
+.dl-field input, .dl-field select {
+  min-height: 40px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+.dl-filters .dl-field { flex: 1 1 260px; max-width: 420px; }
+.dl-check { display: flex; gap: 8px; align-items: center; min-height: 40px; }
+
+.dl-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dl-card, .dl-panel {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.dl-card-main { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.dl-card-main > div:first-child { display: grid; gap: 6px; min-width: 0; flex: 1 1 280px; }
+.dl-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); }
+.dl-meta strong { color: var(--text); }
+.dl-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.dl-badge { padding: 2px 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+.dl-ok { color: #16845b; }
+.dl-warn { color: #9a6700; }
+.dl-info { color: var(--cyan-accessible); }
+.dl-muted { color: var(--muted); }
+html[data-theme="dark"] .dl-ok { color: #3ccf91; }
+html[data-theme="dark"] .dl-warn { color: #e0a526; }
+html[data-theme="dark"] .dl-info { color: var(--cyan); }
+
+.dl-details { display: grid; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.dl-form { display: grid; gap: 12px; }
+.dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.dl-fieldset { display: grid; gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.dl-fieldset legend { padding: 0 6px; font-weight: 700; }
+.dl-cylinder { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
+.dl-error { color: #c43832; overflow-wrap: anywhere; }
+html[data-theme="dark"] .dl-error { color: #f07a73; }
+
+.dl-history { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
+.dl-history li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.dl-history time, .dl-reason { color: var(--muted); }
+.dl-reason { overflow-wrap: anywhere; }
+
+.dl-back { margin: 0 0 12px; overflow-wrap: anywhere; }
+.dl-notice { margin: 0 0 12px; padding: 10px 14px; border: 1px solid #9a6700; border-radius: 8px; color: #9a6700; }
+html[data-theme="dark"] .dl-notice { border-color: #e0a526; color: #e0a526; }
+
+@media (max-width: 640px) {
+  .dl-card-actions .dl-button { flex: 1 1 auto; justify-content: center; }
+}
