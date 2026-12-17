@@ -7,6 +7,7 @@ import {
 import { isLowStock, matchesSearch, parseCount } from "./libraryModel";
 import { useLibraryText, type LibraryText } from "./libraryText";
 import { createDefaultDieProvider, errorMessage } from "./libraryProvider";
+import { DieFiles } from "./DieFiles";
 import { useI18n } from "../../../shared/i18n/I18nContext";
 
 interface Loaded { dies: DieRecord[]; access: DieAccess; presets: PresetPlate[]; alerts: DieAlert[]; orders: DieOrder[] }
@@ -59,6 +60,7 @@ export default function DieLibraryPage({ provider: given }: { provider?: DieLibr
       <div className="dl-links">
         {can("dies.records_manage") && <Link className="dl-button dl-primary" to="/dies/new">{text.newDie}</Link>}
         {can("dies.settings_manage") && <Link className="dl-button" to="/dies/profiles">{text.machineProfiles}</Link>}
+        <Link className="dl-button" to="/dies/drafts">{text.myDrafts}</Link>
       </div>
     </div>
     {state.status === "ready" && provider && <AlertsPanel alerts={state.alerts} orders={state.orders} provider={provider}
@@ -260,12 +262,13 @@ function DieDetails({ die, preset, loaded, provider, can, onChanged }: {
   const [switchId, setSwitchId] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [historyTick, setHistoryTick] = useState(0);
 
   useEffect(() => {
     let active = true;
     provider.history(die.id).then((entries) => { if (active) setHistory(entries); }, () => { if (active) setHistoryFailed(true); });
     return () => { active = false; };
-  }, [provider, die.id, die.version]);
+  }, [provider, die.id, die.version, historyTick]);
 
   const freePresets = loaded.presets.filter((item) => item.presetActive && !item.dieTypeId);
   const switchDies = loaded.dies.filter((item) => item.id !== die.id && !item.archived && item.usableQuantity >= 1 && !loaded.presets.some((p) => p.dieTypeId === item.id));
@@ -344,6 +347,7 @@ function DieDetails({ die, preset, loaded, provider, can, onChanged }: {
       </div>
     </form>}
     {message && <p role="alert" className="dl-error">{message}</p>}
+    <DieFiles dieId={die.id} archivedDie={die.archived} provider={provider} canEdit={can("dies.designs_edit")} onChanged={() => { setHistoryTick((tick) => tick + 1); }} />
     <h3>{text.history}</h3>
     {historyFailed && <p role="alert" className="dl-error">{text.loadFailed}</p>}
     {history?.length === 0 && <p>{text.historyEmpty}</p>}

@@ -52,6 +52,11 @@ export interface DieCutDesignerProps {
    * keeps the changes unsaved and shows the message; null means stored.
    */
   persist?: (state: SavedState) => Promise<string | null>;
+  /**
+   * Personal draft save (slice 6, D-183). Shown as a secondary action; a
+   * returned message is shown as an error, null shows the given message.
+   */
+  draftAction?: { label: string; savedMessage: string; run: (state: SavedState) => Promise<string | null> };
   /** Replaces the development-preview notice when the designer is server-backed. */
   notice?: string;
   savedMessage?: string;
@@ -63,7 +68,7 @@ export interface DieCutDesignerProps {
 // (architecture §2): persistence goes through the adapter callbacks instead of
 // localStorage, so the hydration/recovery screens are not used; the Library and
 // Machines tabs are replaced by later server-backed slices; text is bilingual.
-export function DieCutDesigner({ base, input, callbacks, persist, notice, savedMessage }: DieCutDesignerProps) {
+export function DieCutDesigner({ base, input, callbacks, persist, notice, savedMessage, draftAction }: DieCutDesignerProps) {
   const text = useDesignerText();
   const [state, setState] = useState<SavedState>(() => applyTabInput(base, input ?? {}));
   const [tab, setTab] = useState<Tab>("calculator");
@@ -120,6 +125,15 @@ export function DieCutDesigner({ base, input, callbacks, persist, notice, savedM
     setToast(savedMessage ?? text.savedToast);
   };
 
+  const saveDraft = async () => {
+    if (!draftAction) return;
+    setSaving(true); setSaveError("");
+    const failure = await draftAction.run(state).catch(() => text.saveFailed);
+    setSaving(false);
+    if (failure) { setSaveError(failure); return; }
+    setToast(draftAction.savedMessage);
+  };
+
   const purchaseBlocked = purchasePolicy.blocked;
   const verification = (value: string) => value as VerificationState;
   const fixedMargin = FIXED_CUTTING_PLATE_MARGIN_MM.toFixed(1);
@@ -133,6 +147,7 @@ export function DieCutDesigner({ base, input, callbacks, persist, notice, savedM
       </nav>
       <div className="dd-header-actions">
         <button type="button" className="dd-secondary" disabled={tab === "purchase" && purchaseBlocked} title={tab === "purchase" && purchaseBlocked ? text.printBlocked : undefined} onClick={() => { window.print(); }}>{text.printSummary}</button>
+        {draftAction && <button type="button" className="dd-secondary" disabled={saving} onClick={() => { void saveDraft(); }}>{draftAction.label}</button>}
         <button type="button" className="dd-primary" disabled={saving} onClick={() => { void save(); }}>{saving ? text.saving : dirty ? text.saveChanges : text.saved}</button>
       </div>
     </header>

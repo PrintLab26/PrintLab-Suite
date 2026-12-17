@@ -1,5 +1,5 @@
 import { cloneSeed, type FinisherProfile, type PressProfile } from "../../../domain/die-cut/engine";
-import { DieOperationError, type ActiveProfile, type DieAccess, type DieAlert, type DieHistoryEntry, type DieOrder, type DieLibraryProvider, type DieRecord, type PresetPlate } from "../infrastructure/supabaseDieAdapter";
+import { DieOperationError, type ActiveProfile, type DieAccess, type DieAlert, type DieAttachment, type DieHistoryEntry, type DieOrder, type DieLibraryProvider, type DieRecord, type PresetPlate } from "../infrastructure/supabaseDieAdapter";
 import { newDieDesign } from "./libraryModel";
 
 // Test-only in-memory provider for the Die Library screens. TEST ONLY values.
@@ -44,6 +44,12 @@ export function testOrder(overrides: Partial<DieOrder> = {}): DieOrder {
     createdByName: "TEST purchaser", createdAt: "2026-12-17T09:30:00Z", updatedAt: "2026-12-17T09:30:00Z", version: 1, ...overrides };
 }
 
+export function testAttachment(overrides: Partial<DieAttachment> = {}): DieAttachment {
+  return { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", dieTypeId: testRecord().id, logicalName: "Supplier dieline", versionNo: 1, latest: true,
+    fileName: "dieline.pdf", mimeType: "application/pdf", sizeBytes: 245_760, sha256: "a".repeat(64), storagePath: `${testRecord().id}/op.pdf`,
+    uploadedByName: "TEST designer", uploadedAt: "2026-12-17T10:00:00Z", archived: false, archivedAt: null, version: 1, ...overrides };
+}
+
 export class FakeDieProvider implements DieLibraryProvider {
   presets: PresetPlate[] = [
     { presetId: PRESET_ID, presetLabel: "TEST preset 50×30", presetActive: true, dieTypeId: null, dieName: null, winkNumber: null, usableQuantity: null, assignedAt: null },
@@ -51,6 +57,7 @@ export class FakeDieProvider implements DieLibraryProvider {
   ];
   alerts: DieAlert[] = [];
   orders: DieOrder[] = [];
+  attachments: DieAttachment[] = [];
   profiles = testProfiles();
   dies: DieRecord[] = [testRecord()];
   accessValue: DieAccess = { permissionCodes: ["dies.designs_edit", "dies.records_manage", "dies.settings_manage"], mfaVerified: true };
@@ -65,7 +72,9 @@ export class FakeDieProvider implements DieLibraryProvider {
     return failure;
   }
 
+  userId: string | null = "test-user-1";
   access() { return Promise.resolve(this.accessValue); }
+  sessionUserId() { return Promise.resolve(this.userId); }
   listProfiles() { return Promise.resolve(structuredClone(this.profiles)); }
   listDies(includeArchived: boolean) { return Promise.resolve(structuredClone(this.dies.filter((die) => includeArchived || !die.archived))); }
   history(id: string): Promise<DieHistoryEntry[]> {
@@ -202,5 +211,31 @@ export class FakeDieProvider implements DieLibraryProvider {
       else if (!need) this.setAlert(order.alertId, { state: "no_longer_needed" });
     }
     return Promise.resolve(version);
+  }
+  listAttachments(dieId: string, includeArchived: boolean) {
+    return Promise.resolve(structuredClone(this.attachments.filter((item) => item.dieTypeId === dieId && (includeArchived || !item.archived))));
+  }
+  uploadAttachment(input: Parameters<DieLibraryProvider["uploadAttachment"]>[0]) {
+    const failure = this.record("uploadAttachment", { ...input, file: input.file.name });
+    if (failure) return Promise.reject(failure);
+    const key = input.logicalName.trim().toLowerCase();
+    const same = this.attachments.filter((item) => item.dieTypeId === input.dieId && item.logicalName.toLowerCase() === key);
+    const versionNo = same.length + 1;
+    const id = `file-${String(this.attachments.length + 1)}`;
+    this.attachments = [...this.attachments.map((item) => same.includes(item) ? { ...item, latest: false } : item),
+      testAttachment({ id, dieTypeId: input.dieId, logicalName: input.logicalName.trim(), versionNo, fileName: input.file.name, mimeType: input.file.type,
+        sizeBytes: input.file.size, storagePath: `${input.dieId}/${input.operationId}`, uploadedAt: "2026-12-17T11:00:00Z" })];
+    return Promise.resolve(id);
+  }
+  setAttachmentArchived(input: Parameters<DieLibraryProvider["setAttachmentArchived"]>[0]) {
+    const failure = this.record("setAttachmentArchived", input);
+    if (failure) return Promise.reject(failure);
+    this.attachments = this.attachments.map((item) => item.id === input.attachmentId
+      ? { ...item, archived: input.archived, archivedAt: input.archived ? "2026-12-17T12:00:00Z" : null, version: item.version + 1 } : item);
+    return Promise.resolve(input.expectedVersion + 1);
+  }
+  attachmentLink(attachment: DieAttachment) {
+    this.calls.push({ name: "attachmentLink", input: attachment.id });
+    return Promise.resolve(`https://storage.test/signed/${attachment.id}`);
   }
 }

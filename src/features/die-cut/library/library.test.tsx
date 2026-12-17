@@ -1,15 +1,15 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { validateDesignWithLegacy } from "../../../domain/die-cut/legacyNormalize";
 import type { FinisherProfile, PressProfile } from "../../../domain/die-cut/engine";
 import { I18nProvider } from "../../../shared/i18n/I18nProvider";
-import { DieOperationError, dieErrorCode, mapDieRow } from "../infrastructure/supabaseDieAdapter";
+import { DieOperationError, dieErrorCode, mapDieRow, uploadErrorCode } from "../infrastructure/supabaseDieAdapter";
 import DieCreatePage from "./DieCreatePage";
 import DieLibraryPage from "./DieLibraryPage";
 import DieProfilesPage from "./DieProfilesPage";
 import DieRecordDesignerPage from "./DieRecordDesignerPage";
-import { FakeDieProvider, FINISHER_ID, ORDER_ID, PRESET_ID, PRESS_ID, testAlert, testOrder, testProfiles, testRecord } from "./fakeDieProvider";
+import { FakeDieProvider, FINISHER_ID, ORDER_ID, PRESET_ID, PRESS_ID, testAlert, testAttachment, testOrder, testProfiles, testRecord } from "./fakeDieProvider";
 import { designerBaseForRecord, isLowStock, matchesSearch, newDieDesign, parseCount, parseMeasure } from "./libraryModel";
 import { blankForm, formFromProfile, payloadFromForm } from "./profileForm";
 
@@ -503,6 +503,107 @@ describe("die orders and receipts (slice 5)", () => {
     expect(await screen.findByText("0 / 3")).toBeInTheDocument();
     expect(screen.getByText("TEST-PO-1")).toBeInTheDocument();
     for (const name of ["Confirm receipt", "Change order", "Cancel order", "Record order"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  });
+});
+
+describe("die files (slice 6, D-184)", () => {
+  const designer = (provider: FakeDieProvider) => { provider.accessValue = { permissionCodes: ["dies.designs_edit"], mfaVerified: false }; return provider; };
+  const openDetails = async () => {
+    await screen.findByRole("heading", { name: "TEST die 48×196" });
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
+    return screen.findByRole("heading", { name: "Files" });
+  };
+  const pdf = (name = "dieline.pdf", size = 1000) => new File([new Uint8Array(size)], name, { type: "application/pdf" });
+
+  it("maps upload function codes", () => {
+    expect(uploadErrorCode("TOO_LARGE")).toBe("FILE_TOO_LARGE");
+    expect(uploadErrorCode("TYPE_MISMATCH")).toBe("FILE_TYPE");
+    expect(uploadErrorCode("UNSUPPORTED_TYPE")).toBe("FILE_TYPE");
+    expect(uploadErrorCode("PERMISSION_DENIED")).toBe("PERMISSION_DENIED");
+    expect(uploadErrorCode(undefined)).toBe("FAILED");
+    expect(dieErrorCode({ code: "22023", message: "PRINTLAB_INVALID_FILE" })).toBe("FILE_TYPE");
+  });
+
+  it("lists versions and downloads through a private link", async () => {
+    const provider = new FakeDieProvider();
+    provider.accessValue = { permissionCodes: [], mfaVerified: false };
+    provider.attachments = [testAttachment({ id: "v2", versionNo: 2, fileName: "dieline-v2.pdf", sizeBytes: 2_621_440 }),
+      testAttachment({ versionNo: 1, latest: false })];
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    await openDetails();
+    expect(await screen.findByText("dieline-v2.pdf")).toBeInTheDocument();
+    expect(screen.getByText("2.5 MB")).toBeInTheDocument();
+    expect(screen.getByText("240 KB")).toBeInTheDocument();
+    expect(screen.getAllByText("Latest")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Add file" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Archive file" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Download" })[0] as HTMLElement);
+    await waitFor(() => { expect(open).toHaveBeenCalledWith("https://storage.test/signed/v2", "_blank", "noopener"); });
+    open.mockRestore();
+  });
+
+  it("uploads a checked file as the next version of an existing name", async () => {
+    const provider = designer(new FakeDieProvider());
+    provider.attachments = [testAttachment()];
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    await openDetails();
+    fireEvent.click(await screen.findByRole("button", { name: "Add file" }));
+    fireEvent.change(screen.getByLabelText("Name in the library"), { target: { value: "supplier DIELINE" } });
+    expect(screen.getByRole("note")).toHaveTextContent("this becomes its next version");
+    fireEvent.change(screen.getByLabelText("File"), { target: { files: [pdf("dieline.svg")] } });
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("PDF, PNG, JPEG or WebP file of at most 20 MB");
+    fireEvent.change(screen.getByLabelText("File"), { target: { files: [pdf("big.pdf", 20 * 1024 * 1024 + 1)] } });
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("at most 20 MB");
+    fireEvent.change(screen.getByLabelText("File"), { target: { files: [pdf("dieline-v2.pdf")] } });
+    provider.failNext = new DieOperationError("FAILED");
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("will not be applied twice");
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    expect(await screen.findByText("dieline-v2.pdf")).toBeInTheDocument();
+    const [first, second] = provider.calls.filter((call) => call.name === "uploadAttachment").map((call) => call.input as { operationId: string; file: string; logicalName: string });
+    expect(second?.operationId).toBe(first?.operationId);
+    expect(second).toMatchObject({ file: "dieline-v2.pdf", logicalName: "supplier DIELINE", dieId: testRecord().id });
+    expect(provider.attachments.find((item) => item.fileName === "dieline-v2.pdf")?.versionNo).toBe(2);
+  });
+
+  it("shows the server's file-type message", async () => {
+    const provider = designer(new FakeDieProvider());
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    await openDetails();
+    fireEvent.click(await screen.findByRole("button", { name: "Add file" }));
+    fireEvent.change(screen.getByLabelText("Name in the library"), { target: { value: "Proof" } });
+    fireEvent.change(screen.getByLabelText("File"), { target: { files: [pdf("proof.pdf")] } });
+    provider.failNext = new DieOperationError("FILE_TYPE");
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("must really be the type its name says");
+  });
+
+  it("archives a version with a reason and can show archived files", async () => {
+    const provider = designer(new FakeDieProvider());
+    provider.attachments = [testAttachment()];
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    await openDetails();
+    fireEvent.click(await screen.findByRole("button", { name: "Archive file" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Archive file" })[0] as HTMLElement); // the form's submit comes before the list
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a reason.");
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Superseded" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Archive file" })[0] as HTMLElement); // the form's submit comes before the list
+    expect(await screen.findByText("No files yet.")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Show archived files"));
+    expect(await screen.findByRole("button", { name: "Restore file" })).toBeInTheDocument();
+    expect(provider.calls.find((call) => call.name === "setAttachmentArchived")).toMatchObject({ input: { archived: true, reason: "Superseded", expectedVersion: 1 } });
+  });
+
+  it("offers no upload on an archived die", async () => {
+    const provider = designer(new FakeDieProvider());
+    provider.dies = [testRecord({ archived: true })];
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    fireEvent.click(await screen.findByLabelText("Show archived"));
+    await openDetails();
+    expect(screen.queryByRole("button", { name: "Add file" })).not.toBeInTheDocument();
   });
 });
 

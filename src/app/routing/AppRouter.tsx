@@ -33,6 +33,7 @@ const DieLibraryPage = lazy(() => import("../../features/die-cut/library/DieLibr
 const DieCreatePage = lazy(() => import("../../features/die-cut/library/DieCreatePage"));
 const DieProfilesPage = lazy(() => import("../../features/die-cut/library/DieProfilesPage"));
 const DieRecordDesignerPage = lazy(() => import("../../features/die-cut/library/DieRecordDesignerPage"));
+const DieDraftsPage = lazy(() => import("../../features/die-cut/drafts/DieDraftsPage"));
 const dieFallback = <p role="status">Loading…</p>;
 
 export function AppRouter() {
@@ -47,6 +48,7 @@ export function AppRouter() {
       <Route path="/dies/profiles" element={<ProtectedAccessGate permissionCode="dies.settings_manage"><Suspense fallback={dieFallback}><DieProfilesPage /></Suspense></ProtectedAccessGate>} />
       <Route path="/dies/designer" element={<Suspense fallback={dieFallback}><DieCutDesignerPage /></Suspense>} />
       <Route path="/dies/designer/:id" element={<Suspense fallback={dieFallback}><DieRecordDesignerPage /></Suspense>} />
+      <Route path="/dies/drafts" element={<Suspense fallback={dieFallback}><DieDraftsPage /></Suspense>} />
       <Route path="/access-management" element={<ProtectedAccessGate><AccessManagementPage /></ProtectedAccessGate>} />
       <Route path="/owner-emergency-recovery" element={<OwnerEmergencyRecoveryPage />} />
       <Route path="/owner-security" element={<ProtectedAccessGate><OwnerSecurityPage /></ProtectedAccessGate>} />
