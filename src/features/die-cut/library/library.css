@@ -107,3 +107,6 @@ html[data-theme="dark"] .dl-notice { border-color: #e0a526; color: #e0a526; }
 .dl-alert-ordered { border-left-color: var(--cyan-accessible); }
 .dl-alert-no_longer_needed { border-left-color: var(--muted); }
 html[data-theme="dark"] .dl-alert-needs_ordering { border-left-color: #e0a526; }
+
+/* Slice 5: the alert's supplier order. */
+.dl-order { padding-top: 4px; border-top: 1px dashed var(--line); }

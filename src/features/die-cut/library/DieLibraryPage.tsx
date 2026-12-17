@@ -2,20 +2,21 @@ import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
 import { Link } from "react-router-dom";
 import "./library.css";
 import {
-  DieOperationError, type DamagedOutcome, type DieAccess, type DieAlert, type DieHistoryEntry, type DieLibraryProvider, type DieRecord, type PresetPlate,
+  DieOperationError, type DamagedOutcome, type DieAccess, type DieAlert, type DieHistoryEntry, type DieLibraryProvider, type DieOrder, type DieRecord, type PresetPlate,
 } from "../infrastructure/supabaseDieAdapter";
 import { isLowStock, matchesSearch, parseCount } from "./libraryModel";
 import { useLibraryText, type LibraryText } from "./libraryText";
 import { createDefaultDieProvider, errorMessage } from "./libraryProvider";
 import { useI18n } from "../../../shared/i18n/I18nContext";
 
-interface Loaded { dies: DieRecord[]; access: DieAccess; presets: PresetPlate[]; alerts: DieAlert[] }
+interface Loaded { dies: DieRecord[]; access: DieAccess; presets: PresetPlate[]; alerts: DieAlert[]; orders: DieOrder[] }
 type LoadState = { status: "loading" } | { status: "failed" } | ({ status: "ready" } & Loaded);
 
 async function loadAll(provider: DieLibraryProvider, includeArchived: boolean): Promise<Loaded> {
   // Active dies are always loaded so the damaged-plate switch list is complete.
-  const [dies, access, presets, alerts] = await Promise.all([provider.listDies(true), provider.access(), provider.listPresetPlates(), provider.listAlerts(false)]);
-  return { dies: includeArchived ? dies : dies.filter((die) => !die.archived), access, presets, alerts };
+  const [dies, access, presets, alerts, orders] = await Promise.all([
+    provider.listDies(true), provider.access(), provider.listPresetPlates(), provider.listAlerts(false), provider.listOrders(false)]);
+  return { dies: includeArchived ? dies : dies.filter((die) => !die.archived), access, presets, alerts, orders };
 }
 
 function useLocale() {
@@ -23,9 +24,9 @@ function useLocale() {
   return language === "da" ? "da-DK" : "en-GB";
 }
 
-// Die Library (slices 3–4, architecture §9–§11): list, search, purchase alerts,
-// plate assignments, damaged-plate flows, corrections, archive/restore,
-// threshold and history. Any signed-in user can view and acknowledge (D-182);
+// Die Library (slices 3–5, architecture §9–§11): list, search, purchase alerts
+// with their supplier orders and receipts, plate assignments, damaged-plate
+// flows, corrections, archive/restore, threshold and history. Any signed-in user can view and acknowledge (D-182);
 // changes are offered only to holders of the matching permission and are
 // enforced server-side.
 export default function DieLibraryPage({ provider: given }: { provider?: DieLibraryProvider | null }) {
@@ -60,7 +61,8 @@ export default function DieLibraryPage({ provider: given }: { provider?: DieLibr
         {can("dies.settings_manage") && <Link className="dl-button" to="/dies/profiles">{text.machineProfiles}</Link>}
       </div>
     </div>
-    {state.status === "ready" && provider && <AlertsPanel alerts={state.alerts} provider={provider} canClose={can("dies.orders_manage")} onChanged={load} />}
+    {state.status === "ready" && provider && <AlertsPanel alerts={state.alerts} orders={state.orders} provider={provider}
+      canOrder={can("dies.orders_manage")} canReceive={can("dies.receive")} onChanged={load} />}
     <div className="dl-filters">
       <label className="dl-field"><span>{text.search}</span><input type="search" value={query} onChange={(event) => { setQuery(event.target.value); }} /></label>
       <label className="dl-check"><input type="checkbox" checked={includeArchived} onChange={(event) => { setIncludeArchived(event.target.checked); }} /> {text.showArchived}</label>
@@ -97,59 +99,146 @@ export default function DieLibraryPage({ provider: given }: { provider?: DieLibr
 }
 
 function stateLabel(text: LibraryText, state: DieAlert["state"]) {
-  return state === "needs_ordering" ? text.needsOrdering : state === "ordered" ? text.ordered : state === "no_longer_needed" ? text.noLongerNeeded : text.closedState;
+  return state === "needs_ordering" ? text.needsOrdering : state === "ordered" ? text.ordered : state === "no_longer_needed" ? text.noLongerNeeded
+    : state === "resolved" ? text.resolvedState : text.closedState;
 }
 
-function AlertsPanel({ alerts, provider, canClose, onChanged }: { alerts: DieAlert[]; provider: DieLibraryProvider; canClose: boolean; onChanged: () => Promise<void> }) {
+/** Formats a calendar date (YYYY-MM-DD) without shifting it through UTC. */
+function formatDate(value: string, locale: string) {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year ?? 1970, (month ?? 1) - 1, day ?? 1).toLocaleDateString(locale);
+}
+
+function AlertsPanel({ alerts, orders, provider, canOrder, canReceive, onChanged }: {
+  alerts: DieAlert[]; orders: DieOrder[]; provider: DieLibraryProvider; canOrder: boolean; canReceive: boolean; onChanged: () => Promise<void>;
+}) {
   const text = useLibraryText();
-  const locale = useLocale();
-  const [closing, setClosing] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-
-  async function run(action: () => Promise<number>) {
-    setBusy(true); setMessage("");
-    try { await action(); setClosing(null); setReason(""); await onChanged(); } catch (error) { setMessage(errorMessage(text, error)); } finally { setBusy(false); }
-  }
-
   return <section className="dl-panel dl-alerts" aria-labelledby="dl-alerts-title">
     <h2 id="dl-alerts-title">{text.alertsTitle}</h2>
     <p className="dl-muted-text">{text.alertsLead}</p>
     {alerts.length === 0 && <p>{text.noAlerts}</p>}
     {alerts.length > 0 && <ul className="dl-alert-list">
-      {alerts.map((alert) => <li key={alert.id} className={`dl-alert dl-alert-${alert.state}`}>
-        <div className="dl-alert-main">
-          <p><strong>{alert.dieName}</strong> · {text.wink} {alert.winkNumber}</p>
-          <p className="dl-meta">
-            <span className={`dl-badge ${alert.state === "needs_ordering" ? "dl-warn" : "dl-muted"}`}>{stateLabel(text, alert.state)}</span>
-            <span>{text.quantity}: <strong>{alert.usableQuantity}</strong></span>
-            <span>{text.threshold}: <strong>{alert.lowStockThreshold}</strong></span>
-            <span>{text.flagged}: <time dateTime={alert.flaggedAt}>{new Date(alert.flaggedAt).toLocaleString(locale)}</time></span>
-            <span>{alert.acknowledgedByName ? `${text.acknowledgedBy} ${alert.acknowledgedByName}` : text.notAcknowledged}</span>
-          </p>
-        </div>
-        <div className="dl-card-actions">
-          {(alert.state === "needs_ordering" || alert.state === "ordered") && !alert.acknowledgedAt &&
-            <button type="button" className="dl-button" disabled={busy} onClick={() => { void run(() => provider.acknowledgeAlert({ alertId: alert.id, expectedVersion: alert.version })); }}>{text.acknowledge}</button>}
-          {alert.state === "no_longer_needed" && canClose &&
-            <button type="button" className="dl-button" disabled={busy} onClick={() => { setClosing(alert.id); setMessage(""); }}>{text.closeAlert}</button>}
-        </div>
-        {closing === alert.id && <form className="dl-form" onSubmit={(event) => {
-          event.preventDefault();
-          if (!reason.trim()) { setMessage(text.reasonRequired); return; }
-          void run(() => provider.closeAlert({ alertId: alert.id, expectedVersion: alert.version, reason: reason.trim() }));
-        }}>
-          <label className="dl-field"><span>{text.reason}</span><input value={reason} maxLength={500} onChange={(event) => { setReason(event.target.value); }} /></label>
-          <div className="dl-card-actions">
-            <button type="submit" className="dl-button dl-primary" disabled={busy}>{text.closeAlert}</button>
-            <button type="button" className="dl-button" disabled={busy} onClick={() => { setClosing(null); setMessage(""); }}>{text.cancel}</button>
-          </div>
-        </form>}
-      </li>)}
+      {alerts.map((alert) => <AlertCard key={alert.id} alert={alert} order={orders.find((order) => order.alertId === alert.id)} provider={provider}
+        canOrder={canOrder} canReceive={canReceive} onChanged={onChanged} />)}
     </ul>}
-    {message && <p role="alert" className="dl-error">{message}</p>}
   </section>;
+}
+
+type AlertMode = "none" | "close" | "order" | "edit" | "receive" | "cancel" | "remainder";
+
+function AlertCard({ alert, order, provider, canOrder, canReceive, onChanged }: {
+  alert: DieAlert; order: DieOrder | undefined; provider: DieLibraryProvider; canOrder: boolean; canReceive: boolean; onChanged: () => Promise<void>;
+}) {
+  const text = useLibraryText();
+  const locale = useLocale();
+  const [mode, setMode] = useState<AlertMode>("none");
+  // One operation id per opened form: an uncertain retry reuses it and never records or receives twice.
+  const [operationId, setOperationId] = useState(() => crypto.randomUUID());
+  const [quantity, setQuantity] = useState("");
+  const [date, setDate] = useState("");
+  const [reference, setReference] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  function open(next: AlertMode) {
+    setMode(next); setMessage(""); setReason(""); setOperationId(crypto.randomUUID());
+    setQuantity(next === "edit" && order ? String(order.orderedQuantity) : next === "receive" && order ? String(order.outstandingQuantity) : "");
+    setDate(next === "edit" && order ? order.expectedDate : "");
+    setReference(next === "edit" && order ? order.reference ?? "" : "");
+  }
+
+  async function submit(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const count = parseCount(quantity);
+    const note = reason.trim();
+    const ref = reference.trim() || null;
+    if ((mode === "order" || mode === "edit") && (count === null || count < 1 || !date)) { setMessage(text.orderInvalid); return; }
+    if (mode === "receive" && (count === null || count < 1 || !order || count > order.outstandingQuantity)) { setMessage(text.receiptInvalid); return; }
+    if ((mode === "close" || mode === "cancel" || mode === "remainder") && !note) { setMessage(text.reasonRequired); return; }
+    setBusy(true); setMessage("");
+    try {
+      if (mode === "close") await provider.closeAlert({ alertId: alert.id, expectedVersion: alert.version, reason: note });
+      else if (mode === "order" && count !== null) {
+        await provider.recordOrder({ operationId, alertId: alert.id, alertExpectedVersion: alert.version, quantity: count, expectedDate: date, reference: ref });
+      } else if (order && mode === "edit" && count !== null) {
+        await provider.editOrder({ orderId: order.id, expectedVersion: order.version, quantity: count, expectedDate: date, reference: ref, reason: note || null });
+      } else if (order && mode === "receive" && count !== null) {
+        await provider.confirmReceipt({ operationId, orderId: order.id, expectedVersion: order.version, quantity: count, note: note || null });
+      } else if (order && mode === "cancel") await provider.cancelOrder({ orderId: order.id, expectedVersion: order.version, reason: note });
+      else if (order && mode === "remainder") await provider.closeOrderRemainder({ orderId: order.id, expectedVersion: order.version, reason: note });
+      setMode("none");
+      await onChanged();
+    } catch (error) {
+      const code = error instanceof DieOperationError ? error.code : "FAILED";
+      setMessage(code === "PERMISSION_DENIED" && mode !== "receive" ? text.needsMfa : code === "FAILED" && (mode === "order" || mode === "receive") ? text.uncertain
+        : errorMessage(text, error));
+    } finally { setBusy(false); }
+  }
+
+  async function acknowledge() {
+    setBusy(true); setMessage("");
+    try { await provider.acknowledgeAlert({ alertId: alert.id, expectedVersion: alert.version }); await onChanged(); }
+    catch (error) { setMessage(errorMessage(text, error)); } finally { setBusy(false); }
+  }
+
+  const submitLabel = mode === "close" ? text.closeAlert : mode === "order" ? text.recordOrder : mode === "receive" ? text.confirmReceipt
+    : mode === "cancel" ? text.cancelOrder : mode === "remainder" ? text.closeRemainder : text.confirm;
+  const button = (next: AlertMode, label: string) =>
+    <button type="button" className="dl-button" disabled={busy} aria-expanded={mode === next} onClick={() => { open(next); }}>{label}</button>;
+  const received = parseCount(quantity);
+  return <li className={`dl-alert dl-alert-${alert.state}`}>
+    <div className="dl-alert-main">
+      <p><strong>{alert.dieName}</strong> · {text.wink} {alert.winkNumber}</p>
+      <p className="dl-meta">
+        <span className={`dl-badge ${alert.state === "needs_ordering" ? "dl-warn" : "dl-muted"}`}>{stateLabel(text, alert.state)}</span>
+        <span>{text.quantity}: <strong>{alert.usableQuantity}</strong></span>
+        <span>{text.threshold}: <strong>{alert.lowStockThreshold}</strong></span>
+        <span>{text.flagged}: <time dateTime={alert.flaggedAt}>{new Date(alert.flaggedAt).toLocaleString(locale)}</time></span>
+        <span>{alert.acknowledgedByName ? `${text.acknowledgedBy} ${alert.acknowledgedByName}` : text.notAcknowledged}</span>
+      </p>
+      {order && <p className="dl-meta dl-order">
+        <strong>{text.orderTitle}</strong>
+        <span>{text.orderReceived}: <strong>{order.receivedQuantity} / {order.orderedQuantity}</strong></span>
+        <span>{text.outstanding}: <strong>{order.outstandingQuantity}</strong></span>
+        <span>{text.expectedDate}: <time dateTime={order.expectedDate}>{formatDate(order.expectedDate, locale)}</time></span>
+        {order.overdue && <span className="dl-badge dl-warn">{text.overdue}</span>}
+        {order.reference && <span>{order.reference}</span>}
+        <span>{text.recordedBy} {order.createdByName}</span>
+      </p>}
+    </div>
+    <div className="dl-card-actions">
+      {(alert.state === "needs_ordering" || alert.state === "ordered") && !alert.acknowledgedAt &&
+        <button type="button" className="dl-button" disabled={busy} onClick={() => { void acknowledge(); }}>{text.acknowledge}</button>}
+      {canOrder && alert.state === "needs_ordering" && !order && button("order", text.recordOrder)}
+      {canReceive && order && button("receive", text.confirmReceipt)}
+      {canOrder && order && button("edit", text.changeOrder)}
+      {canOrder && order && (order.receivedQuantity === 0 ? button("cancel", text.cancelOrder) : button("remainder", text.closeRemainder))}
+      {canOrder && alert.state === "no_longer_needed" && !order && button("close", text.closeAlert)}
+    </div>
+    {mode !== "none" && <form className="dl-form" onSubmit={(event) => { void submit(event); }}>
+      {mode === "order" && <p className="dl-notice" role="note">{text.orderLead}</p>}
+      {mode === "receive" && order && <>
+        <p className="dl-notice" role="note">{text.receiptLead}</p>
+        <p className="dl-meta"><span>{text.outstanding}: <strong>{order.outstandingQuantity}</strong></span>
+          <span>{text.quantityChange}: <strong>{alert.usableQuantity} → {alert.usableQuantity + (received ?? 0)}</strong></span></p>
+      </>}
+      {mode === "remainder" && <p className="dl-notice" role="note">{text.closeRemainderLead}</p>}
+      {(mode === "order" || mode === "edit") && <>
+        <label className="dl-field"><span>{text.orderQuantity}</span><input inputMode="numeric" value={quantity} onChange={(event) => { setQuantity(event.target.value); }} /></label>
+        <label className="dl-field"><span>{text.expectedDate}</span><input type="date" value={date} onChange={(event) => { setDate(event.target.value); }} /></label>
+        <label className="dl-field"><span>{text.reference}</span><input value={reference} maxLength={120} onChange={(event) => { setReference(event.target.value); }} /></label>
+      </>}
+      {mode === "receive" && <label className="dl-field"><span>{text.receivedQuantity}</span><input inputMode="numeric" value={quantity} onChange={(event) => { setQuantity(event.target.value); }} /></label>}
+      {mode !== "order" && <label className="dl-field"><span>{mode === "receive" ? text.receiptNote : mode === "edit" ? text.optionalReason : text.reason}</span>
+        <input value={reason} maxLength={500} onChange={(event) => { setReason(event.target.value); }} /></label>}
+      <div className="dl-card-actions">
+        <button type="submit" className="dl-button dl-primary" disabled={busy}>{submitLabel}</button>
+        <button type="button" className="dl-button" disabled={busy} onClick={() => { setMode("none"); setMessage(""); }}>{text.cancel}</button>
+      </div>
+    </form>}
+    {message && <p role="alert" className="dl-error">{message}</p>}
+  </li>;
 }
 
 type Mode = "none" | "archive" | "threshold" | "assign" | "remove" | "damaged" | "correct";
@@ -263,6 +352,8 @@ function DieDetails({ die, preset, loaded, provider, can, onChanged }: {
         <time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString(locale)}</time>
         <strong>{text.actionNames[entry.action] ?? entry.action}</strong>
         {entry.entryKind === "quantity" && <span>{entry.quantityBefore} → {entry.quantityAfter}</span>}
+        {entry.entryKind === "order" && entry.quantityAfter !== null && <span>{entry.quantityBefore !== null && entry.quantityBefore !== entry.quantityAfter
+          ? `${String(entry.quantityBefore)} → ` : ""}{entry.quantityAfter}</span>}
         {entry.action === "threshold" && <span>{entry.thresholdBefore} → {entry.thresholdAfter}</span>}
         <span>{entry.actorName}</span>
         {entry.reason && <span className="dl-reason">{entry.reason}</span>}

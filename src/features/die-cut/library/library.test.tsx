@@ -9,7 +9,7 @@ import DieCreatePage from "./DieCreatePage";
 import DieLibraryPage from "./DieLibraryPage";
 import DieProfilesPage from "./DieProfilesPage";
 import DieRecordDesignerPage from "./DieRecordDesignerPage";
-import { FakeDieProvider, FINISHER_ID, PRESET_ID, PRESS_ID, testAlert, testProfiles, testRecord } from "./fakeDieProvider";
+import { FakeDieProvider, FINISHER_ID, ORDER_ID, PRESET_ID, PRESS_ID, testAlert, testOrder, testProfiles, testRecord } from "./fakeDieProvider";
 import { designerBaseForRecord, isLowStock, matchesSearch, newDieDesign, parseCount, parseMeasure } from "./libraryModel";
 import { blankForm, formFromProfile, payloadFromForm } from "./profileForm";
 
@@ -86,6 +86,9 @@ describe("die adapter mapping", () => {
     expect(dieErrorCode({ code: "22023", message: "PRINTLAB_INVALID_DIE" })).toBe("INVALID");
     expect(dieErrorCode({ code: "23505", message: "PRINTLAB_PLATE_ASSIGNED" })).toBe("ASSIGNED");
     expect(dieErrorCode({ code: "22023", message: "PRINTLAB_NO_SPARE" })).toBe("NO_SPARE");
+    expect(dieErrorCode({ code: "22023", message: "PRINTLAB_ORDER_OPEN" })).toBe("ORDER_OPEN");
+    expect(dieErrorCode({ code: "22023", message: "PRINTLAB_BELOW_RECEIVED" })).toBe("BELOW_RECEIVED");
+    expect(dieErrorCode({ code: "22023", message: "PRINTLAB_EXCEEDS_OUTSTANDING" })).toBe("EXCEEDS_OUTSTANDING");
     expect(dieErrorCode({ message: "network" })).toBe("FAILED");
   });
 
@@ -381,6 +384,125 @@ describe("die plates and alerts (slice 4)", () => {
     expect(await screen.findByText("No longer needed")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close alert" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Acknowledge" })).not.toBeInTheDocument();
+  });
+});
+
+describe("die orders and receipts (slice 5)", () => {
+  const purchaser = (provider: FakeDieProvider) => { provider.accessValue = { permissionCodes: ["dies.orders_manage"], mfaVerified: true }; return provider; };
+  const receiver = (provider: FakeDieProvider) => { provider.accessValue = { permissionCodes: ["dies.receive"], mfaVerified: false }; return provider; };
+  const withOrder = (provider: FakeDieProvider, order = testOrder()) => {
+    provider.dies = [testRecord({ usableQuantity: 1 })];
+    provider.alerts = [testAlert({ state: "ordered" })];
+    provider.orders = [order];
+    return provider;
+  };
+
+  it("records an order against a Needs ordering alert", async () => {
+    const provider = purchaser(new FakeDieProvider());
+    provider.alerts = [testAlert()];
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Record order" }));
+    expect(screen.getByRole("note")).toHaveTextContent("PrintLab sends nothing to the supplier");
+    fireEvent.change(screen.getByLabelText("Ordered plates"), { target: { value: "0" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Record order" }).at(-1) as HTMLElement);
+    expect(await screen.findByRole("alert")).toHaveTextContent("1 or more and an expected delivery date");
+    fireEvent.change(screen.getByLabelText("Ordered plates"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Expected delivery"), { target: { value: "2026-12-24" } });
+    fireEvent.change(screen.getByLabelText("Supplier reference (optional)"), { target: { value: " TEST-PO-9 " } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Record order" }).at(-1) as HTMLElement);
+    expect(await screen.findByText("Ordered")).toBeInTheDocument();
+    expect(screen.getByText("0 / 3")).toBeInTheDocument();
+    expect(provider.calls[0]).toMatchObject({ name: "recordOrder", input: { alertId: testAlert().id, alertExpectedVersion: 1, quantity: 3, expectedDate: "2026-12-24", reference: "TEST-PO-9" } });
+    expect(screen.queryByRole("button", { name: "Record order" })).not.toBeInTheDocument();
+  });
+
+  it("confirms a partial receipt and keeps the request id for an uncertain retry", async () => {
+    const provider = receiver(withOrder(new FakeDieProvider()));
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm receipt" }));
+    expect(screen.queryByRole("button", { name: "Change order" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Plates received")).toHaveValue("3");
+    fireEvent.change(screen.getByLabelText("Plates received"), { target: { value: "4" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Confirm receipt" }).at(-1) as HTMLElement);
+    expect(await screen.findByRole("alert")).toHaveTextContent("from 1 up to the outstanding plates");
+    fireEvent.change(screen.getByLabelText("Plates received"), { target: { value: "2" } });
+    expect(screen.getByText("1 → 3")).toBeInTheDocument();
+    provider.failNext = new DieOperationError("FAILED");
+    fireEvent.click(screen.getAllByRole("button", { name: "Confirm receipt" }).at(-1) as HTMLElement);
+    expect(await screen.findByRole("alert")).toHaveTextContent("will not be applied twice");
+    fireEvent.click(screen.getAllByRole("button", { name: "Confirm receipt" }).at(-1) as HTMLElement);
+    expect(await screen.findByText("2 / 3")).toBeInTheDocument();
+    const [first, second] = provider.calls.map((call) => call.input as { operationId: string; quantity: number; orderId: string });
+    expect(second?.operationId).toBe(first?.operationId);
+    expect(second).toMatchObject({ orderId: ORDER_ID, quantity: 2 });
+  });
+
+  it("shows an overdue order and lets a purchaser change it", async () => {
+    const provider = purchaser(withOrder(new FakeDieProvider(), testOrder({ overdue: true, expectedDate: "2026-12-10" })));
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    expect(await screen.findByText("Overdue")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirm receipt" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Change order" }));
+    expect(screen.getByLabelText("Ordered plates")).toHaveValue("3");
+    expect(screen.getByLabelText("Expected delivery")).toHaveValue("2026-12-10");
+    fireEvent.change(screen.getByLabelText("Expected delivery"), { target: { value: "2026-12-30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => { expect(provider.calls).toHaveLength(1); });
+    expect(provider.calls[0]).toMatchObject({ name: "editOrder", input: { orderId: ORDER_ID, expectedVersion: 1, quantity: 3, expectedDate: "2026-12-30", reference: "TEST-PO-1", reason: null } });
+  });
+
+  it("shows the server's below-received message", async () => {
+    const provider = purchaser(withOrder(new FakeDieProvider(), testOrder({ receivedQuantity: 1, outstandingQuantity: 2 })));
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Change order" }));
+    fireEvent.change(screen.getByLabelText("Ordered plates"), { target: { value: "1" } });
+    provider.failNext = new DieOperationError("BELOW_RECEIVED");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("close its remainder");
+  });
+
+  it("cancels an unreceived order with a reason and returns to Needs ordering", async () => {
+    const provider = purchaser(withOrder(new FakeDieProvider()));
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    expect(await screen.findByRole("button", { name: "Cancel order" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close remainder" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel order" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Cancel order" }).at(-1) as HTMLElement);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a reason.");
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Supplier cannot deliver" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Cancel order" }).at(-1) as HTMLElement);
+    expect(await screen.findByText("Needs ordering")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Record order" })).toBeInTheDocument();
+    expect(provider.calls[0]).toMatchObject({ name: "cancelOrder", input: { orderId: ORDER_ID, reason: "Supplier cannot deliver" } });
+  });
+
+  it("offers closing the remainder of a partly received order", async () => {
+    const provider = purchaser(withOrder(new FakeDieProvider(), testOrder({ receivedQuantity: 1, outstandingQuantity: 2 })));
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Close remainder" }));
+    expect(screen.getByRole("note")).toHaveTextContent("already received stay in stock");
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Backordered" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Close remainder" }).at(-1) as HTMLElement);
+    await waitFor(() => { expect(provider.calls).toHaveLength(1); });
+    expect(provider.calls[0]).toMatchObject({ name: "closeOrderRemainder", input: { reason: "Backordered" } });
+  });
+
+  it("hides closing a no-longer-needed alert while its order is open", async () => {
+    const provider = purchaser(withOrder(new FakeDieProvider()));
+    provider.alerts = [testAlert({ state: "no_longer_needed" })];
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    expect(await screen.findByText("No longer needed")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close alert" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel order" })).toBeInTheDocument();
+  });
+
+  it("gives viewers the order status without order or receipt actions", async () => {
+    const provider = withOrder(new FakeDieProvider());
+    provider.accessValue = { permissionCodes: [], mfaVerified: false };
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    expect(await screen.findByText("0 / 3")).toBeInTheDocument();
+    expect(screen.getByText("TEST-PO-1")).toBeInTheDocument();
+    for (const name of ["Confirm receipt", "Change order", "Cancel order", "Record order"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   });
 });
 

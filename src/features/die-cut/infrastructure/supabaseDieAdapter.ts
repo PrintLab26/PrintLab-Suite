@@ -4,7 +4,7 @@ import type { DieSpecification, FinisherProfile, PressProfile } from "../../../d
 // Slice 3 server adapter for the Die Library (architecture §5). Every call goes
 // through the security-definer RPCs in 20261217090000_die_library_foundation.sql.
 
-export type DieErrorCode = "PERMISSION_DENIED" | "STALE" | "DUPLICATE" | "ASSIGNED" | "NO_SPARE" | "INVALID" | "CONFLICT" | "FAILED";
+export type DieErrorCode = "PERMISSION_DENIED" | "STALE" | "DUPLICATE" | "ASSIGNED" | "NO_SPARE" | "ORDER_OPEN" | "BELOW_RECEIVED" | "EXCEEDS_OUTSTANDING" | "INVALID" | "CONFLICT" | "FAILED";
 
 export class DieOperationError extends Error {
   constructor(readonly code: DieErrorCode) { super(code); }
@@ -52,8 +52,17 @@ export interface PresetPlate {
 
 export type DamagedOutcome = "same" | "none" | "switch";
 
+export type DieOrderStatus = "open" | "received" | "cancelled" | "remainder_closed";
+
+/** A supplier order recorded after ordering externally (D-180, D-196); overdue is derived by the server. */
+export interface DieOrder {
+  id: string; alertId: string; dieTypeId: string; dieName: string; winkNumber: string; orderedQuantity: number; receivedQuantity: number;
+  outstandingQuantity: number; expectedDate: string; overdue: boolean; reference: string | null; status: DieOrderStatus; closeReason: string | null;
+  createdByName: string; createdAt: string; updatedAt: string; version: number;
+}
+
 export interface DieHistoryEntry {
-  entryKind: "record" | "quantity" | "plate" | "alert";
+  entryKind: "record" | "quantity" | "plate" | "alert" | "order";
   action: string;
   recordVersion: number | null;
   quantityBefore: number | null;
@@ -86,6 +95,12 @@ export interface DieLibraryProvider {
   correctQuantity(input: { operationId: string; dieId: string; expectedVersion: number; newQuantity: number; reason: string }): Promise<number>;
   acknowledgeAlert(input: { alertId: string; expectedVersion: number }): Promise<number>;
   closeAlert(input: { alertId: string; expectedVersion: number; reason: string }): Promise<number>;
+  listOrders(includeClosed: boolean): Promise<DieOrder[]>;
+  recordOrder(input: { operationId: string; alertId: string; alertExpectedVersion: number; quantity: number; expectedDate: string; reference: string | null }): Promise<string>;
+  editOrder(input: { orderId: string; expectedVersion: number; quantity: number; expectedDate: string; reference: string | null; reason: string | null }): Promise<number>;
+  cancelOrder(input: { orderId: string; expectedVersion: number; reason: string }): Promise<number>;
+  closeOrderRemainder(input: { orderId: string; expectedVersion: number; reason: string }): Promise<number>;
+  confirmReceipt(input: { operationId: string; orderId: string; expectedVersion: number; quantity: number; note: string | null }): Promise<number>;
 }
 
 export function dieErrorCode(error: { code?: string; message?: string } | null | undefined): DieErrorCode {
@@ -95,6 +110,9 @@ export function dieErrorCode(error: { code?: string; message?: string } | null |
   if (message.includes("PRINTLAB_DIE_DUPLICATE")) return "DUPLICATE";
   if (message.includes("PRINTLAB_PLATE_ASSIGNED")) return "ASSIGNED";
   if (message.includes("PRINTLAB_NO_SPARE")) return "NO_SPARE";
+  if (message.includes("PRINTLAB_ORDER_OPEN")) return "ORDER_OPEN";
+  if (message.includes("PRINTLAB_BELOW_RECEIVED")) return "BELOW_RECEIVED";
+  if (message.includes("PRINTLAB_EXCEEDS_OUTSTANDING")) return "EXCEEDS_OUTSTANDING";
   if (message.includes("PRINTLAB_OPERATION_CONFLICT")) return "CONFLICT";
   if (message.includes("PRINTLAB_INVALID_DIE") || message.includes("PRINTLAB_INVALID_PROFILE")) return "INVALID";
   return "FAILED";
@@ -115,8 +133,13 @@ interface PresetPlateRow {
   preset_id: string; preset_label: string; preset_active: boolean; die_type_id: string | null; die_name: string | null; wink_number: string | null;
   usable_quantity: number | null; assigned_at: string | null;
 }
+interface OrderRow {
+  id: string; alert_id: string; die_type_id: string; die_name: string; wink_number: string; ordered_quantity: number; received_quantity: number;
+  outstanding_quantity: number; expected_date: string; overdue: boolean; reference: string | null; status: DieOrderStatus; close_reason: string | null;
+  created_by_name: string; created_at: string; updated_at: string; version: number | string;
+}
 interface HistoryRow {
-  entry_kind: "record" | "quantity" | "plate" | "alert"; action: string; record_version: number | string | null; quantity_before: number | null; quantity_after: number | null;
+  entry_kind: "record" | "quantity" | "plate" | "alert" | "order"; action: string; record_version: number | string | null; quantity_before: number | null; quantity_after: number | null;
   threshold_before: number | null; threshold_after: number | null; reason: string | null; actor_name: string; created_at: string;
 }
 
@@ -226,6 +249,44 @@ export class SupabaseDieAdapter implements DieLibraryProvider {
 
   async closeAlert(input: Parameters<DieLibraryProvider["closeAlert"]>[0]): Promise<number> {
     return Number(await this.call<number | string>("close_die_alert", { p_alert_id: input.alertId, p_expected_version: input.expectedVersion, p_reason: input.reason }));
+  }
+
+  async listOrders(includeClosed: boolean): Promise<DieOrder[]> {
+    const rows = await this.call<OrderRow[]>("list_die_orders", { p_include_closed: includeClosed });
+    return rows.map((row) => ({
+      id: row.id, alertId: row.alert_id, dieTypeId: row.die_type_id, dieName: row.die_name, winkNumber: row.wink_number, orderedQuantity: row.ordered_quantity,
+      receivedQuantity: row.received_quantity, outstandingQuantity: row.outstanding_quantity, expectedDate: row.expected_date, overdue: row.overdue,
+      reference: row.reference, status: row.status, closeReason: row.close_reason, createdByName: row.created_by_name, createdAt: row.created_at,
+      updatedAt: row.updated_at, version: Number(row.version),
+    }));
+  }
+
+  async recordOrder(input: Parameters<DieLibraryProvider["recordOrder"]>[0]): Promise<string> {
+    return this.call<string>("record_die_order", {
+      p_operation_id: input.operationId, p_alert_id: input.alertId, p_alert_expected_version: input.alertExpectedVersion, p_quantity: input.quantity,
+      p_expected_date: input.expectedDate, p_reference: input.reference,
+    });
+  }
+
+  async editOrder(input: Parameters<DieLibraryProvider["editOrder"]>[0]): Promise<number> {
+    return Number(await this.call<number | string>("edit_die_order", {
+      p_order_id: input.orderId, p_expected_version: input.expectedVersion, p_quantity: input.quantity, p_expected_date: input.expectedDate,
+      p_reference: input.reference, p_reason: input.reason,
+    }));
+  }
+
+  async cancelOrder(input: Parameters<DieLibraryProvider["cancelOrder"]>[0]): Promise<number> {
+    return Number(await this.call<number | string>("cancel_die_order", { p_order_id: input.orderId, p_expected_version: input.expectedVersion, p_reason: input.reason }));
+  }
+
+  async closeOrderRemainder(input: Parameters<DieLibraryProvider["closeOrderRemainder"]>[0]): Promise<number> {
+    return Number(await this.call<number | string>("close_die_order_remainder", { p_order_id: input.orderId, p_expected_version: input.expectedVersion, p_reason: input.reason }));
+  }
+
+  async confirmReceipt(input: Parameters<DieLibraryProvider["confirmReceipt"]>[0]): Promise<number> {
+    return Number(await this.call<number | string>("confirm_die_receipt", {
+      p_operation_id: input.operationId, p_order_id: input.orderId, p_expected_version: input.expectedVersion, p_quantity: input.quantity, p_note: input.note,
+    }));
   }
 
   async history(id: string): Promise<DieHistoryEntry[]> {
