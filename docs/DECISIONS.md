@@ -1,5 +1,9 @@
 # Decision Log
 
+## D-202 — Die slice 7 acceptance runs locally first
+
+- Date: 2026-12-17. The owner chose to build die slice 7 (synthetic acceptance) locally first: two-session concurrency tests, a lifecycle and audit test, desktop and phone browser checks with a temporary fake provider, and an owner-led acceptance checklist. Applying the slice 3–6 die migrations to fake Development and deploying `die-attachment-upload` remain a later, separately approved step. Recovery evidence is limited to confirming that the existing backup and restore tooling covers the die tables and the `die-attachments` bucket, with tests; no USB set is touched and no restore is run. Concurrency tests use a disposable, labelled synthetic database on the local test cluster, created and dropped by its runner; `herma_synthetic` and `herma_race_77851bd92fd1` are untouched. This authorizes no hosted change, deployment or production use.
+
 ## D-201 — Personal die drafts only for existing dies
 
 - Date: 2026-12-17. The owner chose: a personal offline draft (D-183) is an edit of an existing die's design and is submitted with the online save-design operation (`dies.designs_edit`). New die records are still created online by a holder of `dies.records_manage` with MFA, WINK number and opening quantity; there are no drafts of dies that do not exist yet.

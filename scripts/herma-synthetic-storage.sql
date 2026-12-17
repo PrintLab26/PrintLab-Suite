@@ -2,7 +2,8 @@
 -- tables that die slice 6 uses (D-199). Not Supabase Storage and never for
 -- hosted use. Safe to run more than once.
 do $$ begin
-  if current_database() <> 'herma_synthetic' or inet_server_addr() <> '127.0.0.1'::inet
+  -- Also allowed in the disposable die race databases (D-202).
+  if (current_database() <> 'herma_synthetic' and current_database() !~ '^die_race_[0-9a-f]{12}$') or inet_server_addr() <> '127.0.0.1'::inet
      or inet_server_port() <> 55439 then raise exception 'Wrong test target'; end if;
 end $$;
 
