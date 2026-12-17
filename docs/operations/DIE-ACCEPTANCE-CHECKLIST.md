@@ -71,13 +71,21 @@ release. Use only labelled synthetic dies, presets and files.
 
 ## Open findings
 
-1. **Storage read policy after a restore (unverified).** The die file read
-   policy is created on `storage.objects`. If the pinned database export skips
-   the `storage` schema, a restore brings back the files and their records but
-   not that policy, so downloads would fail until the policy statement from
-   `20261217220000_die_attachments.sql` is applied again. Check the export
-   template against fake Development before relying on it; changing backup or
-   restore tooling needs its own approval.
+1. **Storage read policy is not restored (confirmed 2026-12-17).** The pinned
+   Supabase CLI 3.2.0 export templates (hashes unchanged) were read from fake
+   Development without their connection lines. The schema export passes
+   `--exclude-schema` with `storage`, so the `die_attachments_read` policy on
+   `storage.objects`, the project's only Storage policy, is not backed up. The
+   data export does include `storage`, so the bucket row (private, 20 MB,
+   allowed types) and object metadata return, and the guarded restore
+   re-uploads the files; `app_private.die_has_session()` is in the schema
+   export. After a restore, signed-in users could not create download links
+   until the policy statement from `20261217220000_die_attachments.sql` is
+   applied again. **Fix built (D-204), hosted proof pending:** the guarded
+   restore now re-creates and verifies the reviewed policy inside its
+   database transaction. Local synthetic checks pass; the next owner-approved
+   test restore must confirm it on a hosted target and that a signed-in user
+   can create a die file download link there.
 2. **Authenticated upload unproven.** `die-attachment-upload` is deployed
    to fake Development and its denial paths answer correctly, but no signed-in
    upload has run yet. It is part of the owner-led run below.

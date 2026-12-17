@@ -143,6 +143,13 @@ rejects the known Development and reserved production targets, and performs an
 empty-target database preflight inside the restore transaction. It checks every
 Storage object for absent bytes before upload and checks the downloaded bytes.
 It also disables `psql` startup files and stops on SQL errors.
+The pinned schema export does not include Storage policies, so inside the same
+database transaction the restore re-creates the reviewed policies in
+`scripts/restore-storage-policies.mjs` (currently the die file read policy)
+and verifies each one before commit; a set taken before a policy's migration
+skips it, and a set with the die bucket but without its function stops the
+restore (D-204). This step has passed local synthetic tests only; it has not
+yet run in a hosted test restore.
 
 On 8 December, an owner-approved fake-data run using the earlier guarded tool restored the slot-2 database and
 one synthetic Storage object to a new isolated target. Independent checks matched

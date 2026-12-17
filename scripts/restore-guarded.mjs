@@ -8,6 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 import { verifyManifest } from './backup-manifest.mjs';
 import { permissionsSql } from './backup-permissions.mjs';
 import { validateDryRun } from './backup-dry-run-validation.mjs';
+import { storagePoliciesSql } from './restore-storage-policies.mjs';
 
 const blockedProjects = new Set(['wfthuzatvwvcfyszyogu', 'xztpwmxluqtuvglnswoc']);
 export const emptyTargetSql = `DO $$ BEGIN
@@ -50,7 +51,9 @@ export function prepareData(data, permissions) {
     if ([...data.matchAll(block)].length !== 1) throw new Error('Provider vector table not confirmed empty');
     data = data.replace(block, '');
   }
-  return `${data}\nSET ROLE postgres;\n${permissionsSql(permissions)}`;
+  // Storage policies are not in the schema export; re-create the reviewed ones
+  // inside the same database transaction and verify them before commit.
+  return `${data}\nSET ROLE postgres;\n${permissionsSql(permissions)}\n${storagePoliciesSql()}`;
 }
 
 export function validateStorageIndex(index, manifest) {
