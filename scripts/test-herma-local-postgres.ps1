@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][ValidateSet('install','receive','offline','herma-mapping','herma-batch','herma-new-width','die-library','die-plates','die-orders')][string]$Action)
+param([Parameter(Mandatory=$true)][ValidateSet('install','receive','offline','herma-mapping','herma-batch','herma-new-width','die-library','die-plates','die-orders','die-files')][string]$Action)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $root = Join-Path $repo 'tmp\herma-postgres'
@@ -13,7 +13,7 @@ try {
   $check = & $bin @base --tuples-only --no-align --command="select current_database() || '|' || host(inet_server_addr()) || '|' || inet_server_port() || '|' || replace(current_setting('data_directory'), E'\\\\', '/');"
   if ($LASTEXITCODE -ne 0 -or $check.Trim() -ne "herma_synthetic|127.0.0.1|55439|$expectedData") { throw 'Refusing unexpected PostgreSQL target' }
   if ($Action -eq 'install') {
-    $args = @('--single-transaction','--file', (Join-Path $PSScriptRoot 'herma-synthetic-auth.sql'))
+    $args = @('--single-transaction','--file', (Join-Path $PSScriptRoot 'herma-synthetic-auth.sql'),'--file',(Join-Path $PSScriptRoot 'herma-synthetic-storage.sql'))
     foreach ($migration in Get-ChildItem -LiteralPath (Join-Path $repo 'supabase\migrations') -Filter '*.sql' | Sort-Object Name) { $args += @('--file',$migration.FullName) }
   } elseif ($Action -eq 'herma-mapping') {
     $args = @('--command','BEGIN','--file',(Join-Path $repo 'supabase\migrations\20261210100000_herma_product_mappings.sql'),'--file',(Join-Path $repo 'supabase\tests\database\herma_product_mappings.test.sql'),'--command','ROLLBACK')
@@ -21,6 +21,8 @@ try {
     $args = @('--command','BEGIN','--file',(Join-Path $repo 'supabase\migrations\20261210100000_herma_product_mappings.sql'),'--file',(Join-Path $repo 'supabase\migrations\20261210110000_herma_receive_batch.sql'),'--file',(Join-Path $repo 'supabase\tests\database\herma_receive_batch.test.sql'),'--command','ROLLBACK')
   } elseif ($Action -eq 'herma-new-width') {
     $args = @('--command','BEGIN','--file',(Join-Path $repo 'supabase\migrations\20261210100000_herma_product_mappings.sql'),'--file',(Join-Path $repo 'supabase\migrations\20261210110000_herma_receive_batch.sql'),'--file',(Join-Path $repo 'supabase\migrations\20261210120000_herma_new_width_receipt.sql'),'--file',(Join-Path $repo 'supabase\tests\database\herma_receive_batch.test.sql'),'--file',(Join-Path $repo 'supabase\tests\database\herma_new_width_receipt.test.sql'),'--command','ROLLBACK')
+  } elseif ($Action -eq 'die-files') {
+    $args = @('--command','BEGIN','--file',(Join-Path $PSScriptRoot 'herma-synthetic-storage.sql'),'--file',(Join-Path $repo 'supabase\migrations\20261217090000_die_library_foundation.sql'),'--file',(Join-Path $repo 'supabase\migrations\20261217140000_die_plates_and_alerts.sql'),'--file',(Join-Path $repo 'supabase\migrations\20261217180000_die_orders_and_receipts.sql'),'--file',(Join-Path $repo 'supabase\migrations\20261217220000_die_attachments.sql'),'--file',(Join-Path $repo 'supabase\tests\database\die_library_foundation.test.sql'),'--file',(Join-Path $repo 'supabase\tests\database\die_plates_and_alerts.test.sql'),'--file',(Join-Path $repo 'supabase\tests\database\die_orders_and_receipts.test.sql'),'--file',(Join-Path $repo 'supabase\tests\database\die_attachments.test.sql'),'--command','ROLLBACK')
   } elseif ($Action -eq 'die-orders') {
     $args = @('--command','BEGIN','--file',(Join-Path $repo 'supabase\migrations\20261217090000_die_library_foundation.sql'),'--file',(Join-Path $repo 'supabase\migrations\20261217140000_die_plates_and_alerts.sql'),'--file',(Join-Path $repo 'supabase\migrations\20261217180000_die_orders_and_receipts.sql'),'--file',(Join-Path $repo 'supabase\tests\database\die_library_foundation.test.sql'),'--file',(Join-Path $repo 'supabase\tests\database\die_plates_and_alerts.test.sql'),'--file',(Join-Path $repo 'supabase\tests\database\die_orders_and_receipts.test.sql'),'--command','ROLLBACK')
   } elseif ($Action -eq 'die-plates') {

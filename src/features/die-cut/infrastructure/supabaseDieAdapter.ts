@@ -4,7 +4,7 @@ import type { DieSpecification, FinisherProfile, PressProfile } from "../../../d
 // Slice 3 server adapter for the Die Library (architecture §5). Every call goes
 // through the security-definer RPCs in 20261217090000_die_library_foundation.sql.
 
-export type DieErrorCode = "PERMISSION_DENIED" | "STALE" | "DUPLICATE" | "ASSIGNED" | "NO_SPARE" | "ORDER_OPEN" | "BELOW_RECEIVED" | "EXCEEDS_OUTSTANDING" | "INVALID" | "CONFLICT" | "FAILED";
+export type DieErrorCode = "PERMISSION_DENIED" | "STALE" | "DUPLICATE" | "ASSIGNED" | "NO_SPARE" | "ORDER_OPEN" | "BELOW_RECEIVED" | "EXCEEDS_OUTSTANDING" | "FILE_TOO_LARGE" | "FILE_TYPE" | "INVALID" | "CONFLICT" | "FAILED";
 
 export class DieOperationError extends Error {
   constructor(readonly code: DieErrorCode) { super(code); }
@@ -52,6 +52,12 @@ export interface PresetPlate {
 
 export type DamagedOutcome = "same" | "none" | "switch";
 
+/** One stored version of a die file (D-184); archived versions stay downloadable. */
+export interface DieAttachment {
+  id: string; dieTypeId: string; logicalName: string; versionNo: number; latest: boolean; fileName: string; mimeType: string; sizeBytes: number;
+  sha256: string; storagePath: string; uploadedByName: string; uploadedAt: string; archived: boolean; archivedAt: string | null; version: number;
+}
+
 export type DieOrderStatus = "open" | "received" | "cancelled" | "remainder_closed";
 
 /** A supplier order recorded after ordering externally (D-180, D-196); overdue is derived by the server. */
@@ -62,7 +68,7 @@ export interface DieOrder {
 }
 
 export interface DieHistoryEntry {
-  entryKind: "record" | "quantity" | "plate" | "alert" | "order";
+  entryKind: "record" | "quantity" | "plate" | "alert" | "order" | "file";
   action: string;
   recordVersion: number | null;
   quantityBefore: number | null;
@@ -78,6 +84,8 @@ export interface DieAccess { permissionCodes: string[]; mfaVerified: boolean }
 
 export interface DieLibraryProvider {
   access(): Promise<DieAccess>;
+  /** The signed-in user's id from the locally stored session (works offline); null when signed out. */
+  sessionUserId(): Promise<string | null>;
   listProfiles(): Promise<ActiveProfile[]>;
   publishProfile(input: { profileId: string; kind: "press" | "finisher"; expectedVersionNo: number | null; payload: PressProfile | FinisherProfile; reason: string }): Promise<string>;
   listDies(includeArchived: boolean): Promise<DieRecord[]>;
@@ -101,6 +109,21 @@ export interface DieLibraryProvider {
   cancelOrder(input: { orderId: string; expectedVersion: number; reason: string }): Promise<number>;
   closeOrderRemainder(input: { orderId: string; expectedVersion: number; reason: string }): Promise<number>;
   confirmReceipt(input: { operationId: string; orderId: string; expectedVersion: number; quantity: number; note: string | null }): Promise<number>;
+  listAttachments(dieId: string, includeArchived: boolean): Promise<DieAttachment[]>;
+  uploadAttachment(input: { operationId: string; dieId: string; logicalName: string; file: File }): Promise<string>;
+  setAttachmentArchived(input: { attachmentId: string; expectedVersion: number; archived: boolean; reason: string }): Promise<number>;
+  /** A short-lived private download link for a signed-in user. */
+  attachmentLink(attachment: DieAttachment): Promise<string>;
+}
+
+/** Maps the upload function's response codes (supabase/functions/die-attachment-upload). */
+export function uploadErrorCode(code: unknown): DieErrorCode {
+  if (code === "PERMISSION_DENIED") return "PERMISSION_DENIED";
+  if (code === "TOO_LARGE") return "FILE_TOO_LARGE";
+  if (code === "UNSUPPORTED_TYPE" || code === "TYPE_MISMATCH" || code === "EMPTY" || code === "INVALID_FILE") return "FILE_TYPE";
+  if (code === "INVALID_NAME" || code === "INVALID_DIE") return "INVALID";
+  if (code === "CONFLICT") return "CONFLICT";
+  return "FAILED";
 }
 
 export function dieErrorCode(error: { code?: string; message?: string } | null | undefined): DieErrorCode {
@@ -114,6 +137,7 @@ export function dieErrorCode(error: { code?: string; message?: string } | null |
   if (message.includes("PRINTLAB_BELOW_RECEIVED")) return "BELOW_RECEIVED";
   if (message.includes("PRINTLAB_EXCEEDS_OUTSTANDING")) return "EXCEEDS_OUTSTANDING";
   if (message.includes("PRINTLAB_OPERATION_CONFLICT")) return "CONFLICT";
+  if (message.includes("PRINTLAB_INVALID_FILE")) return "FILE_TYPE";
   if (message.includes("PRINTLAB_INVALID_DIE") || message.includes("PRINTLAB_INVALID_PROFILE")) return "INVALID";
   return "FAILED";
 }
@@ -138,8 +162,12 @@ interface OrderRow {
   outstanding_quantity: number; expected_date: string; overdue: boolean; reference: string | null; status: DieOrderStatus; close_reason: string | null;
   created_by_name: string; created_at: string; updated_at: string; version: number | string;
 }
+interface AttachmentRow {
+  id: string; die_type_id: string; logical_name: string; version_no: number; latest: boolean; file_name: string; mime_type: string; size_bytes: number | string;
+  sha256: string; storage_path: string; uploaded_by_name: string; uploaded_at: string; archived: boolean; archived_at: string | null; version: number | string;
+}
 interface HistoryRow {
-  entry_kind: "record" | "quantity" | "plate" | "alert" | "order"; action: string; record_version: number | string | null; quantity_before: number | null; quantity_after: number | null;
+  entry_kind: "record" | "quantity" | "plate" | "alert" | "order" | "file"; action: string; record_version: number | string | null; quantity_before: number | null; quantity_after: number | null;
   threshold_before: number | null; threshold_after: number | null; reason: string | null; actor_name: string; created_at: string;
 }
 
@@ -159,6 +187,11 @@ export class SupabaseDieAdapter implements DieLibraryProvider {
     const result: { data: unknown; error: { code?: string; message?: string } | null } = await this.client.rpc(name, args);
     if (result.error) throw new DieOperationError(dieErrorCode(result.error));
     return result.data as T;
+  }
+
+  async sessionUserId(): Promise<string | null> {
+    const { data } = await this.client.auth.getSession();
+    return data.session?.user.id ?? null;
   }
 
   async access(): Promise<DieAccess> {
@@ -287,6 +320,44 @@ export class SupabaseDieAdapter implements DieLibraryProvider {
     return Number(await this.call<number | string>("confirm_die_receipt", {
       p_operation_id: input.operationId, p_order_id: input.orderId, p_expected_version: input.expectedVersion, p_quantity: input.quantity, p_note: input.note,
     }));
+  }
+
+  async listAttachments(dieId: string, includeArchived: boolean): Promise<DieAttachment[]> {
+    const rows = await this.call<AttachmentRow[]>("list_die_attachments", { p_die_id: dieId, p_include_archived: includeArchived });
+    return rows.map((row) => ({
+      id: row.id, dieTypeId: row.die_type_id, logicalName: row.logical_name, versionNo: row.version_no, latest: row.latest, fileName: row.file_name,
+      mimeType: row.mime_type, sizeBytes: Number(row.size_bytes), sha256: row.sha256, storagePath: row.storage_path, uploadedByName: row.uploaded_by_name,
+      uploadedAt: row.uploaded_at, archived: row.archived, archivedAt: row.archived_at, version: Number(row.version),
+    }));
+  }
+
+  async uploadAttachment(input: Parameters<DieLibraryProvider["uploadAttachment"]>[0]): Promise<string> {
+    const body = new FormData();
+    body.set("operationId", input.operationId);
+    body.set("dieId", input.dieId);
+    body.set("logicalName", input.logicalName);
+    body.set("file", input.file, input.file.name);
+    const result = await this.client.functions.invoke<{ attachmentId?: string }>("die-attachment-upload", { body });
+    if (result.error) {
+      const context: unknown = (result.error as { context?: unknown }).context;
+      let code: unknown = null;
+      if (context instanceof Response) { try { code = ((await context.json()) as { code?: unknown }).code; } catch { code = null; } }
+      throw new DieOperationError(uploadErrorCode(code));
+    }
+    if (typeof result.data?.attachmentId !== "string") throw new DieOperationError("FAILED");
+    return result.data.attachmentId;
+  }
+
+  async setAttachmentArchived(input: Parameters<DieLibraryProvider["setAttachmentArchived"]>[0]): Promise<number> {
+    return Number(await this.call<number | string>("set_die_attachment_archived", {
+      p_attachment_id: input.attachmentId, p_expected_version: input.expectedVersion, p_archived: input.archived, p_reason: input.reason,
+    }));
+  }
+
+  async attachmentLink(attachment: DieAttachment): Promise<string> {
+    const { data, error } = await this.client.storage.from("die-attachments").createSignedUrl(attachment.storagePath, 60, { download: attachment.fileName });
+    if (error) throw new DieOperationError("FAILED");
+    return data.signedUrl;
   }
 
   async history(id: string): Promise<DieHistoryEntry[]> {

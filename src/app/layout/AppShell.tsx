@@ -21,6 +21,7 @@ const routeTitles: Record<string, readonly [string, string]> = {
   "/dies/new": ["New die", "Ny stanse"],
   "/dies/profiles": ["Die machine profiles", "Maskinprofiler til stanser"],
   "/dies/designer": ["Die Cut Designer", "Die Cut Designer"],
+  "/dies/drafts": ["My die drafts", "Mine stansekladder"],
   "/inventory/orders": ["Purchase orders", "Indkøbsordrer"],
   "/inventory/import": ["Import preview", "Importforhåndsvisning"],
   "/inventory/legacy-history": ["Legacy history archive", "Arkiv for historik"],

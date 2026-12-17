@@ -110,3 +110,11 @@ html[data-theme="dark"] .dl-alert-needs_ordering { border-left-color: #e0a526; }
 
 /* Slice 5: the alert's supplier order. */
 .dl-order { padding-top: 4px; border-top: 1px dashed var(--line); }
+
+/* Slice 6: die files and personal drafts. */
+.dl-files { display: grid; gap: 8px; }
+.dl-file-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dl-file { display: grid; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.dl-review { width: 100%; border-collapse: collapse; }
+.dl-review th, .dl-review td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.dl-review .dl-differs td { font-weight: 600; }

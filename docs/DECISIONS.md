@@ -1,5 +1,17 @@
 # Decision Log
 
+## D-201 — Personal die drafts only for existing dies
+
+- Date: 2026-12-17. The owner chose: a personal offline draft (D-183) is an edit of an existing die's design and is submitted with the online save-design operation (`dies.designs_edit`). New die records are still created online by a holder of `dies.records_manage` with MFA, WINK number and opening quantity; there are no drafts of dies that do not exist yet.
+
+## D-200 — Die attachments checked by a server upload function
+
+- Date: 2026-12-17. The owner approved adding a Supabase Edge Function for die attachment uploads. It checks the signed-in caller's `dies.designs_edit` permission, the file's extension, its signature bytes (PDF, PNG, JPEG, WebP) and the 20 MB limit before storing the file in the private bucket, as architecture §9 and D-184 require; the bucket itself has no upload access for signed-in users. This is a new server component limited to that purpose. Deploying it to hosted Development needs separate approval.
+
+## D-199 — Die slice 6 includes drafts and attachments
+
+- Date: 2026-12-17. The owner chose to build personal offline drafts (D-183) and die file attachments (D-184) together in die slice 6, and approved creating the private `die-attachments` Storage bucket in a migration and extending the local synthetic test harness with a minimal Storage stub for testing. The existing USB backup enumerates every Storage bucket, so the bucket falls within backup scope without changing backup tooling; existing USB sets are not modified. Slice 6 is tested locally only; applying the migration or deploying the function to hosted Development needs separate approval.
+
 ## D-198 — Die receipts only against a recorded order
 
 - Date: 2026-12-17. The owner chose: a holder of `dies.receive` (no MFA, D-182) confirms an actual die-plate receipt only against an open recorded order (D-181). A delivery with no recorded order is added by a manager's reasoned quantity correction (`dies.records_manage`, MFA). Retries of the same receipt never add plates twice (D-180).
