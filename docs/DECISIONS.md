@@ -1,5 +1,9 @@
 # Decision Log
 
+## D-203 — Die modules on fake Development
+
+- Date: 2026-12-17. The die plan ends at slice 7 and the main plan's slice 8 is complete, so the owner chose the next step: apply the four die migrations (slices 3–6) to the fake-data `PrintLab Suite Development` project only, deploy `die-attachment-upload` there with JWT verification on and the existing allowed-origins secret, and prepare the owner-led die checklist run. Each migration is applied on its own in a transaction with its file version recorded in the migration history, because `db push` would try to reapply older migrations whose remote versions differ. The die tests may run there only inside rolled-back transactions. No persistent fixtures, secret changes, production project, existing applications or USB backups are involved, and this is not release approval.
+
 ## D-202 — Die slice 7 acceptance runs locally first
 
 - Date: 2026-12-17. The owner chose to build die slice 7 (synthetic acceptance) locally first: two-session concurrency tests, a lifecycle and audit test, desktop and phone browser checks with a temporary fake provider, and an owner-led acceptance checklist. Applying the slice 3–6 die migrations to fake Development and deploying `die-attachment-upload` remain a later, separately approved step. Recovery evidence is limited to confirming that the existing backup and restore tooling covers the die tables and the `die-attachments` bucket, with tests; no USB set is touched and no restore is run. Concurrency tests use a disposable, labelled synthetic database on the local test cluster, created and dropped by its runner; `herma_synthetic` and `herma_race_77851bd92fd1` are untouched. This authorizes no hosted change, deployment or production use.

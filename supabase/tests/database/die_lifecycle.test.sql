@@ -9,10 +9,12 @@ insert into public.user_profiles(user_id,username,normalized_username,display_na
 select ('c8000000-0000-4000-8000-0000000000' || n)::uuid,'test.story.' || n,'test.story.' || n,'TEST ONLY Story ' || n
 from unnest(array['01','02','03','04']) n;
 -- 01 manager (aal2), 02 purchaser (aal2), 03 receiver, 04 plate operator.
-insert into auth.sessions(id,user_id,created_at,updated_at,refreshed_at,aal)
-select ('c8100000-0000-4000-8000-0000000000' || n)::uuid,('c8000000-0000-4000-8000-0000000000' || n)::uuid,now(),now(),now(),
-  case when n in ('01','02') then 'aal2' else 'aal1' end
-from unnest(array['01','02','03','04']) n;
+-- Literal values so the aal column also accepts them where it is an enum (hosted Development).
+insert into auth.sessions(id,user_id,created_at,updated_at,refreshed_at,aal) values
+ ('c8100000-0000-4000-8000-000000000001','c8000000-0000-4000-8000-000000000001',now(),now(),now(),'aal2'),
+ ('c8100000-0000-4000-8000-000000000002','c8000000-0000-4000-8000-000000000002',now(),now(),now(),'aal2'),
+ ('c8100000-0000-4000-8000-000000000003','c8000000-0000-4000-8000-000000000003',now(),now(),now(),'aal1'),
+ ('c8100000-0000-4000-8000-000000000004','c8000000-0000-4000-8000-000000000004',now(),now(),now(),'aal1');
 insert into public.session_access_contexts(session_id,user_id,access_mode)
 select ('c8100000-0000-4000-8000-0000000000' || n)::uuid,('c8000000-0000-4000-8000-0000000000' || n)::uuid,'named_remote'
 from unnest(array['01','02','03','04']) n;
