@@ -1,5 +1,21 @@
 # Decision Log
 
+## D-191 — Die slice 3 delivered as one change
+
+- Date: 2026-12-17. The owner chose to deliver die slice 3 (library foundation: database migrations, permissions, server operations, protected profile entry, and create/save/archive screens) as one pull request instead of separate database and interface steps. It is tested only locally, on the synthetic PostgreSQL harness inside transactions that roll back, and in the browser. Applying the migration to the hosted Development project, deployment and production changes each still require separate approval.
+
+## D-190 — Die names unique among active records
+
+- Date: 2026-12-17. The owner chose: two non-archived die records may not share a name, compared without regard to letter case and surrounding spaces. An archived die's name may be reused; restoring an archived die whose name is taken by an active die is refused until one is renamed.
+
+## D-189 — Die WINK number required and unique
+
+- Date: 2026-12-17. The owner chose: every die record has a WINK number, which is required and unique among non-archived die records (compared after trimming spaces, without regard to letter case). This adds a field the D-182–D-187 architecture omitted, as required by the die-ownership requirement. An archived die's WINK number may be reused; restoring an archived die whose WINK number is taken by an active die is refused.
+
+## D-188 — Where shared die designs are validated
+
+- Date: 2026-12-17. The owner chose: before a shared design save, the browser validates the design with the unchanged legacy normalization code (D-040). The database independently enforces structural rules (required fields, allowed values, numeric ranges and whole numbers) and rejects anything outside them. No server function runs the legacy code. A tampered client could still store a structurally valid design that the legacy check would reject; design saves never change quantity. This refines architecture §4, which assumed the legacy normalizer could run on every server save.
+
 ## D-187 — Die purchase-alert re-flag and no-longer-needed closure
 
 - Date: 2026-12-15. The owner chose: one open purchase alert per die type remains (D-180). A further qualifying quantity drop while it is open updates that alert and clears any acknowledgment so it shows as new again. When the need disappears (for example quantity restored by correction or the die archived), the alert is marked No longer needed and remains visible until a user with die-purchasing permission closes it with a reason. No email or automatic order. No implementation, deployment or production change is authorized.

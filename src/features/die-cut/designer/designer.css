@@ -24,6 +24,15 @@ html[data-theme="dark"] .die-designer {
   --dd-invalid: #f07a73;
 }
 
+.die-designer .dd-save-error {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--dd-invalid);
+  border-radius: 8px;
+  color: var(--dd-invalid);
+  overflow-wrap: anywhere;
+}
+
 .die-designer small,
 .die-designer .dd-summary-note,
 .die-designer .dd-not-configured,

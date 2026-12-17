@@ -27,8 +27,13 @@ import { LegacyHistoryArchivePage } from "../../features/inventory/LegacyHistory
 import { QrCutoverPage } from "../../features/inventory/QrCutoverPage";
 import { LabelCalculatorPage, LabelPresetSettingsPage } from "../../features/label-calculator/LabelCalculatorPage";
 
-// Die slice 2: in-memory designer preview, lazy-loaded and not yet in navigation.
+// Die module (slices 2-3), lazy-loaded so it does not grow the main bundle.
 const DieCutDesignerPage = lazy(() => import("../../features/die-cut/designer/DieCutDesignerPage"));
+const DieLibraryPage = lazy(() => import("../../features/die-cut/library/DieLibraryPage"));
+const DieCreatePage = lazy(() => import("../../features/die-cut/library/DieCreatePage"));
+const DieProfilesPage = lazy(() => import("../../features/die-cut/library/DieProfilesPage"));
+const DieRecordDesignerPage = lazy(() => import("../../features/die-cut/library/DieRecordDesignerPage"));
+const dieFallback = <p role="status">Loading…</p>;
 
 export function AppRouter() {
   return (
@@ -37,7 +42,11 @@ export function AppRouter() {
       <Route path="/sign-in" element={<SignInPage />} />
       <Route path="/calculators/labels" element={<LabelCalculatorPage />} />
       <Route path="/calculators/labels/settings" element={<ProtectedAccessGate permissionCode="calculator.label_presets_manage"><LabelPresetSettingsPage /></ProtectedAccessGate>} />
-      <Route path="/dies/designer" element={<Suspense fallback={<p role="status">Loading…</p>}><DieCutDesignerPage /></Suspense>} />
+      <Route path="/dies" element={<Suspense fallback={dieFallback}><DieLibraryPage /></Suspense>} />
+      <Route path="/dies/new" element={<ProtectedAccessGate permissionCode="dies.records_manage"><Suspense fallback={dieFallback}><DieCreatePage /></Suspense></ProtectedAccessGate>} />
+      <Route path="/dies/profiles" element={<ProtectedAccessGate permissionCode="dies.settings_manage"><Suspense fallback={dieFallback}><DieProfilesPage /></Suspense></ProtectedAccessGate>} />
+      <Route path="/dies/designer" element={<Suspense fallback={dieFallback}><DieCutDesignerPage /></Suspense>} />
+      <Route path="/dies/designer/:id" element={<Suspense fallback={dieFallback}><DieRecordDesignerPage /></Suspense>} />
       <Route path="/access-management" element={<ProtectedAccessGate><AccessManagementPage /></ProtectedAccessGate>} />
       <Route path="/owner-emergency-recovery" element={<OwnerEmergencyRecoveryPage />} />
       <Route path="/owner-security" element={<ProtectedAccessGate><OwnerSecurityPage /></ProtectedAccessGate>} />
