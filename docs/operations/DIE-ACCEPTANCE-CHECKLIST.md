@@ -1,0 +1,90 @@
+# Die Library acceptance checklist (slice 7)
+
+Prepared 2026-12-17 under D-202. This tracks what has been proven for the Die
+Cut Designer and Die Library and what still needs an owner-led run. It is not
+authorization to apply migrations, deploy the upload function, use real data or
+release. Use only labelled synthetic dies, presets and files.
+
+## Evidence already collected (local only)
+
+- [x] **Database rules.** The slice 3–6 tests plus the lifecycle story pass
+  together on the local synthetic PostgreSQL in one rolled-back transaction:
+  `scripts/test-herma-local-postgres.ps1 -Action die-acceptance`. Each slice
+  had deliberately broken rules that made its tests fail.
+- [x] **Lifecycle and audit.** `die_lifecycle.test.sql` takes one die through
+  profile entry, creation, mounting on a preset, a damaged plate with the
+  spare, the purchase alert, a supplier order, two partial receipts, a design
+  save, a file upload and archive, plate removal and archiving. It checks
+  stock, alert and order state at every step, the complete die history and the
+  exact 13 audit events in order. Swapping the file archive/restore audit codes
+  made it fail.
+- [x] **Concurrency.** `scripts/test-die-races-local.ps1` runs seven two-session
+  races against a disposable copy of the local synthetic database (dropped
+  after a pass). The second session always starts while the first is still
+  uncommitted:
+
+  | Race | Result |
+  | --- | --- |
+  | Same receipt retried (same request id) | Both calls return the same receipt; plates added once |
+  | Two receipts for the same order | One succeeds; the other gets “changed by someone else”; plates added once |
+  | Two plates mounted on one preset | One succeeds; the other gets “already assigned” |
+  | Two damaged-plate reports | One succeeds; quantity drops once |
+  | Two orders on one alert | One order; the other gets “changed by someone else” |
+  | Two same-name file uploads | Both kept, as versions 1 and 2 |
+  | Design save against archive | One succeeds; the other gets “changed by someone else” |
+
+  Eight succeeded audit events and none for refused attempts. Removing the
+  order row lock made the double-receipt race fail (the database constraint
+  then stopped over-receipt with an unexplained error).
+- [x] **Backup coverage.** The die tables live in `app_private`, which the
+  backup and permission checks already cover. The Storage export enumerates
+  every bucket and folder; a new test proves the private `die-attachments`
+  bucket and its `<die>/<operation>.<ext>` files are exported (27 backup and
+  restore script tests pass). No USB set was touched and no restore was run.
+- [x] **Screens.** Library, die details (alerts, order, files), new die,
+  machine profiles, record designer and My drafts show no horizontal overflow
+  at 375 px; English and Danish text checked; unit tests cover permissions,
+  stale saves, uploads, drafts and the stale-draft review.
+
+## Open findings
+
+1. **Storage read policy after a restore (unverified).** The die file read
+   policy is created on `storage.objects`. If the pinned database export skips
+   the `storage` schema, a restore brings back the files and their records but
+   not that policy, so downloads would fail until the policy statement from
+   `20261217220000_die_attachments.sql` is applied again. Check the export
+   template against fake Development before relying on it; changing backup or
+   restore tooling needs its own approval.
+2. **Upload function never run.** `die-attachment-upload` was not
+   type-checked or run (Deno is not installed). Its checking module has unit
+   tests only.
+3. **Machine-profile values.** Every press, finisher and cylinder value is
+   entered by hand. Before production use, compare them with the D-040
+   baseline (317 mm / 980 mm; 200Z 635.0 mm; 190.5–520.7 mm; 558.8 mm).
+4. **Physical quantities (D-176).** Opening quantities of real dies must be
+   counted physically; the transition from Papirlager's die section needs a
+   separately agreed plan.
+5. **Wording.** Danish and English alert, conflict, file and draft messages are
+   provisional until the owner approves them.
+
+## Remaining owner-led acceptance (needs separate approval first)
+
+These require the slice 3–6 die migrations on fake Development and the upload
+function deployed there.
+
+- [ ] Sign in as differently permitted synthetic users on a desktop PC and a
+  phone; confirm each sees and can do only what D-182 allows, and that MFA is
+  required for records, settings and orders.
+- [ ] Create a synthetic die, mount it on a synthetic preset, report a damaged
+  plate, order and receive replacements; check the Label Calculator shows the
+  plate and the alert moves through Needs ordering, Ordered and Resolved.
+- [ ] Upload a real-looking PDF and image, a renamed non-image and a file over
+  20 MB; confirm only the valid files are accepted, versions are kept and the
+  download link works and expires.
+- [ ] Save a personal draft on one device, change the record on another, and
+  confirm the stale review appears before submitting.
+- [ ] Try two people receiving the same order at the same time from two
+  devices.
+- [ ] Run the normal backup on fake Development, confirm the die tables and
+  files are in the set, and resolve open finding 1.
+- [ ] Review the audit and history views for the session.
