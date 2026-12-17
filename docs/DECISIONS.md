@@ -1,5 +1,17 @@
 # Decision Log
 
+## D-198 — Die receipts only against a recorded order
+
+- Date: 2026-12-17. The owner chose: a holder of `dies.receive` (no MFA, D-182) confirms an actual die-plate receipt only against an open recorded order (D-181). A delivery with no recorded order is added by a manager's reasoned quantity correction (`dies.records_manage`, MFA). Retries of the same receipt never add plates twice (D-180).
+
+## D-197 — Fully received order with the threshold still reached
+
+- Date: 2026-12-17. The owner chose: when an order is fully received but the die's usable quantity is still at or below its low-stock threshold, the order is completed and the purchase alert returns to Needs ordering with its acknowledgment cleared, so another order can be recorded. When the full receipt lifts the quantity above the threshold, the alert is resolved (D-180). This applies D-180's resolution rule together with the threshold rule of D-193.
+
+## D-196 — Die orders recorded against an open alert, one open order per die
+
+- Date: 2026-12-17. The owner chose: die slice 5 lets a holder of `dies.orders_manage` (MFA, D-182) record an externally placed supplier order only against a die's open purchase alert in Needs ordering, which then shows Ordered (D-180). A die has at most one open order at a time; to order more, the purchaser edits the open order's quantity, never below what was already received (D-181). Orders are never sent to suppliers and no email is sent (D-166). Slice 5 is tested locally only; applying it to hosted Development needs separate approval.
+
 ## D-195 — Die plate actions live on the die record
 
 - Date: 2026-12-17. The owner chose: assigning a die plate to a label preset, removing it and the damaged-plate flows are performed from the die's record in the Die Library. The Label Calculator shows each preset's active plate, or "No active plate", read-only; its values and calculations are unchanged (D-177).

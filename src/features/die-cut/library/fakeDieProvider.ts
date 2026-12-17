@@ -1,5 +1,5 @@
 import { cloneSeed, type FinisherProfile, type PressProfile } from "../../../domain/die-cut/engine";
-import { DieOperationError, type ActiveProfile, type DieAccess, type DieAlert, type DieHistoryEntry, type DieLibraryProvider, type DieRecord, type PresetPlate } from "../infrastructure/supabaseDieAdapter";
+import { DieOperationError, type ActiveProfile, type DieAccess, type DieAlert, type DieHistoryEntry, type DieOrder, type DieLibraryProvider, type DieRecord, type PresetPlate } from "../infrastructure/supabaseDieAdapter";
 import { newDieDesign } from "./libraryModel";
 
 // Test-only in-memory provider for the Die Library screens. TEST ONLY values.
@@ -36,12 +36,21 @@ export function testAlert(overrides: Partial<DieAlert> = {}): DieAlert {
     closedByName: null, closedAt: null, closeReason: null, version: 1, ...overrides };
 }
 
+export const ORDER_ID = "99999999-9999-4999-8999-999999999999";
+
+export function testOrder(overrides: Partial<DieOrder> = {}): DieOrder {
+  return { id: ORDER_ID, alertId: testAlert().id, dieTypeId: testRecord().id, dieName: "TEST die 48×196", winkNumber: "WINK-TEST-1", orderedQuantity: 3,
+    receivedQuantity: 0, outstandingQuantity: 3, expectedDate: "2026-12-24", overdue: false, reference: "TEST-PO-1", status: "open", closeReason: null,
+    createdByName: "TEST purchaser", createdAt: "2026-12-17T09:30:00Z", updatedAt: "2026-12-17T09:30:00Z", version: 1, ...overrides };
+}
+
 export class FakeDieProvider implements DieLibraryProvider {
   presets: PresetPlate[] = [
     { presetId: PRESET_ID, presetLabel: "TEST preset 50×30", presetActive: true, dieTypeId: null, dieName: null, winkNumber: null, usableQuantity: null, assignedAt: null },
     { presetId: PRESET_2_ID, presetLabel: "TEST preset 40×40", presetActive: true, dieTypeId: null, dieName: null, winkNumber: null, usableQuantity: null, assignedAt: null },
   ];
   alerts: DieAlert[] = [];
+  orders: DieOrder[] = [];
   profiles = testProfiles();
   dies: DieRecord[] = [testRecord()];
   accessValue: DieAccess = { permissionCodes: ["dies.designs_edit", "dies.records_manage", "dies.settings_manage"], mfaVerified: true };
@@ -90,7 +99,7 @@ export class FakeDieProvider implements DieLibraryProvider {
     this.dies = this.dies.map((die) => die.id === input.id ? { ...die, lowStockThreshold: input.threshold, version: die.version + 1 } : die);
     return Promise.resolve(input.expectedVersion + 1);
   }
-  listAlerts(includeClosed: boolean) { return Promise.resolve(structuredClone(this.alerts.filter((alert) => includeClosed || alert.state !== "closed"))); }
+  listAlerts(includeClosed: boolean) { return Promise.resolve(structuredClone(this.alerts.filter((alert) => includeClosed || ["needs_ordering", "ordered", "no_longer_needed"].includes(alert.state)))); }
   listPresetPlates() { return Promise.resolve(structuredClone(this.presets)); }
   private bump(id: string, change: Partial<DieRecord> = {}) {
     this.dies = this.dies.map((die) => die.id === id ? { ...die, ...change, version: die.version + 1 } : die);
@@ -140,5 +149,58 @@ export class FakeDieProvider implements DieLibraryProvider {
     if (failure) return Promise.reject(failure);
     this.alerts = this.alerts.map((alert) => alert.id === input.alertId ? { ...alert, state: "closed", closeReason: input.reason, version: alert.version + 1 } : alert);
     return Promise.resolve(input.expectedVersion + 1);
+  }
+  listOrders(includeClosed: boolean) { return Promise.resolve(structuredClone(this.orders.filter((order) => includeClosed || order.status === "open"))); }
+  private setAlert(alertId: string, change: Partial<DieAlert>) {
+    this.alerts = this.alerts.map((alert) => alert.id === alertId ? { ...alert, ...change, version: alert.version + 1 } : alert);
+  }
+  private changeOrder(orderId: string, change: Partial<DieOrder>) {
+    const order = this.orders.find((item) => item.id === orderId);
+    if (!order) return 0;
+    const next = { ...order, ...change, version: order.version + 1 };
+    next.outstandingQuantity = next.orderedQuantity - next.receivedQuantity;
+    this.orders = this.orders.map((item) => item.id === orderId ? next : item);
+    return next.version;
+  }
+  recordOrder(input: Parameters<DieLibraryProvider["recordOrder"]>[0]) {
+    const failure = this.record("recordOrder", input);
+    if (failure) return Promise.reject(failure);
+    const alert = this.alerts.find((item) => item.id === input.alertId);
+    const id = `order-${String(this.orders.length + 1)}`;
+    this.orders = [...this.orders, testOrder({ id, alertId: input.alertId, dieTypeId: alert?.dieTypeId ?? "", dieName: alert?.dieName ?? "", winkNumber: alert?.winkNumber ?? "",
+      orderedQuantity: input.quantity, outstandingQuantity: input.quantity, expectedDate: input.expectedDate, reference: input.reference })];
+    this.setAlert(input.alertId, { state: "ordered" });
+    return Promise.resolve(id);
+  }
+  editOrder(input: Parameters<DieLibraryProvider["editOrder"]>[0]) {
+    const failure = this.record("editOrder", input);
+    if (failure) return Promise.reject(failure);
+    return Promise.resolve(this.changeOrder(input.orderId, { orderedQuantity: input.quantity, expectedDate: input.expectedDate, reference: input.reference }));
+  }
+  private stop(name: "cancelOrder" | "closeOrderRemainder", input: { orderId: string; expectedVersion: number; reason: string }) {
+    const failure = this.record(name, input);
+    if (failure) return Promise.reject(failure);
+    const order = this.orders.find((item) => item.id === input.orderId);
+    const version = this.changeOrder(input.orderId, { status: name === "cancelOrder" ? "cancelled" : "remainder_closed", closeReason: input.reason });
+    if (order) this.setAlert(order.alertId, { state: "needs_ordering", acknowledgedAt: null, acknowledgedByName: null });
+    return Promise.resolve(version);
+  }
+  cancelOrder(input: Parameters<DieLibraryProvider["cancelOrder"]>[0]) { return this.stop("cancelOrder", input); }
+  closeOrderRemainder(input: Parameters<DieLibraryProvider["closeOrderRemainder"]>[0]) { return this.stop("closeOrderRemainder", input); }
+  confirmReceipt(input: Parameters<DieLibraryProvider["confirmReceipt"]>[0]) {
+    const failure = this.record("confirmReceipt", input);
+    if (failure) return Promise.reject(failure);
+    const order = this.orders.find((item) => item.id === input.orderId);
+    if (!order) return Promise.resolve(0);
+    const received = order.receivedQuantity + input.quantity;
+    const version = this.changeOrder(order.id, { receivedQuantity: received, status: received === order.orderedQuantity ? "received" : "open" });
+    const die = this.dies.find((item) => item.id === order.dieTypeId);
+    if (die) {
+      this.bump(die.id, { usableQuantity: die.usableQuantity + input.quantity });
+      const need = die.usableQuantity + input.quantity <= die.lowStockThreshold;
+      if (received === order.orderedQuantity) this.setAlert(order.alertId, need ? { state: "needs_ordering", acknowledgedAt: null, acknowledgedByName: null } : { state: "resolved" });
+      else if (!need) this.setAlert(order.alertId, { state: "no_longer_needed" });
+    }
+    return Promise.resolve(version);
   }
 }
