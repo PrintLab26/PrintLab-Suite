@@ -9,7 +9,7 @@ import DieCreatePage from "./DieCreatePage";
 import DieLibraryPage from "./DieLibraryPage";
 import DieProfilesPage from "./DieProfilesPage";
 import DieRecordDesignerPage from "./DieRecordDesignerPage";
-import { FakeDieProvider, FINISHER_ID, PRESS_ID, testProfiles, testRecord } from "./fakeDieProvider";
+import { FakeDieProvider, FINISHER_ID, PRESET_ID, PRESS_ID, testAlert, testProfiles, testRecord } from "./fakeDieProvider";
 import { designerBaseForRecord, isLowStock, matchesSearch, newDieDesign, parseCount, parseMeasure } from "./libraryModel";
 import { blankForm, formFromProfile, payloadFromForm } from "./profileForm";
 
@@ -84,6 +84,8 @@ describe("die adapter mapping", () => {
     expect(dieErrorCode({ code: "23505", message: "PRINTLAB_DIE_DUPLICATE" })).toBe("DUPLICATE");
     expect(dieErrorCode({ code: "22023", message: "PRINTLAB_OPERATION_CONFLICT" })).toBe("CONFLICT");
     expect(dieErrorCode({ code: "22023", message: "PRINTLAB_INVALID_DIE" })).toBe("INVALID");
+    expect(dieErrorCode({ code: "23505", message: "PRINTLAB_PLATE_ASSIGNED" })).toBe("ASSIGNED");
+    expect(dieErrorCode({ code: "22023", message: "PRINTLAB_NO_SPARE" })).toBe("NO_SPARE");
     expect(dieErrorCode({ message: "network" })).toBe("FAILED");
   });
 
@@ -251,3 +253,134 @@ describe("die library screens", () => {
     expect(provider.calls[0]).toMatchObject({ input: { profileId: PRESS_ID, expectedVersionNo: 1 } });
   });
 });
+
+describe("die plates and alerts (slice 4)", () => {
+  const operator = (provider: FakeDieProvider) => { provider.accessValue = { permissionCodes: ["dies.plates_operate"], mfaVerified: false }; return provider; };
+  /** Puts the test die on the first preset, as the server would list it. */
+  const withPlate = (provider: FakeDieProvider, quantity: number) => {
+    provider.presets = provider.presets.map((preset, index) => index === 0
+      ? { ...preset, dieTypeId: testRecord().id, dieName: "TEST die 48×196", winkNumber: "WINK-TEST-1", usableQuantity: quantity } : preset);
+  };
+  const openDetails = async () => {
+    await screen.findByRole("heading", { name: "TEST die 48×196" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Details" })[0] as HTMLElement);
+  };
+
+  it("assigns a plate to a free preset without changing quantity", async () => {
+    const provider = operator(new FakeDieProvider());
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    await openDetails();
+    expect(screen.getByText("Not on a label preset")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Assign to preset" }));
+    fireEvent.change(screen.getByLabelText("Preset without a plate"), { target: { value: PRESET_ID } });
+    fireEvent.click(screen.getByRole("button", { name: "Assign" }));
+    expect(await screen.findByText("TEST preset 50×30", { selector: "strong" })).toBeInTheDocument();
+    expect(provider.calls[0]).toMatchObject({ name: "assignPlate", input: { dieId: testRecord().id, expectedVersion: 1, presetId: PRESET_ID } });
+    expect(screen.queryByRole("button", { name: "Correct quantity" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Archive" })).not.toBeInTheDocument();
+  });
+
+  it("reviews a damaged plate and keeps the same type when a spare exists", async () => {
+    const provider = operator(new FakeDieProvider());
+    withPlate(provider, 2);
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    await openDetails();
+    fireEvent.click(await screen.findByRole("button", { name: "Damaged plate" }));
+    expect(screen.getByText("2 → 1")).toBeInTheDocument();
+    expect(screen.getByLabelText("Use a spare of this die")).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm discard" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a reason.");
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Torn edge" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm discard" }));
+    await waitFor(() => { expect(provider.calls).toHaveLength(1); });
+    expect(provider.calls[0]).toMatchObject({ name: "replaceDamagedPlate", input: { outcome: "same", reason: "Torn edge", switchDieId: null, expectedVersion: 1 } });
+  });
+
+  it("offers no spare with one plate and keeps the request id for an uncertain retry", async () => {
+    const provider = operator(new FakeDieProvider());
+    provider.dies = [testRecord({ usableQuantity: 1 })];
+    withPlate(provider, 1);
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    await openDetails();
+    fireEvent.click(await screen.findByRole("button", { name: "Damaged plate" }));
+    expect(screen.getByLabelText(/No spare left/)).toBeDisabled();
+    expect(screen.getByLabelText(/No replacement/)).toBeChecked();
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Cracked" } });
+    provider.failNext = new DieOperationError("FAILED");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm discard" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("will not be applied twice");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm discard" }));
+    await waitFor(() => { expect(provider.calls).toHaveLength(2); });
+    const [first, second] = provider.calls.map((call) => call.input as { operationId: string; outcome: string });
+    expect(second?.operationId).toBe(first?.operationId);
+    expect(second?.outcome).toBe("none");
+  });
+
+  it("switches the preset to another free die", async () => {
+    const provider = operator(new FakeDieProvider());
+    const other = testRecord({ id: "77777777-7777-4777-8777-777777777777", name: "TEST other die", winkNumber: "W-OTHER", version: 4 });
+    provider.dies = [testRecord({ usableQuantity: 1 }), other];
+    withPlate(provider, 1);
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    await openDetails();
+    fireEvent.click(await screen.findByRole("button", { name: "Damaged plate" }));
+    fireEvent.click(screen.getByLabelText("Switch the preset to another die"));
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Bent" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm discard" }));
+    await waitFor(() => { expect(provider.calls).toHaveLength(1); });
+    expect(provider.calls[0]).toMatchObject({ input: { outcome: "switch", switchDieId: other.id, switchExpectedVersion: 4 } });
+  });
+
+  it("shows the affected preset before archiving (D-186)", async () => {
+    const provider = new FakeDieProvider();
+    withPlate(provider, 2);
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    await openDetails();
+    fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
+    expect(screen.getByRole("note")).toHaveTextContent("Archiving also removes this plate from the preset: TEST preset 50×30");
+  });
+
+  it("corrects a quantity with a reason", async () => {
+    const provider = new FakeDieProvider();
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    await openDetails();
+    fireEvent.click(await screen.findByRole("button", { name: "Correct quantity" }));
+    fireEvent.change(screen.getByLabelText("Counted usable plates"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Counted" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("differs from the current quantity");
+    fireEvent.change(screen.getByLabelText("Counted usable plates"), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => { expect(provider.calls).toHaveLength(1); });
+    expect(provider.calls[0]).toMatchObject({ name: "correctQuantity", input: { newQuantity: 5, reason: "Counted" } });
+  });
+
+  it("lets any signed-in user acknowledge an alert, and a purchaser close one no longer needed", async () => {
+    const provider = new FakeDieProvider();
+    provider.accessValue = { permissionCodes: ["dies.orders_manage"], mfaVerified: true };
+    provider.alerts = [testAlert(), testAlert({ id: "88888888-8888-4888-8888-888888888888", dieName: "TEST restored die", state: "no_longer_needed" })];
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    expect(await screen.findByRole("heading", { name: "Purchase alerts" })).toBeInTheDocument();
+    expect(screen.getByText("Needs ordering")).toBeInTheDocument();
+    expect(screen.getAllByText("Not acknowledged")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Acknowledge" }));
+    expect(await screen.findByText("Acknowledged by TEST viewer")).toBeInTheDocument();
+    expect(screen.getByText("Needs ordering")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close alert" }));
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Restocked by count" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Close alert" }).at(-1) as HTMLElement);
+    await waitFor(() => { expect(screen.queryByText("TEST restored die")).not.toBeInTheDocument(); });
+    expect(provider.calls.map((call) => call.name)).toEqual(["acknowledgeAlert", "closeAlert"]);
+  });
+
+  it("hides closing from users without the purchaser permission", async () => {
+    const provider = new FakeDieProvider();
+    provider.accessValue = { permissionCodes: [], mfaVerified: false };
+    provider.alerts = [testAlert({ state: "no_longer_needed" })];
+    renderAt("/dies", <DieLibraryPage provider={provider} />);
+    expect(await screen.findByText("No longer needed")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close alert" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Acknowledge" })).not.toBeInTheDocument();
+  });
+});
+

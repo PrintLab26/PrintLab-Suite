@@ -4,7 +4,7 @@ import type { DieSpecification, FinisherProfile, PressProfile } from "../../../d
 // Slice 3 server adapter for the Die Library (architecture §5). Every call goes
 // through the security-definer RPCs in 20261217090000_die_library_foundation.sql.
 
-export type DieErrorCode = "PERMISSION_DENIED" | "STALE" | "DUPLICATE" | "INVALID" | "CONFLICT" | "FAILED";
+export type DieErrorCode = "PERMISSION_DENIED" | "STALE" | "DUPLICATE" | "ASSIGNED" | "NO_SPARE" | "INVALID" | "CONFLICT" | "FAILED";
 
 export class DieOperationError extends Error {
   constructor(readonly code: DieErrorCode) { super(code); }
@@ -36,8 +36,24 @@ export interface DieRecord {
   updatedAt: string;
 }
 
+export type DieAlertState = "needs_ordering" | "ordered" | "no_longer_needed" | "resolved" | "closed";
+
+export interface DieAlert {
+  id: string; dieTypeId: string; dieName: string; winkNumber: string; state: DieAlertState; usableQuantity: number; lowStockThreshold: number;
+  flaggedQuantity: number; flaggedAt: string; acknowledgedByName: string | null; acknowledgedAt: string | null; closedByName: string | null;
+  closedAt: string | null; closeReason: string | null; version: number;
+}
+
+/** One row per label preset; die fields are null when the preset has no active plate. */
+export interface PresetPlate {
+  presetId: string; presetLabel: string; presetActive: boolean; dieTypeId: string | null; dieName: string | null; winkNumber: string | null;
+  usableQuantity: number | null; assignedAt: string | null;
+}
+
+export type DamagedOutcome = "same" | "none" | "switch";
+
 export interface DieHistoryEntry {
-  entryKind: "record" | "quantity";
+  entryKind: "record" | "quantity" | "plate" | "alert";
   action: string;
   recordVersion: number | null;
   quantityBefore: number | null;
@@ -61,6 +77,15 @@ export interface DieLibraryProvider {
   setArchived(input: { id: string; expectedVersion: number; archived: boolean; reason: string }): Promise<number>;
   setThreshold(input: { id: string; expectedVersion: number; threshold: number; reason: string }): Promise<number>;
   history(id: string): Promise<DieHistoryEntry[]>;
+  listAlerts(includeClosed: boolean): Promise<DieAlert[]>;
+  listPresetPlates(): Promise<PresetPlate[]>;
+  assignPlate(input: { operationId: string; dieId: string; expectedVersion: number; presetId: string }): Promise<number>;
+  removePlate(input: { operationId: string; dieId: string; expectedVersion: number; reason: string }): Promise<number>;
+  replaceDamagedPlate(input: { operationId: string; dieId: string; expectedVersion: number; reason: string; outcome: DamagedOutcome;
+    switchDieId: string | null; switchExpectedVersion: number | null }): Promise<number>;
+  correctQuantity(input: { operationId: string; dieId: string; expectedVersion: number; newQuantity: number; reason: string }): Promise<number>;
+  acknowledgeAlert(input: { alertId: string; expectedVersion: number }): Promise<number>;
+  closeAlert(input: { alertId: string; expectedVersion: number; reason: string }): Promise<number>;
 }
 
 export function dieErrorCode(error: { code?: string; message?: string } | null | undefined): DieErrorCode {
@@ -68,6 +93,8 @@ export function dieErrorCode(error: { code?: string; message?: string } | null |
   if (error?.code === "42501" || message.includes("PRINTLAB_PERMISSION_DENIED")) return "PERMISSION_DENIED";
   if (message.includes("PRINTLAB_STALE_RECORD")) return "STALE";
   if (message.includes("PRINTLAB_DIE_DUPLICATE")) return "DUPLICATE";
+  if (message.includes("PRINTLAB_PLATE_ASSIGNED")) return "ASSIGNED";
+  if (message.includes("PRINTLAB_NO_SPARE")) return "NO_SPARE";
   if (message.includes("PRINTLAB_OPERATION_CONFLICT")) return "CONFLICT";
   if (message.includes("PRINTLAB_INVALID_DIE") || message.includes("PRINTLAB_INVALID_PROFILE")) return "INVALID";
   return "FAILED";
@@ -79,8 +106,17 @@ interface DieRow {
   press_payload: PressProfile; finisher_payload: FinisherProfile; newer_profile_available: boolean; updated_at: string;
 }
 interface ProfileRow { profile_id: string; kind: "press" | "finisher"; version_id: string; version_no: number; payload: PressProfile | FinisherProfile; created_at: string }
+interface AlertRow {
+  id: string; die_type_id: string; die_name: string; wink_number: string; state: DieAlertState; usable_quantity: number; low_stock_threshold: number;
+  flagged_quantity: number; flagged_at: string; acknowledged_by_name: string | null; acknowledged_at: string | null; closed_by_name: string | null;
+  closed_at: string | null; close_reason: string | null; version: number | string;
+}
+interface PresetPlateRow {
+  preset_id: string; preset_label: string; preset_active: boolean; die_type_id: string | null; die_name: string | null; wink_number: string | null;
+  usable_quantity: number | null; assigned_at: string | null;
+}
 interface HistoryRow {
-  entry_kind: "record" | "quantity"; action: string; record_version: number | string | null; quantity_before: number | null; quantity_after: number | null;
+  entry_kind: "record" | "quantity" | "plate" | "alert"; action: string; record_version: number | string | null; quantity_before: number | null; quantity_after: number | null;
   threshold_before: number | null; threshold_after: number | null; reason: string | null; actor_name: string; created_at: string;
 }
 
@@ -144,6 +180,52 @@ export class SupabaseDieAdapter implements DieLibraryProvider {
 
   async setThreshold(input: Parameters<DieLibraryProvider["setThreshold"]>[0]): Promise<number> {
     return Number(await this.call<number | string>("set_die_threshold", { p_id: input.id, p_expected_version: input.expectedVersion, p_threshold: input.threshold, p_reason: input.reason }));
+  }
+
+  async listAlerts(includeClosed: boolean): Promise<DieAlert[]> {
+    const rows = await this.call<AlertRow[]>("list_die_alerts", { p_include_closed: includeClosed });
+    return rows.map((row) => ({
+      id: row.id, dieTypeId: row.die_type_id, dieName: row.die_name, winkNumber: row.wink_number, state: row.state, usableQuantity: row.usable_quantity,
+      lowStockThreshold: row.low_stock_threshold, flaggedQuantity: row.flagged_quantity, flaggedAt: row.flagged_at, acknowledgedByName: row.acknowledged_by_name,
+      acknowledgedAt: row.acknowledged_at, closedByName: row.closed_by_name, closedAt: row.closed_at, closeReason: row.close_reason, version: Number(row.version),
+    }));
+  }
+
+  async listPresetPlates(): Promise<PresetPlate[]> {
+    const rows = await this.call<PresetPlateRow[]>("list_die_preset_assignments", {});
+    return rows.map((row) => ({
+      presetId: row.preset_id, presetLabel: row.preset_label, presetActive: row.preset_active, dieTypeId: row.die_type_id, dieName: row.die_name,
+      winkNumber: row.wink_number, usableQuantity: row.usable_quantity, assignedAt: row.assigned_at,
+    }));
+  }
+
+  async assignPlate(input: Parameters<DieLibraryProvider["assignPlate"]>[0]): Promise<number> {
+    return Number(await this.call<number | string>("assign_die_plate", { p_operation_id: input.operationId, p_die_id: input.dieId, p_expected_version: input.expectedVersion, p_preset_id: input.presetId }));
+  }
+
+  async removePlate(input: Parameters<DieLibraryProvider["removePlate"]>[0]): Promise<number> {
+    return Number(await this.call<number | string>("remove_die_plate", { p_operation_id: input.operationId, p_die_id: input.dieId, p_expected_version: input.expectedVersion, p_reason: input.reason }));
+  }
+
+  async replaceDamagedPlate(input: Parameters<DieLibraryProvider["replaceDamagedPlate"]>[0]): Promise<number> {
+    return Number(await this.call<number | string>("replace_damaged_plate", {
+      p_operation_id: input.operationId, p_die_id: input.dieId, p_expected_version: input.expectedVersion, p_reason: input.reason, p_outcome: input.outcome,
+      p_switch_die_id: input.switchDieId, p_switch_expected_version: input.switchExpectedVersion,
+    }));
+  }
+
+  async correctQuantity(input: Parameters<DieLibraryProvider["correctQuantity"]>[0]): Promise<number> {
+    return Number(await this.call<number | string>("correct_die_quantity", {
+      p_operation_id: input.operationId, p_die_id: input.dieId, p_expected_version: input.expectedVersion, p_new_quantity: input.newQuantity, p_reason: input.reason,
+    }));
+  }
+
+  async acknowledgeAlert(input: Parameters<DieLibraryProvider["acknowledgeAlert"]>[0]): Promise<number> {
+    return Number(await this.call<number | string>("acknowledge_die_alert", { p_alert_id: input.alertId, p_expected_version: input.expectedVersion }));
+  }
+
+  async closeAlert(input: Parameters<DieLibraryProvider["closeAlert"]>[0]): Promise<number> {
+    return Number(await this.call<number | string>("close_die_alert", { p_alert_id: input.alertId, p_expected_version: input.expectedVersion, p_reason: input.reason }));
   }
 
   async history(id: string): Promise<DieHistoryEntry[]> {

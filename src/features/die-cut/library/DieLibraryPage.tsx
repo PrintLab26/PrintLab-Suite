@@ -1,17 +1,33 @@
 import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
 import { Link } from "react-router-dom";
 import "./library.css";
-import { DieOperationError, type DieAccess, type DieHistoryEntry, type DieLibraryProvider, type DieRecord } from "../infrastructure/supabaseDieAdapter";
+import {
+  DieOperationError, type DamagedOutcome, type DieAccess, type DieAlert, type DieHistoryEntry, type DieLibraryProvider, type DieRecord, type PresetPlate,
+} from "../infrastructure/supabaseDieAdapter";
 import { isLowStock, matchesSearch, parseCount } from "./libraryModel";
-import { useLibraryText } from "./libraryText";
+import { useLibraryText, type LibraryText } from "./libraryText";
 import { createDefaultDieProvider, errorMessage } from "./libraryProvider";
 import { useI18n } from "../../../shared/i18n/I18nContext";
 
-type LoadState = { status: "loading" } | { status: "failed" } | { status: "ready"; dies: DieRecord[]; access: DieAccess };
+interface Loaded { dies: DieRecord[]; access: DieAccess; presets: PresetPlate[]; alerts: DieAlert[] }
+type LoadState = { status: "loading" } | { status: "failed" } | ({ status: "ready" } & Loaded);
 
-// Die Library (slice 3, architecture §9): list, search, archive/restore,
-// threshold and history. Any signed-in user can view (D-182); changes are
-// offered only to holders of the matching permission and enforced server-side.
+async function loadAll(provider: DieLibraryProvider, includeArchived: boolean): Promise<Loaded> {
+  // Active dies are always loaded so the damaged-plate switch list is complete.
+  const [dies, access, presets, alerts] = await Promise.all([provider.listDies(true), provider.access(), provider.listPresetPlates(), provider.listAlerts(false)]);
+  return { dies: includeArchived ? dies : dies.filter((die) => !die.archived), access, presets, alerts };
+}
+
+function useLocale() {
+  const { language } = useI18n();
+  return language === "da" ? "da-DK" : "en-GB";
+}
+
+// Die Library (slices 3–4, architecture §9–§11): list, search, purchase alerts,
+// plate assignments, damaged-plate flows, corrections, archive/restore,
+// threshold and history. Any signed-in user can view and acknowledge (D-182);
+// changes are offered only to holders of the matching permission and are
+// enforced server-side.
 export default function DieLibraryPage({ provider: given }: { provider?: DieLibraryProvider | null }) {
   const text = useLibraryText();
   const [provider] = useState(() => given === undefined ? createDefaultDieProvider() : given);
@@ -22,22 +38,19 @@ export default function DieLibraryPage({ provider: given }: { provider?: DieLibr
 
   const load = useCallback(async () => {
     if (!provider) return;
-    try {
-      const [dies, access] = await Promise.all([provider.listDies(includeArchived), provider.access()]);
-      setState({ status: "ready", dies, access });
-    } catch { setState({ status: "failed" }); }
+    try { setState({ status: "ready", ...await loadAll(provider, includeArchived) }); } catch { setState({ status: "failed" }); }
   }, [provider, includeArchived]);
 
   useEffect(() => {
     if (!provider) return;
     let active = true;
-    Promise.all([provider.listDies(includeArchived), provider.access()])
-      .then(([dies, access]) => { if (active) setState({ status: "ready", dies, access }); }, () => { if (active) setState({ status: "failed" }); });
+    loadAll(provider, includeArchived).then((loaded) => { if (active) setState({ status: "ready", ...loaded }); }, () => { if (active) setState({ status: "failed" }); });
     return () => { active = false; };
   }, [provider, includeArchived]);
 
   const can = (code: string) => state.status === "ready" && state.access.permissionCodes.includes(code);
   const visible = state.status === "ready" ? state.dies.filter((die) => matchesSearch(die, query)) : [];
+  const presetOf = (dieId: string) => state.status === "ready" ? state.presets.find((preset) => preset.dieTypeId === dieId) : undefined;
 
   return <section className="die-library">
     <div className="dl-heading">
@@ -47,6 +60,7 @@ export default function DieLibraryPage({ provider: given }: { provider?: DieLibr
         {can("dies.settings_manage") && <Link className="dl-button" to="/dies/profiles">{text.machineProfiles}</Link>}
       </div>
     </div>
+    {state.status === "ready" && provider && <AlertsPanel alerts={state.alerts} provider={provider} canClose={can("dies.orders_manage")} onChanged={load} />}
     <div className="dl-filters">
       <label className="dl-field"><span>{text.search}</span><input type="search" value={query} onChange={(event) => { setQuery(event.target.value); }} /></label>
       <label className="dl-check"><input type="checkbox" checked={includeArchived} onChange={(event) => { setIncludeArchived(event.target.checked); }} /> {text.showArchived}</label>
@@ -55,37 +69,106 @@ export default function DieLibraryPage({ provider: given }: { provider?: DieLibr
     {state.status === "failed" && <p role="alert">{text.loadFailed}</p>}
     {state.status === "ready" && state.dies.length === 0 && <p>{text.empty}</p>}
     {state.status === "ready" && state.dies.length > 0 && visible.length === 0 && <p>{text.noMatches}</p>}
-    {visible.length > 0 && <ul className="dl-list">
-      {visible.map((die) => <li key={die.id} className="dl-card">
-        <div className="dl-card-main">
-          <div>
-            <h2>{die.name}</h2>
-            <p className="dl-meta"><span>{text.wink}: <strong>{die.winkNumber}</strong></span><span>{text.quantity}: <strong>{die.usableQuantity}</strong></span><span>{text.threshold}: <strong>{die.lowStockThreshold}</strong></span></p>
-            <p className="dl-badges">
-              <span className={`dl-badge ${die.archived ? "dl-muted" : "dl-ok"}`}>{die.archived ? text.archived : text.active}</span>
-              {isLowStock(die) && <span className="dl-badge dl-warn">{text.lowStock}</span>}
-              {die.newerProfileAvailable && !die.archived && <span className="dl-badge dl-info">{text.newerProfile}</span>}
-            </p>
+    {state.status === "ready" && visible.length > 0 && <ul className="dl-list">
+      {visible.map((die) => {
+        const preset = presetOf(die.id);
+        return <li key={die.id} className="dl-card">
+          <div className="dl-card-main">
+            <div>
+              <h2>{die.name}</h2>
+              <p className="dl-meta"><span>{text.wink}: <strong>{die.winkNumber}</strong></span><span>{text.quantity}: <strong>{die.usableQuantity}</strong></span><span>{text.threshold}: <strong>{die.lowStockThreshold}</strong></span></p>
+              <p className="dl-meta"><span>{preset ? <>{text.preset}: <strong>{preset.presetLabel}</strong></> : text.noPreset}</span></p>
+              <p className="dl-badges">
+                <span className={`dl-badge ${die.archived ? "dl-muted" : "dl-ok"}`}>{die.archived ? text.archived : text.active}</span>
+                {isLowStock(die) && <span className="dl-badge dl-warn">{text.lowStock}</span>}
+                {die.newerProfileAvailable && !die.archived && <span className="dl-badge dl-info">{text.newerProfile}</span>}
+              </p>
+            </div>
+            <div className="dl-card-actions">
+              {!die.archived && <Link className="dl-button dl-primary" to={`/dies/designer/${die.id}`}>{text.openDesigner}</Link>}
+              <button type="button" className="dl-button" aria-expanded={openId === die.id} onClick={() => { setOpenId(openId === die.id ? null : die.id); }}>{openId === die.id ? text.hideDetails : text.details}</button>
+            </div>
           </div>
-          <div className="dl-card-actions">
-            {!die.archived && <Link className="dl-button dl-primary" to={`/dies/designer/${die.id}`}>{text.openDesigner}</Link>}
-            <button type="button" className="dl-button" aria-expanded={openId === die.id} onClick={() => { setOpenId(openId === die.id ? null : die.id); }}>{openId === die.id ? text.hideDetails : text.details}</button>
-          </div>
-        </div>
-        {openId === die.id && provider && <DieDetails die={die} provider={provider} canEdit={can("dies.designs_edit")} canSettings={can("dies.settings_manage")} onChanged={load} />}
-      </li>)}
+          {openId === die.id && provider && <DieDetails die={die} preset={preset} loaded={state} provider={provider} can={can} onChanged={load} />}
+        </li>;
+      })}
     </ul>}
   </section>;
 }
 
-function DieDetails({ die, provider, canEdit, canSettings, onChanged }: { die: DieRecord; provider: DieLibraryProvider; canEdit: boolean; canSettings: boolean; onChanged: () => Promise<void> }) {
+function stateLabel(text: LibraryText, state: DieAlert["state"]) {
+  return state === "needs_ordering" ? text.needsOrdering : state === "ordered" ? text.ordered : state === "no_longer_needed" ? text.noLongerNeeded : text.closedState;
+}
+
+function AlertsPanel({ alerts, provider, canClose, onChanged }: { alerts: DieAlert[]; provider: DieLibraryProvider; canClose: boolean; onChanged: () => Promise<void> }) {
   const text = useLibraryText();
-  const { language } = useI18n();
+  const locale = useLocale();
+  const [closing, setClosing] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function run(action: () => Promise<number>) {
+    setBusy(true); setMessage("");
+    try { await action(); setClosing(null); setReason(""); await onChanged(); } catch (error) { setMessage(errorMessage(text, error)); } finally { setBusy(false); }
+  }
+
+  return <section className="dl-panel dl-alerts" aria-labelledby="dl-alerts-title">
+    <h2 id="dl-alerts-title">{text.alertsTitle}</h2>
+    <p className="dl-muted-text">{text.alertsLead}</p>
+    {alerts.length === 0 && <p>{text.noAlerts}</p>}
+    {alerts.length > 0 && <ul className="dl-alert-list">
+      {alerts.map((alert) => <li key={alert.id} className={`dl-alert dl-alert-${alert.state}`}>
+        <div className="dl-alert-main">
+          <p><strong>{alert.dieName}</strong> · {text.wink} {alert.winkNumber}</p>
+          <p className="dl-meta">
+            <span className={`dl-badge ${alert.state === "needs_ordering" ? "dl-warn" : "dl-muted"}`}>{stateLabel(text, alert.state)}</span>
+            <span>{text.quantity}: <strong>{alert.usableQuantity}</strong></span>
+            <span>{text.threshold}: <strong>{alert.lowStockThreshold}</strong></span>
+            <span>{text.flagged}: <time dateTime={alert.flaggedAt}>{new Date(alert.flaggedAt).toLocaleString(locale)}</time></span>
+            <span>{alert.acknowledgedByName ? `${text.acknowledgedBy} ${alert.acknowledgedByName}` : text.notAcknowledged}</span>
+          </p>
+        </div>
+        <div className="dl-card-actions">
+          {(alert.state === "needs_ordering" || alert.state === "ordered") && !alert.acknowledgedAt &&
+            <button type="button" className="dl-button" disabled={busy} onClick={() => { void run(() => provider.acknowledgeAlert({ alertId: alert.id, expectedVersion: alert.version })); }}>{text.acknowledge}</button>}
+          {alert.state === "no_longer_needed" && canClose &&
+            <button type="button" className="dl-button" disabled={busy} onClick={() => { setClosing(alert.id); setMessage(""); }}>{text.closeAlert}</button>}
+        </div>
+        {closing === alert.id && <form className="dl-form" onSubmit={(event) => {
+          event.preventDefault();
+          if (!reason.trim()) { setMessage(text.reasonRequired); return; }
+          void run(() => provider.closeAlert({ alertId: alert.id, expectedVersion: alert.version, reason: reason.trim() }));
+        }}>
+          <label className="dl-field"><span>{text.reason}</span><input value={reason} maxLength={500} onChange={(event) => { setReason(event.target.value); }} /></label>
+          <div className="dl-card-actions">
+            <button type="submit" className="dl-button dl-primary" disabled={busy}>{text.closeAlert}</button>
+            <button type="button" className="dl-button" disabled={busy} onClick={() => { setClosing(null); setMessage(""); }}>{text.cancel}</button>
+          </div>
+        </form>}
+      </li>)}
+    </ul>}
+    {message && <p role="alert" className="dl-error">{message}</p>}
+  </section>;
+}
+
+type Mode = "none" | "archive" | "threshold" | "assign" | "remove" | "damaged" | "correct";
+
+function DieDetails({ die, preset, loaded, provider, can, onChanged }: {
+  die: DieRecord; preset: PresetPlate | undefined; loaded: Loaded; provider: DieLibraryProvider; can: (code: string) => boolean; onChanged: () => Promise<void>;
+}) {
+  const text = useLibraryText();
+  const locale = useLocale();
   const [history, setHistory] = useState<DieHistoryEntry[] | null>(null);
   const [historyFailed, setHistoryFailed] = useState(false);
-  const [mode, setMode] = useState<"none" | "archive" | "threshold">("none");
+  const [mode, setMode] = useState<Mode>("none");
+  // One operation id per opened form: an uncertain retry reuses it and is never applied twice.
+  const [operationId, setOperationId] = useState(() => crypto.randomUUID());
   const [reason, setReason] = useState("");
-  const [threshold, setThreshold] = useState(String(die.lowStockThreshold));
+  const [number, setNumber] = useState("");
+  const [presetId, setPresetId] = useState("");
+  const [outcome, setOutcome] = useState<DamagedOutcome>("none");
+  const [switchId, setSwitchId] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -95,34 +178,79 @@ function DieDetails({ die, provider, canEdit, canSettings, onChanged }: { die: D
     return () => { active = false; };
   }, [provider, die.id, die.version]);
 
+  const freePresets = loaded.presets.filter((item) => item.presetActive && !item.dieTypeId);
+  const switchDies = loaded.dies.filter((item) => item.id !== die.id && !item.archived && item.usableQuantity >= 1 && !loaded.presets.some((p) => p.dieTypeId === item.id));
+  const canOperate = can("dies.plates_operate");
+
+  function open(next: Mode) {
+    setMode(next); setMessage(""); setReason(""); setOperationId(crypto.randomUUID());
+    setNumber(next === "threshold" ? String(die.lowStockThreshold) : next === "correct" ? String(die.usableQuantity) : "");
+    setPresetId(freePresets[0]?.presetId ?? "");
+    setOutcome(die.usableQuantity >= 2 ? "same" : "none");
+    setSwitchId(switchDies[0]?.id ?? "");
+  }
+
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     const note = reason.trim();
-    if (!note) { setMessage(text.reasonRequired); return; }
-    const nextThreshold = parseCount(threshold);
-    if (mode === "threshold" && (nextThreshold === null || nextThreshold === die.lowStockThreshold)) { setMessage(text.thresholdInvalid); return; }
+    if (mode !== "assign" && !note) { setMessage(text.reasonRequired); return; }
+    const count = parseCount(number);
+    if (mode === "threshold" && (count === null || count === die.lowStockThreshold)) { setMessage(text.thresholdInvalid); return; }
+    if (mode === "correct" && (count === null || count === die.usableQuantity)) { setMessage(text.quantityInvalid); return; }
+    if (mode === "assign" && !presetId) { setMessage(text.noFreePresets); return; }
+    const switchDie = switchDies.find((item) => item.id === switchId);
+    if (mode === "damaged" && outcome === "switch" && !switchDie) { setMessage(text.noSwitchDies); return; }
     setBusy(true); setMessage("");
+    const base = { dieId: die.id, expectedVersion: die.version, operationId };
     try {
       if (mode === "archive") await provider.setArchived({ id: die.id, expectedVersion: die.version, archived: !die.archived, reason: note });
-      else if (nextThreshold !== null) await provider.setThreshold({ id: die.id, expectedVersion: die.version, threshold: nextThreshold, reason: note });
+      else if (mode === "threshold" && count !== null) await provider.setThreshold({ id: die.id, expectedVersion: die.version, threshold: count, reason: note });
+      else if (mode === "correct" && count !== null) await provider.correctQuantity({ ...base, newQuantity: count, reason: note });
+      else if (mode === "assign") await provider.assignPlate({ ...base, presetId });
+      else if (mode === "remove") await provider.removePlate({ ...base, reason: note });
+      else await provider.replaceDamagedPlate({ ...base, reason: note, outcome, switchDieId: outcome === "switch" ? switchDie?.id ?? null : null,
+        switchExpectedVersion: outcome === "switch" ? switchDie?.version ?? null : null });
       setMode("none"); setReason("");
       await onChanged();
     } catch (error) {
-      setMessage(mode === "threshold" && error instanceof DieOperationError && error.code === "PERMISSION_DENIED" ? text.needsMfa : errorMessage(text, error));
+      const code = error instanceof DieOperationError ? error.code : "FAILED";
+      setMessage(code === "PERMISSION_DENIED" && (mode === "threshold" || mode === "correct") ? text.needsMfa : code === "FAILED" ? text.uncertain : errorMessage(text, error));
     } finally { setBusy(false); }
   }
 
-  const locale = language === "da" ? "da-DK" : "en-GB";
+  const submitLabel = mode === "archive" ? (die.archived ? text.restore : text.archive) : mode === "assign" ? text.assign : mode === "damaged" ? text.confirmDiscard : text.confirm;
   return <div className="dl-details">
     <div className="dl-card-actions">
-      {canEdit && <button type="button" className="dl-button" disabled={busy} onClick={() => { setMode("archive"); setMessage(""); }}>{die.archived ? text.restore : text.archive}</button>}
-      {canSettings && !die.archived && <button type="button" className="dl-button" disabled={busy} onClick={() => { setMode("threshold"); setMessage(""); }}>{text.changeThreshold}</button>}
+      {canOperate && !die.archived && !preset && die.usableQuantity >= 1 && <button type="button" className="dl-button" disabled={busy} onClick={() => { open("assign"); }}>{text.assignPlate}</button>}
+      {canOperate && preset && <button type="button" className="dl-button" disabled={busy} onClick={() => { open("remove"); }}>{text.removePlate}</button>}
+      {canOperate && preset && !die.archived && die.usableQuantity >= 1 && <button type="button" className="dl-button" disabled={busy} onClick={() => { open("damaged"); }}>{text.damagedPlate}</button>}
+      {can("dies.records_manage") && !die.archived && <button type="button" className="dl-button" disabled={busy} onClick={() => { open("correct"); }}>{text.correctQuantity}</button>}
+      {can("dies.designs_edit") && <button type="button" className="dl-button" disabled={busy} onClick={() => { open("archive"); }}>{die.archived ? text.restore : text.archive}</button>}
+      {can("dies.settings_manage") && !die.archived && <button type="button" className="dl-button" disabled={busy} onClick={() => { open("threshold"); }}>{text.changeThreshold}</button>}
     </div>
     {mode !== "none" && <form className="dl-form" onSubmit={(event) => { void submit(event); }}>
-      {mode === "threshold" && <label className="dl-field"><span>{text.newThreshold}</span><input inputMode="numeric" value={threshold} onChange={(event) => { setThreshold(event.target.value); }} /></label>}
-      <label className="dl-field"><span>{text.reason}</span><input value={reason} maxLength={500} onChange={(event) => { setReason(event.target.value); }} /></label>
+      {mode === "archive" && !die.archived && preset && <p className="dl-notice" role="note">{text.archiveClearsPreset} <strong>{preset.presetLabel}</strong></p>}
+      {mode === "threshold" && <label className="dl-field"><span>{text.newThreshold}</span><input inputMode="numeric" value={number} onChange={(event) => { setNumber(event.target.value); }} /></label>}
+      {mode === "correct" && <label className="dl-field"><span>{text.newQuantity}</span><input inputMode="numeric" value={number} onChange={(event) => { setNumber(event.target.value); }} /></label>}
+      {mode === "assign" && (freePresets.length === 0 ? <p>{text.noFreePresets}</p>
+        : <label className="dl-field"><span>{text.choosePreset}</span><select value={presetId} onChange={(event) => { setPresetId(event.target.value); }}>
+          {freePresets.map((item) => <option key={item.presetId} value={item.presetId}>{item.presetLabel}</option>)}</select></label>)}
+      {mode === "damaged" && <>
+        <p className="dl-notice" role="note">{text.damagedLead}</p>
+        <p className="dl-meta"><span>{text.preset}: <strong>{preset?.presetLabel}</strong></span><span>{text.quantityChange}: <strong>{die.usableQuantity} → {die.usableQuantity - 1}</strong></span></p>
+        <fieldset className="dl-fieldset"><legend>{text.outcome}</legend>
+          <label className="dl-check"><input type="radio" name="outcome" value="same" disabled={die.usableQuantity < 2} checked={outcome === "same"} onChange={() => { setOutcome("same"); }} />
+            {die.usableQuantity < 2 ? text.outcomeSameDisabled : text.outcomeSame}</label>
+          <label className="dl-check"><input type="radio" name="outcome" value="none" checked={outcome === "none"} onChange={() => { setOutcome("none"); }} /> {text.outcomeNone}</label>
+          <label className="dl-check"><input type="radio" name="outcome" value="switch" disabled={switchDies.length === 0} checked={outcome === "switch"} onChange={() => { setOutcome("switch"); }} />
+            {switchDies.length === 0 ? text.noSwitchDies : text.outcomeSwitch}</label>
+          {outcome === "switch" && <label className="dl-field"><span>{text.switchDie}</span><select value={switchId} onChange={(event) => { setSwitchId(event.target.value); }}>
+            {switchDies.map((item) => <option key={item.id} value={item.id}>{item.name} · {text.wink} {item.winkNumber} · {item.usableQuantity}</option>)}</select></label>}
+        </fieldset>
+      </>}
+      {mode !== "assign" && <label className="dl-field"><span>{text.reason}</span><input value={reason} maxLength={500} onChange={(event) => { setReason(event.target.value); }} /></label>}
       <div className="dl-card-actions">
-        <button type="submit" className="dl-button dl-primary" disabled={busy}>{mode === "archive" ? (die.archived ? text.restore : text.archive) : text.confirm}</button>
+        <button type="submit" className="dl-button dl-primary" disabled={busy || (mode === "assign" && freePresets.length === 0)}>{submitLabel}</button>
         <button type="button" className="dl-button" disabled={busy} onClick={() => { setMode("none"); setMessage(""); }}>{text.cancel}</button>
       </div>
     </form>}

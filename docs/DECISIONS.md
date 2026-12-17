@@ -1,5 +1,21 @@
 # Decision Log
 
+## D-195 — Die plate actions live on the die record
+
+- Date: 2026-12-17. The owner chose: assigning a die plate to a label preset, removing it and the damaged-plate flows are performed from the die's record in the Die Library. The Label Calculator shows each preset's active plate, or "No active plate", read-only; its values and calculations are unchanged (D-177).
+
+## D-194 — No-longer-needed alerts closable in die slice 4
+
+- Date: 2026-12-17. The owner chose to add the `dies.orders_manage` permission (MFA, D-182) in die slice 4, used there only to close a No longer needed purchase alert with a reason (D-187). Recording and managing supplier orders remain in slice 5.
+
+## D-193 — Die purchase alert follows the low-stock threshold
+
+- Date: 2026-12-17. The owner chose that a die purchase alert is driven only by the die's configurable low-stock threshold, superseding the fixed 2→1 and 1→0 transition alerts in D-178/D-179 and the independent-warning wording in D-180. The need exists while an active die's usable quantity is at or below its threshold. An alert opens when the need appears, whether by a quantity drop, a threshold change or restoring an archived die; implementation detail confirmed for review: a die created with an opening quantity at or below its threshold also opens one. While an alert is open, a further drop updates it and clears any acknowledgment (D-187). The need disappears when quantity is above the threshold again or the die is archived; the alert then shows No longer needed until closed with a reason (D-194), and reopens if the need returns before closure. A die with threshold 0 alerts only on reaching 0. The derived low-stock warning (quantity ≤ threshold) remains shown. No email or automatic order (D-166).
+
+## D-192 — Die slice 4 scope
+
+- Date: 2026-12-17. The owner approved starting die slice 4 (plates and alerts) after merging slice 3: preset assignments, damaged-plate flows, alert evaluation and lifecycle, acknowledgment, plus the reasoned quantity correction (`dies.records_manage`, MFA) deferred from slice 3, because alerts must react to it. Tested locally on the synthetic PostgreSQL in rolled-back transactions and in the browser; hosted Development migration, deployment and production each still require separate approval.
+
 ## D-191 — Die slice 3 delivered as one change
 
 - Date: 2026-12-17. The owner chose to deliver die slice 3 (library foundation: database migrations, permissions, server operations, protected profile entry, and create/save/archive screens) as one pull request instead of separate database and interface steps. It is tested only locally, on the synthetic PostgreSQL harness inside transactions that roll back, and in the browser. Applying the migration to the hosted Development project, deployment and production changes each still require separate approval.
