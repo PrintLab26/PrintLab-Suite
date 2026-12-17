@@ -46,6 +46,29 @@ release. Use only labelled synthetic dies, presets and files.
   at 375 px; English and Danish text checked; unit tests cover permissions,
   stale saves, uploads, drafts and the stale-draft review.
 
+## Fake Development rollout — 2026-12-17 (D-203)
+
+- [x] The four die migrations are applied to `PrintLab Suite Development`
+  (`wfthuzatvwvcfyszyogu`) one at a time, each in a transaction, recorded in
+  its migration history under the file versions `20261217090000`,
+  `20261217140000`, `20261217180000` and `20261217220000`. Preflight found no
+  die objects; afterwards the six die permissions, the private
+  `die-attachments` bucket (20 MB; PDF, PNG, JPEG, WebP) and the
+  `die_attachments_read` Storage policy exist.
+- [x] All five die test suites, including the lifecycle story, pass against
+  Development in one rolled-back transaction; afterwards no dies, profiles,
+  files, objects, test users or die audit events remain.
+- [x] `die-attachment-upload` is deployed (server-side bundling, JWT
+  verification on, existing allowed-origins secret unchanged). Probes with no
+  user session: the anon key is refused with `PERMISSION_DENIED` (401), a
+  foreign origin gets 403, GET gets 405, no token is stopped at the gateway.
+  This shows the function boots; an authenticated upload is still unproven.
+- [x] Security and performance advisors list no die-related warnings; the 16
+  remaining warnings are the existing intentional protected functions and the
+  D-128 password-screening setting.
+- Development holds no die records, profiles or files yet. The owner-led run
+  below starts by entering machine profiles and creating synthetic dies.
+
 ## Open findings
 
 1. **Storage read policy after a restore (unverified).** The die file read
@@ -55,9 +78,9 @@ release. Use only labelled synthetic dies, presets and files.
    `20261217220000_die_attachments.sql` is applied again. Check the export
    template against fake Development before relying on it; changing backup or
    restore tooling needs its own approval.
-2. **Upload function never run.** `die-attachment-upload` was not
-   type-checked or run (Deno is not installed). Its checking module has unit
-   tests only.
+2. **Authenticated upload unproven.** `die-attachment-upload` is deployed
+   to fake Development and its denial paths answer correctly, but no signed-in
+   upload has run yet. It is part of the owner-led run below.
 3. **Machine-profile values.** Every press, finisher and cylinder value is
    entered by hand. Before production use, compare them with the D-040
    baseline (317 mm / 980 mm; 200Z 635.0 mm; 190.5–520.7 mm; 558.8 mm).
@@ -67,10 +90,11 @@ release. Use only labelled synthetic dies, presets and files.
 5. **Wording.** Danish and English alert, conflict, file and draft messages are
    provisional until the owner approves them.
 
-## Remaining owner-led acceptance (needs separate approval first)
+## Remaining owner-led acceptance
 
-These require the slice 3–6 die migrations on fake Development and the upload
-function deployed there.
+The die migrations and upload function are on fake Development (D-203). Use
+synthetic users and data only; creating persistent synthetic accounts or
+fixtures there follows the usual owner approval.
 
 - [ ] Sign in as differently permitted synthetic users on a desktop PC and a
   phone; confirm each sees and can do only what D-182 allows, and that MFA is
