@@ -117,6 +117,11 @@ release. Use only labelled synthetic dies, presets and files.
 
 ## Remaining owner-led acceptance
 
+Use made-up dies, WINK numbers and files only. On 2026-12-17 the first run
+entered one real die with real files; with the owner's approval it was
+permanently removed from fake Development (see `docs/MEMORY.md`), so the run
+starts again from made-up dies.
+
 Leave the run's synthetic data in place afterwards: it becomes the backup for
 the die restore rehearsal. Before finishing, check it covers the list in step 1
 of `DIE-RESTORE-REHEARSAL-PLAN.md` (two labelled test dies, one archived; a
