@@ -239,3 +239,22 @@ it('blocks edits that make an existing preset unequal', async () => {
   expect(screen.getByRole('alert')).toHaveTextContent('evenly divisible');
   expect(mocks.rpc).not.toHaveBeenCalledWith('save_label_calculator_preset', expect.anything());
 });
+it('shows the preset die plate read-only without changing the calculation (D-195)', async () => {
+  const plates = [{ preset_id: 'one', die_name: 'TEST ONLY die', wink_number: 'W-1' }, { preset_id: 'two', die_name: null, wink_number: null }];
+  mocks.rpc.mockImplementation((name: string) => Promise.resolve({ data: name === 'list_die_preset_assignments' ? plates : fixtures, error: null }));
+  const user = userEvent.setup(); render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  await screen.findByRole('option', { name: 'TEST ONLY Standard' });
+  await user.selectOptions(screen.getByLabelText('Product'), 'one');
+  expect(await screen.findByText('Die plate: TEST ONLY die (WINK W-1)')).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText('Product'), 'two');
+  expect(await screen.findByText('No active plate')).toBeInTheDocument();
+  expect(mocks.rpc).not.toHaveBeenCalledWith(expect.stringMatching(/assign|remove|replace/), expect.anything());
+});
+it('keeps the calculator usable when plate information cannot be loaded', async () => {
+  mocks.rpc.mockImplementation((name: string) => Promise.resolve(name === 'list_die_preset_assignments' ? { data: null, error: { message: 'missing' } } : { data: fixtures, error: null }));
+  const user = userEvent.setup(); render(<MemoryRouter><LabelCalculatorPage /></MemoryRouter>);
+  await screen.findByRole('option', { name: 'TEST ONLY Standard' });
+  await user.selectOptions(screen.getByLabelText('Product'), 'one');
+  expect(screen.getByText(/Max lanes:/)).toBeInTheDocument();
+  expect(screen.queryByText(/Die plate|No active plate/)).not.toBeInTheDocument();
+});

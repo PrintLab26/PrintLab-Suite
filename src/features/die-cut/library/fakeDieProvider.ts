@@ -1,5 +1,5 @@
 import { cloneSeed, type FinisherProfile, type PressProfile } from "../../../domain/die-cut/engine";
-import { DieOperationError, type ActiveProfile, type DieAccess, type DieHistoryEntry, type DieLibraryProvider, type DieRecord } from "../infrastructure/supabaseDieAdapter";
+import { DieOperationError, type ActiveProfile, type DieAccess, type DieAlert, type DieHistoryEntry, type DieLibraryProvider, type DieRecord, type PresetPlate } from "../infrastructure/supabaseDieAdapter";
 import { newDieDesign } from "./libraryModel";
 
 // Test-only in-memory provider for the Die Library screens. TEST ONLY values.
@@ -27,7 +27,21 @@ export function testRecord(overrides: Partial<DieRecord> = {}): DieRecord {
     pressVersionId: "pv-1", finisherVersionId: "fv-1", pressPayload: press, finisherPayload: finisher, newerProfileAvailable: false, updatedAt: "2026-12-17T08:00:00Z", ...overrides };
 }
 
+export const PRESET_ID = "44444444-4444-4444-8444-444444444444";
+export const PRESET_2_ID = "55555555-5555-4555-8555-555555555555";
+
+export function testAlert(overrides: Partial<DieAlert> = {}): DieAlert {
+  return { id: "66666666-6666-4666-8666-666666666666", dieTypeId: testRecord().id, dieName: "TEST die 48×196", winkNumber: "WINK-TEST-1", state: "needs_ordering",
+    usableQuantity: 1, lowStockThreshold: 1, flaggedQuantity: 1, flaggedAt: "2026-12-17T09:00:00Z", acknowledgedByName: null, acknowledgedAt: null,
+    closedByName: null, closedAt: null, closeReason: null, version: 1, ...overrides };
+}
+
 export class FakeDieProvider implements DieLibraryProvider {
+  presets: PresetPlate[] = [
+    { presetId: PRESET_ID, presetLabel: "TEST preset 50×30", presetActive: true, dieTypeId: null, dieName: null, winkNumber: null, usableQuantity: null, assignedAt: null },
+    { presetId: PRESET_2_ID, presetLabel: "TEST preset 40×40", presetActive: true, dieTypeId: null, dieName: null, winkNumber: null, usableQuantity: null, assignedAt: null },
+  ];
+  alerts: DieAlert[] = [];
   profiles = testProfiles();
   dies: DieRecord[] = [testRecord()];
   accessValue: DieAccess = { permissionCodes: ["dies.designs_edit", "dies.records_manage", "dies.settings_manage"], mfaVerified: true };
@@ -74,6 +88,57 @@ export class FakeDieProvider implements DieLibraryProvider {
     const failure = this.record("setThreshold", input);
     if (failure) return Promise.reject(failure);
     this.dies = this.dies.map((die) => die.id === input.id ? { ...die, lowStockThreshold: input.threshold, version: die.version + 1 } : die);
+    return Promise.resolve(input.expectedVersion + 1);
+  }
+  listAlerts(includeClosed: boolean) { return Promise.resolve(structuredClone(this.alerts.filter((alert) => includeClosed || alert.state !== "closed"))); }
+  listPresetPlates() { return Promise.resolve(structuredClone(this.presets)); }
+  private bump(id: string, change: Partial<DieRecord> = {}) {
+    this.dies = this.dies.map((die) => die.id === id ? { ...die, ...change, version: die.version + 1 } : die);
+    return this.dies.find((die) => die.id === id)?.version ?? 0;
+  }
+  private setPlate(presetId: string, die: DieRecord | null) {
+    this.presets = this.presets.map((preset) => preset.presetId === presetId
+      ? { ...preset, dieTypeId: die?.id ?? null, dieName: die?.name ?? null, winkNumber: die?.winkNumber ?? null, usableQuantity: die?.usableQuantity ?? null, assignedAt: die ? "2026-12-17T10:00:00Z" : null }
+      : preset);
+  }
+  assignPlate(input: Parameters<DieLibraryProvider["assignPlate"]>[0]) {
+    const failure = this.record("assignPlate", input);
+    if (failure) return Promise.reject(failure);
+    const die = this.dies.find((item) => item.id === input.dieId) ?? null;
+    this.setPlate(input.presetId, die);
+    return Promise.resolve(this.bump(input.dieId));
+  }
+  removePlate(input: Parameters<DieLibraryProvider["removePlate"]>[0]) {
+    const failure = this.record("removePlate", input);
+    if (failure) return Promise.reject(failure);
+    const preset = this.presets.find((item) => item.dieTypeId === input.dieId);
+    if (preset) this.setPlate(preset.presetId, null);
+    return Promise.resolve(this.bump(input.dieId));
+  }
+  replaceDamagedPlate(input: Parameters<DieLibraryProvider["replaceDamagedPlate"]>[0]) {
+    const failure = this.record("replaceDamagedPlate", input);
+    if (failure) return Promise.reject(failure);
+    const die = this.dies.find((item) => item.id === input.dieId);
+    const preset = this.presets.find((item) => item.dieTypeId === input.dieId);
+    const version = this.bump(input.dieId, { usableQuantity: (die?.usableQuantity ?? 1) - 1 });
+    if (preset && input.outcome !== "same") this.setPlate(preset.presetId, input.outcome === "switch" ? this.dies.find((item) => item.id === input.switchDieId) ?? null : null);
+    return Promise.resolve(version);
+  }
+  correctQuantity(input: Parameters<DieLibraryProvider["correctQuantity"]>[0]) {
+    const failure = this.record("correctQuantity", input);
+    if (failure) return Promise.reject(failure);
+    return Promise.resolve(this.bump(input.dieId, { usableQuantity: input.newQuantity }));
+  }
+  acknowledgeAlert(input: Parameters<DieLibraryProvider["acknowledgeAlert"]>[0]) {
+    const failure = this.record("acknowledgeAlert", input);
+    if (failure) return Promise.reject(failure);
+    this.alerts = this.alerts.map((alert) => alert.id === input.alertId ? { ...alert, acknowledgedByName: "TEST viewer", acknowledgedAt: "2026-12-17T10:00:00Z", version: alert.version + 1 } : alert);
+    return Promise.resolve(input.expectedVersion + 1);
+  }
+  closeAlert(input: Parameters<DieLibraryProvider["closeAlert"]>[0]) {
+    const failure = this.record("closeAlert", input);
+    if (failure) return Promise.reject(failure);
+    this.alerts = this.alerts.map((alert) => alert.id === input.alertId ? { ...alert, state: "closed", closeReason: input.reason, version: alert.version + 1 } : alert);
     return Promise.resolve(input.expectedVersion + 1);
   }
 }
