@@ -1,0 +1,141 @@
+# Die restore rehearsal plan (proposed)
+
+**For owner review only. Nothing in this document is approved to run yet.**
+Each step marked *owner approval* needs its own explicit approval at the time.
+Use fake Development data only. Production (`xztpwmxluqtuvglnswoc`) stays
+paused and untouched, and existing USB sets must be preserved.
+
+## Purpose
+
+Prove on a hosted test project that a normal fake-Development USB backup can be
+restored with the die module working, including the D-204 step that
+re-creates the die file read policy. The rehearsal should show:
+
+1. The guarded restore commits, including the reviewed Storage policy step, the
+   permission snapshot check and the Storage byte checks.
+2. Die records, profiles, plate history, orders, file records and file bytes
+   from the backup are present on the target.
+3. A signed-in synthetic user with die access can open a die and download its
+   file, and a user without die access cannot.
+
+It does not prove production readiness, the D-133 break-glass rehearsal or
+complete application recovery.
+
+## Current state (read-only, 2026-12-17)
+
+- Only `PrintLab Suite Development` (`wfthuzatvwvcfyszyogu`) is active. The six
+  earlier `TEST ONLY` projects and the reserved production project are paused,
+  so one Free-plan active slot is available. All projects are in
+  `eu-central-1`.
+- Development has the die module (D-203) but no die records, profiles or files
+  yet. A backup taken now would exercise only the "bucket present, no files"
+  path.
+- The guarded restore (`scripts/run-guarded-restore.ps1`,
+  `scripts/restore-guarded.mjs`) refuses Development and the reserved project
+  as targets, requires an empty target, requires public signup and anonymous
+  sign-in disabled, and checks the plan digest and USB hashes.
+
+## Sequence
+
+### 1. Create die test data on Development (owner)
+
+The owner chose to create this data during the owner-led die run
+(`DIE-ACCEPTANCE-CHECKLIST.md`), so the backup follows that run. Make sure the
+run leaves at least:
+
+- two labelled synthetic dies (for example `TEST restore die 1` and `2`), one
+  archived;
+- a machine profile, a plate assignment and one discarded plate;
+- one supplier order with a partial receipt;
+- one PDF and one PNG attached to a die, one of them archived;
+- one synthetic user with die read access and one without (existing synthetic
+  accounts can be used).
+
+Record the die ids, file names and expected counts without credentials.
+
+### 2. Take a normal backup (owner)
+
+Stop writes on Development, then run the normal owner-initiated USB backup
+(`USB-BACKUP-GUIDE.md`). Keep every existing set. Before going further,
+confirm read-only that the new set's Storage index lists the die files in the
+`die-attachments` bucket and that the set and its permission snapshot verify.
+
+### 3. Create an empty target (*owner approval*)
+
+Create `PrintLab Suite Die Restore TEST ONLY` in the PrintLab organization,
+region `eu-central-1`. With the free slot this needs no pause of another
+project. Before anything else on the target:
+
+- read-only baseline: zero application relations and functions, Auth users,
+  Storage buckets and objects, and Edge Functions;
+- disable public signup and keep anonymous sign-in disabled (*owner approval*;
+  the guarded restore refuses otherwise).
+
+### 4. Plan the restore (read-only)
+
+Write the private restore configuration outside Git (drive letter, volume id,
+label, source `wfthuzatvwvcfyszyogu`, the new target, organization, region,
+backup id, `pgBin`). Run `node scripts/restore-guarded.mjs plan <config>` and
+review the printed plan with the owner.
+
+### 5. Run the restore (*owner approval of the exact plan*)
+
+Run `scripts/run-guarded-restore.ps1 -ConfigPath <config>`. The owner types the
+exact plan confirmation and the safety acknowledgement. The tool restores the
+database in one transaction (data, grants, then the reviewed Storage policy
+and its check) and then the Storage bytes. Stop and keep the target on any
+error; do not retry without review.
+
+### 6. Verify the database (read-only)
+
+On the target, compare with the backup and with Development:
+
+- `die_attachments_read` exists on `storage.objects`, `SELECT`, permissive,
+  role `authenticated`, with the same condition as Development;
+- the `die-attachments` bucket is private with the 20 MB limit and the four
+  file types;
+- die, profile, plate assignment, order, file and die audit event counts match
+  the backup;
+- the six die permissions exist and the users' die permissions match;
+- the target's migration history is empty; the exports leave out
+  `supabase_migrations`, so this is expected. Record it, because later
+  migrations to a restored project must be applied by file, not `db push`;
+- the guarded tool's permission snapshot check passed (step 5 output).
+
+### 7. Verify the app (*owner approval for deployments*)
+
+Deploy only `username-login` and `die-attachment-upload` to the target, and
+set `PRINTLAB_ALLOWED_ORIGINS` there to the local test origin only. Point a
+local app build at the target through a private, uncommitted configuration.
+Then:
+
+- the synthetic user with die access signs in with MFA, opens each test die,
+  sees its files and downloads the active one; the bytes match the original;
+- the archived file shows as archived and its history is intact;
+- the synthetic user without die access cannot list or download die files;
+- optionally, one new upload succeeds (this also proves an authenticated
+  upload, which is still open from D-203).
+
+### 8. Finish (*owner approval*)
+
+Record the evidence in `DIE-ACCEPTANCE-CHECKLIST.md`, `docs/MEMORY.md` and the
+restore rehearsal records. Then pause the target to free the slot. Deleting
+it is a separate decision. Reverify all retained USB sets.
+
+## Stop conditions
+
+Stop, keep the target as it is, and report if:
+
+- any guarded-tool check fails or the plan digest changes;
+- the target is not empty, or signup cannot be disabled;
+- the policy step reports `Storage policy prerequisite missing` or
+  `Storage policy not restored`;
+- any count, grant, setting or file byte differs from the backup;
+- a user without die access can see or download a die file.
+
+## Open questions for the owner
+
+1. Pause the target after the rehearsal (recommended) or keep it active for
+   further checks?
+
+Answered: the step 1 test data comes from the owner-led die run (2026-12-17).
