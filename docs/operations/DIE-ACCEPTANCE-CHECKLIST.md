@@ -90,6 +90,22 @@ release. Use only labelled synthetic dies, presets and files.
 5. **Wording.** Danish and English alert, conflict, file and draft messages are
    provisional until the owner approves them.
 
+## Starting the owner-led run
+
+1. Serve the app at `http://localhost:5173` or `http://127.0.0.1:5173` (launch
+   configuration `printlab-suite-dev-5173`). Development's upload function
+   only accepts the origins in its existing `PRINTLAB_ALLOWED_ORIGINS` secret;
+   a probe on 2026-12-17 showed port 5173 accepted and port 5175 refused, so
+   uploads from the 5175 dev server would fail. The secret was not changed.
+2. Sign in as the Development owner with MFA. No account holds a die
+   permission yet (checked 2026-12-17).
+3. In Access management, add the six `dies.*` permissions to the accounts
+   that will take part. Each change is audited; removing the last account
+   manager stays blocked.
+4. In Die library → Machine profiles, enter the synthetic press and finisher
+   values, then create labelled synthetic dies (for example `TEST die 1`).
+   Use synthetic WINK numbers only.
+
 ## Remaining owner-led acceptance
 
 The die migrations and upload function are on fake Development (D-203). Use
