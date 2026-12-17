@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { FoundationPage } from "../../features/foundation/FoundationPage";
 import { SignInPage } from "../../features/access/SignInPage";
@@ -26,6 +27,9 @@ import { LegacyHistoryArchivePage } from "../../features/inventory/LegacyHistory
 import { QrCutoverPage } from "../../features/inventory/QrCutoverPage";
 import { LabelCalculatorPage, LabelPresetSettingsPage } from "../../features/label-calculator/LabelCalculatorPage";
 
+// Die slice 2: in-memory designer preview, lazy-loaded and not yet in navigation.
+const DieCutDesignerPage = lazy(() => import("../../features/die-cut/designer/DieCutDesignerPage"));
+
 export function AppRouter() {
   return (
     <Routes>
@@ -33,6 +37,7 @@ export function AppRouter() {
       <Route path="/sign-in" element={<SignInPage />} />
       <Route path="/calculators/labels" element={<LabelCalculatorPage />} />
       <Route path="/calculators/labels/settings" element={<ProtectedAccessGate permissionCode="calculator.label_presets_manage"><LabelPresetSettingsPage /></ProtectedAccessGate>} />
+      <Route path="/dies/designer" element={<Suspense fallback={<p role="status">Loading…</p>}><DieCutDesignerPage /></Suspense>} />
       <Route path="/access-management" element={<ProtectedAccessGate><AccessManagementPage /></ProtectedAccessGate>} />
       <Route path="/owner-emergency-recovery" element={<OwnerEmergencyRecoveryPage />} />
       <Route path="/owner-security" element={<ProtectedAccessGate><OwnerSecurityPage /></ProtectedAccessGate>} />
