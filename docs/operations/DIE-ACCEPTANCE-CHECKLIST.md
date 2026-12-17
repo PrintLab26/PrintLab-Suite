@@ -85,7 +85,8 @@ release. Use only labelled synthetic dies, presets and files.
    restore now re-creates and verifies the reviewed policy inside its
    database transaction. Local synthetic checks pass; the next owner-approved
    test restore must confirm it on a hosted target and that a signed-in user
-   can create a die file download link there.
+   can create a die file download link there. The proposed steps are in
+   `DIE-RESTORE-REHEARSAL-PLAN.md` (not yet approved).
 2. **Authenticated upload unproven.** `die-attachment-upload` is deployed
    to fake Development and its denial paths answer correctly, but no signed-in
    upload has run yet. It is part of the owner-led run below.
@@ -115,6 +116,13 @@ release. Use only labelled synthetic dies, presets and files.
    Use synthetic WINK numbers only.
 
 ## Remaining owner-led acceptance
+
+Leave the run's synthetic data in place afterwards: it becomes the backup for
+the die restore rehearsal. Before finishing, check it covers the list in step 1
+of `DIE-RESTORE-REHEARSAL-PLAN.md` (two labelled test dies, one archived; a
+machine profile; a plate assignment and a discarded plate; an order with a
+partial receipt; a PDF and a PNG with one archived; a user with die read access
+and one without).
 
 The die migrations and upload function are on fake Development (D-203). Use
 synthetic users and data only; creating persistent synthetic accounts or
