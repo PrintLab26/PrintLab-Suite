@@ -169,43 +169,112 @@ describe("die library screens", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("authenticator verification");
   });
 
-  it("creates a die after legacy validation and opens it in the designer", async () => {
+  // D-205: dies are created design-first.
+  const typeMeasure = (label: string, value: string) => {
+    const input = screen.getByLabelText(label);
+    fireEvent.focus(input); fireEvent.change(input, { target: { value } }); fireEvent.blur(input);
+  };
+
+  it("designs the plate first, then creates the die with its details", async () => {
     const provider = new FakeDieProvider();
     renderAt("/dies/new", <DieCreatePage provider={provider} />);
-    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "TEST new die" } });
+    expect(await screen.findByRole("note")).toHaveTextContent("Design the plate first");
+    expect(screen.queryByLabelText("WINK number")).not.toBeInTheDocument();
+    typeMeasure("Width · across", "50");
+    typeMeasure("Length · around", "30,5");
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("heading", { name: "Die details" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Design")).toHaveTextContent("50 × 30.5 mm");
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "TEST new die" } });
     fireEvent.change(screen.getByLabelText("WINK number"), { target: { value: " W-100 " } });
-    fireEvent.change(screen.getByLabelText("Label width (mm)"), { target: { value: "50" } });
-    fireEvent.change(screen.getByLabelText("Label length (mm)"), { target: { value: "30,5" } });
     fireEvent.change(screen.getByLabelText("Opening usable plates"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Create die" }));
     expect(await screen.findByText("designer opened")).toBeInTheDocument();
-    const call = provider.calls[0]?.input as { winkNumber: string; openingQuantity: number; threshold: number; pressVersionId: string; design: { label: { lengthMm: number } } };
+    const call = provider.calls[0]?.input as { winkNumber: string; openingQuantity: number; threshold: number; pressVersionId: string; design: { id: string; name: string; label: { lengthMm: number } } };
     expect(call).toMatchObject({ winkNumber: "W-100", openingQuantity: 2, threshold: 0, pressVersionId: "pv-1" });
+    expect(call.design.name).toBe("TEST new die");
     expect(call.design.label.lengthMm).toBe(30.5);
+    expect(call.design.id).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it("refuses to create with an invalid measurement", async () => {
+  it("keeps an unchecked design in the designer and creates nothing", async () => {
     const provider = new FakeDieProvider();
     renderAt("/dies/new", <DieCreatePage provider={provider} />);
-    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "TEST" } });
-    fireEvent.change(screen.getByLabelText("WINK number"), { target: { value: "W" } });
-    fireEvent.change(screen.getByLabelText("Label width (mm)"), { target: { value: "abc" } });
-    fireEvent.change(screen.getByLabelText("Label length (mm)"), { target: { value: "30" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create die" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Die details" })).not.toBeInTheDocument();
+    expect(provider.calls).toEqual([]);
+  });
+
+  it("requires every detail and goes back to the design unchanged", async () => {
+    const provider = new FakeDieProvider();
+    renderAt("/dies/new", <DieCreatePage provider={provider} />);
+    await screen.findByRole("note");
+    typeMeasure("Width · across", "50");
+    typeMeasure("Length · around", "30");
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Create die" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Fill in every field");
     expect(provider.calls).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Back to design" }));
+    expect(await screen.findByLabelText("Width · across")).toHaveValue("50");
   });
 
   it("shows the duplicate message from the server", async () => {
     const provider = new FakeDieProvider();
     provider.failNext = new DieOperationError("DUPLICATE");
     renderAt("/dies/new", <DieCreatePage provider={provider} />);
+    await screen.findByRole("note");
+    typeMeasure("Width · across", "50");
+    typeMeasure("Length · around", "30");
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "TEST" } });
     fireEvent.change(screen.getByLabelText("WINK number"), { target: { value: "W" } });
-    fireEvent.change(screen.getByLabelText("Label width (mm)"), { target: { value: "50" } });
-    fireEvent.change(screen.getByLabelText("Label length (mm)"), { target: { value: "30" } });
     fireEvent.click(screen.getByRole("button", { name: "Create die" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("already uses this name or WINK number");
+  });
+
+  it("free designer: view-only without create permission, carries the design to New die with it", async () => {
+    const viewer = new FakeDieProvider();
+    viewer.accessValue = { permissionCodes: [], mfaVerified: true };
+    const { unmount } = renderAt("/dies/designer", <DieCreatePage provider={viewer} mode="design" />);
+    expect(await screen.findByRole("note")).toHaveTextContent("Creating dies needs");
+    expect(screen.queryByRole("button", { name: "Create die from this design" })).not.toBeInTheDocument();
+    unmount();
+    const creator = new FakeDieProvider();
+    render(<I18nProvider><MemoryRouter initialEntries={["/dies/designer"]}><Routes>
+      <Route path="/dies/designer" element={<DieCreatePage provider={creator} mode="design" />} />
+      <Route path="/dies/new" element={<DieCreatePage provider={creator} />} />
+    </Routes></MemoryRouter></I18nProvider>);
+    await screen.findByRole("note");
+    typeMeasure("Width · across", "42");
+    typeMeasure("Length · around", "21");
+    fireEvent.click(screen.getByRole("button", { name: "Create die from this design" }));
+    expect(await screen.findByRole("note")).toHaveTextContent("Design the plate first");
+    expect(screen.getByLabelText("Width · across")).toHaveValue("42");
+    expect(creator.calls).toEqual([]);
+  });
+
+  it("warns before following a link away from an unfinished design", async () => {
+    const provider = new FakeDieProvider();
+    renderAt("/dies/new", <DieCreatePage provider={provider} />);
+    await screen.findByRole("note");
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    typeMeasure("Width · across", "50");
+    fireEvent.click(screen.getByRole("link", { name: "Back to the library" }));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("unfinished die design"));
+    expect(screen.getByRole("note")).toHaveTextContent("Design the plate first");
+    confirm.mockRestore();
+  });
+
+  it("leaves without a warning when nothing was designed yet", async () => {
+    const provider = new FakeDieProvider();
+    renderAt("/dies/new", <DieCreatePage provider={provider} />);
+    await screen.findByRole("note");
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    fireEvent.click(screen.getByRole("link", { name: "Back to the library" }));
+    expect(confirm).not.toHaveBeenCalled();
+    confirm.mockRestore();
   });
 
   it("saves a record design with its version and reports a stale save", async () => {

@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import { cloneSeed, type DieCutTabOutput, type SavedState } from "../../../domain/die-cut/engine";
 import { I18nProvider } from "../../../shared/i18n/I18nProvider";
 import { DieCutDesigner } from "./DieCutDesigner";
-import DieCutDesignerPage from "./DieCutDesignerPage";
 
 // Ported from legacy DieCutCalculator.test.tsx (PrintLab-App 3d4ca9bf): same
 // state, same interaction, same expectations. Only the render wrapper differs
@@ -129,16 +128,15 @@ describe("DieCutDesigner Suite behavior", () => {
     expect(screen.getByLabelText("Etiketter rundt · banens retning")).toHaveValue("1");
   });
 
-  it("states that the preview keeps nothing and confirms saves as preview-only", async () => {
-    render(<I18nProvider><DieCutDesignerPage /></I18nProvider>);
-    expect(screen.getByRole("note")).toHaveTextContent("nothing is saved to the library or this device");
-    const gap = screen.getByLabelText("Gap across");
-    fireEvent.focus(gap);
-    fireEvent.change(gap, { target: { value: "3" } });
-    fireEvent.blur(gap);
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Die kept in this preview only — nothing was stored");
-    expect(window.localStorage.getItem("digital-die-designer-v1")).toBeNull();
+  it("shows a workflow label on the primary button, or hides it for a view-only designer (D-205)", async () => {
+    const persist = vi.fn(() => Promise.resolve(null));
+    const { unmount } = render(<I18nProvider><DieCutDesigner base={cloneSeed()} persist={persist} primaryLabel="Continue" /></I18nProvider>);
+    expect(screen.queryByRole("button", { name: "Saved ✓" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() => { expect(persist).toHaveBeenCalledTimes(1); });
+    unmount();
+    render(<I18nProvider><DieCutDesigner base={cloneSeed()} primaryLabel={null} /></I18nProvider>);
+    expect(screen.queryByRole("button", { name: /Save|Saved|Continue/ })).not.toBeInTheDocument();
   });
 
   it("namespaces SVG ids so two designers on one page do not collide", () => {

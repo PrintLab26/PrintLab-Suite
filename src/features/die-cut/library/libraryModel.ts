@@ -93,6 +93,30 @@ export function newDieDesign(input: NewDieInput): DieSpecification {
   return design;
 }
 
+/**
+ * Designer state for a die that does not exist yet (D-205): the published
+ * machine profiles and one design. Nothing is stored until the die is created.
+ */
+export function designerBaseForNewDie(profiles: readonly ActiveProfile[], design: DieSpecification): SavedState {
+  return {
+    schemaVersion: 1,
+    pressProfiles: pressProfiles(profiles),
+    finisherProfiles: finisherProfiles(profiles),
+    dieSpecifications: [structuredClone(design)],
+    activeDieId: design.id,
+  };
+}
+
+/**
+ * The empty starting plate for design-first creation (D-205): no name and no
+ * label size, one label across and around, no gaps. The user enters every
+ * dimension; nothing is taken from the legacy sample die.
+ */
+export function startingDieDesign(id: string, press: PressProfile, finisher: FinisherProfile, now: string): DieSpecification {
+  return newDieDesign({ id, name: "", press, finisher, shape: "rectangle", widthMm: 0, lengthMm: 0, cornerRadiusMm: 0,
+    labelsAcross: 1, labelsAround: 1, gapAcrossMm: 0, gapAroundMm: 0, now });
+}
+
 /** Architecture §4 / D-180: low stock is derived as usable quantity ≤ threshold. */
 export function isLowStock(record: Pick<DieRecord, "usableQuantity" | "lowStockThreshold" | "archived">): boolean {
   return !record.archived && record.usableQuantity <= record.lowStockThreshold;

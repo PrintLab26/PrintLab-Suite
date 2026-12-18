@@ -28,7 +28,6 @@ import { QrCutoverPage } from "../../features/inventory/QrCutoverPage";
 import { LabelCalculatorPage, LabelPresetSettingsPage } from "../../features/label-calculator/LabelCalculatorPage";
 
 // Die module (slices 2-3), lazy-loaded so it does not grow the main bundle.
-const DieCutDesignerPage = lazy(() => import("../../features/die-cut/designer/DieCutDesignerPage"));
 const DieLibraryPage = lazy(() => import("../../features/die-cut/library/DieLibraryPage"));
 const DieCreatePage = lazy(() => import("../../features/die-cut/library/DieCreatePage"));
 const DieProfilesPage = lazy(() => import("../../features/die-cut/library/DieProfilesPage"));
@@ -46,7 +45,7 @@ export function AppRouter() {
       <Route path="/dies" element={<Suspense fallback={dieFallback}><DieLibraryPage /></Suspense>} />
       <Route path="/dies/new" element={<ProtectedAccessGate permissionCode="dies.records_manage"><Suspense fallback={dieFallback}><DieCreatePage /></Suspense></ProtectedAccessGate>} />
       <Route path="/dies/profiles" element={<ProtectedAccessGate permissionCode="dies.settings_manage"><Suspense fallback={dieFallback}><DieProfilesPage /></Suspense></ProtectedAccessGate>} />
-      <Route path="/dies/designer" element={<Suspense fallback={dieFallback}><DieCutDesignerPage /></Suspense>} />
+      <Route path="/dies/designer" element={<Suspense fallback={dieFallback}><DieCreatePage mode="design" /></Suspense>} />
       <Route path="/dies/designer/:id" element={<Suspense fallback={dieFallback}><DieRecordDesignerPage /></Suspense>} />
       <Route path="/dies/drafts" element={<Suspense fallback={dieFallback}><DieDraftsPage /></Suspense>} />
       <Route path="/access-management" element={<ProtectedAccessGate><AccessManagementPage /></ProtectedAccessGate>} />

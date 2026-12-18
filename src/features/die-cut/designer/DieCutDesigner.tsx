@@ -60,6 +60,11 @@ export interface DieCutDesignerProps {
   /** Replaces the development-preview notice when the designer is server-backed. */
   notice?: string;
   savedMessage?: string;
+  /**
+   * Suite workflow label for the primary button (D-205), shown instead of the
+   * save-state wording; null hides the primary button for a view-only designer.
+   */
+  primaryLabel?: string | null;
 }
 
 // Suite port of the legacy DigitalDieDesigner calculator and purchase views
@@ -68,7 +73,7 @@ export interface DieCutDesignerProps {
 // (architecture §2): persistence goes through the adapter callbacks instead of
 // localStorage, so the hydration/recovery screens are not used; the Library and
 // Machines tabs are replaced by later server-backed slices; text is bilingual.
-export function DieCutDesigner({ base, input, callbacks, persist, notice, savedMessage, draftAction }: DieCutDesignerProps) {
+export function DieCutDesigner({ base, input, callbacks, persist, notice, savedMessage, draftAction, primaryLabel }: DieCutDesignerProps) {
   const text = useDesignerText();
   const [state, setState] = useState<SavedState>(() => applyTabInput(base, input ?? {}));
   const [tab, setTab] = useState<Tab>("calculator");
@@ -148,7 +153,7 @@ export function DieCutDesigner({ base, input, callbacks, persist, notice, savedM
       <div className="dd-header-actions">
         <button type="button" className="dd-secondary" disabled={tab === "purchase" && purchaseBlocked} title={tab === "purchase" && purchaseBlocked ? text.printBlocked : undefined} onClick={() => { window.print(); }}>{text.printSummary}</button>
         {draftAction && <button type="button" className="dd-secondary" disabled={saving} onClick={() => { void saveDraft(); }}>{draftAction.label}</button>}
-        <button type="button" className="dd-primary" disabled={saving} onClick={() => { void save(); }}>{saving ? text.saving : dirty ? text.saveChanges : text.saved}</button>
+        {primaryLabel !== null && <button type="button" className="dd-primary" disabled={saving} onClick={() => { void save(); }}>{saving ? text.saving : primaryLabel ?? (dirty ? text.saveChanges : text.saved)}</button>}
       </div>
     </header>
 
