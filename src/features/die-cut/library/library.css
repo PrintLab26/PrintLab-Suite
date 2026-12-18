@@ -77,6 +77,9 @@ html[data-theme="dark"] .dl-info { color: var(--cyan); }
 
 .dl-details { display: grid; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .dl-form { display: grid; gap: 12px; }
+.dl-summary { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+.dl-summary dt { color: var(--muted); }
+.dl-summary dd { margin: 0; font-weight: 600; }
 .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .dl-fieldset { display: grid; gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
 .dl-fieldset legend { padding: 0 6px; font-weight: 700; }
