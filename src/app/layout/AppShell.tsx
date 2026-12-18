@@ -60,6 +60,10 @@ export function AppShell({ children }: AppShellProps) {
     return () => { window.removeEventListener("online", sync); };
   }, []);
 
+  // The designer has its own menu entry; the library entry covers the other
+  // die pages, including a die opened in the designer (/dies/designer/:id).
+  const libraryClass = (base: string) => ({ isActive }: { isActive: boolean }) =>
+    [base, isActive && location.pathname !== "/dies/designer" ? "active" : ""].filter(Boolean).join(" ") || undefined;
   const themeLabel = theme === "dark" ? t("theme.light") : t("theme.dark");
   const explicitTitle = routeTitles[location.pathname];
   const pageTitle = explicitTitle ? explicitTitle[language === "da" ? 1 : 0] : location.pathname.startsWith("/dies/designer/")
@@ -97,7 +101,8 @@ export function AppShell({ children }: AppShellProps) {
             <span>{t("navigation.signIn")}</span>
           </NavLink>
           <NavLink className="navigation-item" to="/calculators/labels"><Icon name="calculator" /><span>{language === "da" ? "Etiketberegner" : "Label Calculator"}</span></NavLink>
-          <NavLink className="navigation-item" to="/dies"><Icon name="boxes" /><span>{language === "da" ? "Stansebibliotek" : "Die library"}</span></NavLink>
+          <NavLink className={libraryClass("navigation-item")} to="/dies"><Icon name="boxes" /><span>{language === "da" ? "Stansebibliotek" : "Die library"}</span></NavLink>
+          <NavLink className="navigation-item" to="/dies/designer" end><Icon name="calculator" /><span>Die Cut Designer</span></NavLink>
           <NavLink className="navigation-item" to="/inventory/substrates">
             <Icon name="roll" />
             <span>{t("navigation.inventory")}</span>
@@ -177,7 +182,8 @@ export function AppShell({ children }: AppShellProps) {
           <span>{t("navigation.signIn")}</span>
         </NavLink>
         <NavLink to="/calculators/labels"><Icon name="calculator" /><span>{language === "da" ? "Etiketberegner" : "Label Calculator"}</span></NavLink>
-        <NavLink to="/dies"><Icon name="boxes" /><span>{language === "da" ? "Stansebibliotek" : "Die library"}</span></NavLink>
+        <NavLink className={libraryClass("")} to="/dies"><Icon name="boxes" /><span>{language === "da" ? "Stansebibliotek" : "Die library"}</span></NavLink>
+        <NavLink to="/dies/designer" end><Icon name="calculator" /><span>Die Cut Designer</span></NavLink>
         <NavLink to="/inventory/substrates">
           <Icon name="boxes" />
           <span>{t("navigation.inventory")}</span>
