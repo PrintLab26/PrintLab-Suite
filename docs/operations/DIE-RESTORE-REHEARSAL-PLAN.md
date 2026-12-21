@@ -15,8 +15,11 @@ re-creates the die file read policy. The rehearsal should show:
    permission snapshot check and the Storage byte checks.
 2. Die records, profiles, plate history, orders, file records and file bytes
    from the backup are present on the target.
-3. A signed-in synthetic user with die access can open a die and download its
-   file, and a user without die access cannot.
+3. A signed-in synthetic user can open a die and download its file, and a
+   signed-out visitor cannot. Under D-182 and D-184 every signed-in user may
+   view the library and download die files, so a signed-in user without die
+   permissions is expected to download too; what that user must not be able
+   to do is change anything.
 
 It does not prove production readiness, the D-133 break-glass rehearsal or
 complete application recovery.
@@ -27,10 +30,11 @@ complete application recovery.
   earlier `TEST ONLY` projects and the reserved production project are paused,
   so one Free-plan active slot is available. All projects are in
   `eu-central-1`.
-- Development has the die module (D-203) and the published machine profiles,
-  but no die records or files (the real die entered by mistake was removed on
-  2026-12-17). A backup taken now would exercise only the "bucket present, no
-  files" path.
+- Development has the die module (D-203) and the published machine profiles.
+  The real die entered by mistake was removed on 2026-12-17. *Update
+  2026-12-21:* the made-up run data for step 1 now exists and was checked
+  read-only (see `DIE-ACCEPTANCE-CHECKLIST.md`, "Run on fake Development —
+  2026-12-21").
 - The guarded restore (`scripts/run-guarded-restore.ps1`,
   `scripts/restore-guarded.mjs`) refuses Development and the reserved project
   as targets, requires an empty target, requires public signup and anonymous
@@ -48,10 +52,18 @@ run leaves at least:
 - a machine profile, a plate assignment and one discarded plate;
 - one supplier order with a partial receipt;
 - one PDF and one PNG attached to a die, one of them archived;
-- one synthetic user with die read access and one without (existing synthetic
+- one synthetic user with die permissions and one without (existing synthetic
   accounts can be used).
 
 Record the die ids, file names and expected counts without credentials.
+
+*Done 2026-12-21:* `TEST die 1` (active, on a preset, one discard, order 1 of
+2 received and open) and `TEST die 2` (archived, alert resolved); "TEST
+dieline" PDF (active, 580 bytes) and "TEST sketch" PNG (archived, 274 bytes)
+on `TEST die 1`; `dev.inventory.receive` holds three die permissions and
+`dev.catalogue` none. Expected counts after restore: 2 dies, 5 quantity
+movements, 1 preset assignment, 2 alerts, 2 orders, 2 receipts, 2 file rows
+and 2 `die-attachments` objects.
 
 ### 2. Take a normal backup (owner)
 
@@ -112,9 +124,12 @@ Then:
 - the synthetic user with die access signs in with MFA, opens each test die,
   sees its files and downloads the active one; the bytes match the original;
 - the archived file shows as archived and its history is intact;
-- the synthetic user without die access cannot list or download die files;
-- optionally, one new upload succeeds (this also proves an authenticated
-  upload, which is still open from D-203).
+- a signed-out visitor cannot create a download link or read a die file;
+- if a signed-in synthetic user without die permissions is available, they
+  can view and download (D-182, D-184) but see no upload, archive, plate,
+  order or receipt actions;
+- optionally, one new upload succeeds on the target (a signed-in upload was
+  already proven on Development on 2026-12-21).
 
 ### 8. Finish (*owner approval*)
 
@@ -131,7 +146,8 @@ Stop, keep the target as it is, and report if:
 - the policy step reports `Storage policy prerequisite missing` or
   `Storage policy not restored`;
 - any count, grant, setting or file byte differs from the backup;
-- a user without die access can see or download a die file.
+- a signed-out visitor can read a die file, or a user without die
+  permissions can change die data.
 
 ## Open questions for the owner
 
