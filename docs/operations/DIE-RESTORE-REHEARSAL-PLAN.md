@@ -27,9 +27,10 @@ complete application recovery.
   earlier `TEST ONLY` projects and the reserved production project are paused,
   so one Free-plan active slot is available. All projects are in
   `eu-central-1`.
-- Development has the die module (D-203) but no die records, profiles or files
-  yet. A backup taken now would exercise only the "bucket present, no files"
-  path.
+- Development has the die module (D-203) and the published machine profiles,
+  but no die records or files (the real die entered by mistake was removed on
+  2026-12-17). A backup taken now would exercise only the "bucket present, no
+  files" path.
 - The guarded restore (`scripts/run-guarded-restore.ps1`,
   `scripts/restore-guarded.mjs`) refuses Development and the reserved project
   as targets, requires an empty target, requires public signup and anonymous
@@ -43,8 +44,7 @@ The owner chose to create this data during the owner-led die run
 (`DIE-ACCEPTANCE-CHECKLIST.md`), so the backup follows that run. Make sure the
 run leaves at least:
 
-- two labelled synthetic dies (for example `TEST restore die 1` and `2`), one
-  archived;
+- two labelled made-up dies, `TEST die 1` and `TEST die 2`, one archived;
 - a machine profile, a plate assignment and one discarded plate;
 - one supplier order with a partial receipt;
 - one PDF and one PNG attached to a die, one of them archived;

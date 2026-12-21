@@ -66,8 +66,11 @@ release. Use only labelled synthetic dies, presets and files.
 - [x] Security and performance advisors list no die-related warnings; the 16
   remaining warnings are the existing intentional protected functions and the
   D-128 password-screening setting.
-- Development holds no die records, profiles or files yet. The owner-led run
-  below starts by entering machine profiles and creating synthetic dies.
+- Development holds no die records or files. On 2026-12-17 the owner
+  published the machine profiles (press "HP Indigo WS6600" v1, finisher
+  "DC330 MINI" v2); these are real machine values, not customer data, and
+  stay in place. The one real die entered by mistake that day was removed
+  (see `docs/MEMORY.md`).
 
 ## Open findings
 
@@ -106,14 +109,16 @@ release. Use only labelled synthetic dies, presets and files.
    only accepts the origins in its existing `PRINTLAB_ALLOWED_ORIGINS` secret;
    a probe on 2026-12-17 showed port 5173 accepted and port 5175 refused, so
    uploads from the 5175 dev server would fail. The secret was not changed.
-2. Sign in as the Development owner with MFA. No account holds a die
-   permission yet (checked 2026-12-17).
-3. In Access management, add the six `dies.*` permissions to the accounts
-   that will take part. Each change is audited; removing the last account
-   manager stays blocked.
-4. In Die library → Machine profiles, enter the synthetic press and finisher
-   values, then create labelled synthetic dies (for example `TEST die 1`).
-   Use synthetic WINK numbers only.
+2. Sign in as the Development owner with MFA. The owner account already holds
+   all six `dies.*` permissions; no other account holds any (read-only check
+   2026-12-21).
+3. In Access management, give a second made-up account die access and leave
+   a third without any, for the access checks and the restore test. Each
+   change is audited; removing the last account manager stays blocked.
+4. The machine profiles are already published; do not change them for the
+   run. Create dies with **New die** (design-first, D-205): design the plate,
+   then enter the name, WINK number, opening quantity and threshold. Use
+   made-up names (`TEST die 1`, `TEST die 2`) and made-up WINK numbers only.
 
 ## Remaining owner-led acceptance
 
