@@ -277,8 +277,8 @@ no password, key or code. Production stayed paused and untouched.
    library shows only the sign-in message. The target's audit log gained one
    event, the owner's sign-in. A signed-in user without die permissions was
    not tried on the target (optional in the plan).
-7. **Still active.** `svtuprupkfyljyxcdusv` is still active with the two
-   functions deployed; pausing it is the owner's step.
+7. **Paused.** The owner paused `svtuprupkfyljyxcdusv` afterwards (confirmed
+   inactive read-only); Development is the only active project.
 
 ### Findings from the rehearsal
 

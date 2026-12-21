@@ -1,8 +1,8 @@
 # Die restore rehearsal plan (proposed)
 
-**Run 2026-12-21 with owner approval of each step; steps 1–7 passed.** The
+**Run 2026-12-21 with owner approval of each step; all steps done.** The
 results are in `DIE-ACCEPTANCE-CHECKLIST.md`, "Die restore rehearsal —
-2026-12-21". Remaining: pause the target (step 8).
+2026-12-21".
 Each step marked *owner approval* needs its own explicit approval at the time.
 Use fake Development data only. Production (`xztpwmxluqtuvglnswoc`) stays
 paused and untouched, and existing USB sets must be preserved.
@@ -160,6 +160,9 @@ the target.
 Record the evidence in `DIE-ACCEPTANCE-CHECKLIST.md`, `docs/MEMORY.md` and the
 restore rehearsal records. Then pause the target to free the slot. Deleting
 it is a separate decision. Reverify all retained USB sets.
+
+*Done 2026-12-21:* records written, all three USB sets reverified, and the
+owner paused `svtuprupkfyljyxcdusv` (confirmed inactive).
 
 ## Stop conditions
 
