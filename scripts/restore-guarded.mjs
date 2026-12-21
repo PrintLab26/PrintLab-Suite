@@ -98,7 +98,10 @@ export async function restoreObjects(storage, files, index) {
     if (!check.error || ![404, '404', 'not_found', 'NoSuchKey'].includes(check.error.statusCode ?? check.error.status ?? check.error.error)) throw new Error('Object state changed; restore stopped');
     // Metadata was restored with the database, so upsert is required. Exclusive
     // target access is mandatory: the absence check is not an atomic lock.
-    const uploaded = await api.upload(item.name, new Blob([bytes]), { upsert: true, contentType: item.metadata?.mimetype || 'application/octet-stream' });
+    // storage-js sends a Blob as form data and ignores the contentType option,
+    // so the recorded type must be on the Blob itself (buckets may limit types).
+    const contentType = item.metadata?.mimetype || 'application/octet-stream';
+    const uploaded = await api.upload(item.name, new Blob([bytes], { type: contentType }), { upsert: true, contentType });
     if (uploaded.error) throw new Error('Storage upload failed; preserve target for investigation');
     const downloaded = await api.download(item.name);
     if (downloaded.error || !downloaded.data || !Buffer.from(await downloaded.data.arrayBuffer()).equals(bytes)) throw new Error('Storage verification failed; preserve target for investigation');

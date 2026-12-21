@@ -75,7 +75,11 @@ release. Use only labelled synthetic dies, presets and files.
 
 ## Open findings
 
-1. **Storage read policy is not restored (confirmed 2026-12-17).** The pinned
+1. **Storage read policy is not restored — resolved 2026-12-21.** *The
+   hosted die restore rehearsal re-created and verified the policy on
+   `PrintLab Suite Die Restore 2 TEST ONLY`; a signed-in owner downloaded a
+   die file there and a signed-out visitor was refused. See "Die restore
+   rehearsal — 2026-12-21" below.* Original finding (confirmed 2026-12-17): The pinned
    Supabase CLI 3.2.0 export templates (hashes unchanged) were read from fake
    Development without their connection lines. The schema export passes
    `--exclude-schema` with `storage`, so the `die_attachments_read` policy on
@@ -159,8 +163,9 @@ fixtures there follows the usual owner approval.
   confirm the stale review appears before submitting.
 - [ ] Try two people receiving the same order at the same time from two
   devices.
-- [ ] Run the normal backup on fake Development, confirm the die tables and
-  files are in the set, and resolve open finding 1.
+- [x] Run the normal backup on fake Development, confirm the die tables and
+  files are in the set, and resolve open finding 1. *Done 2026-12-21: see
+  "Die restore rehearsal — 2026-12-21".*
 - [ ] Review the audit and history views for the session. *The die history
   views and a read-only audit count were checked on 2026-12-21; the owner's
   review of the audit view remains.*
@@ -214,3 +219,89 @@ acceptance of the screens still remains.
    14 die triggers enabled; audit total 962 (from 948): one sign-in, one
    permission change and twelve die actions, all `succeeded`. This covers the
    restore data list in `DIE-RESTORE-REHEARSAL-PLAN.md` step 1.
+
+## Die restore rehearsal — 2026-12-21
+
+Owner-approved, step by step, following `DIE-RESTORE-REHEARSAL-PLAN.md`. Made-up
+data only; the owner ran the backup and restore commands, typed every
+confirmation and entered the Storage service key and MFA code; Claude handled
+no password, key or code. Production stayed paused and untouched.
+
+1. **Backup.** The owner's backup settings file from 2026-12-08 could not be
+   found, so a new one (no secrets) was written outside the repository and
+   bound to the `PRINTLAB` drive the owner confirmed. The first backup
+   (`backup-4da4f4ec-…`) verified and held all die rows and both die files
+   byte-for-byte, but see finding 6. After the fix, the owner's backup
+   `backup-407650b8-5e11-43e1-8047-23e541740227` replaced it in December
+   slot 3; slots 1 and 2 were kept and all three sets verify.
+2. **First target.** `PrintLab Suite Die Restore TEST ONLY`
+   (`vytbxksoffhzfaaxhvop`) was created empty with signup disabled. The first
+   restore stopped at the permission snapshot check and rolled back
+   (finding 6); a rolled-back diagnostic located the cause. The second
+   restore committed the database but stopped at the Storage step with one of
+   three files uploaded (finding 7). The owner paused this project; it keeps
+   that partial state for reference.
+3. **Second target.** `PrintLab Suite Die Restore 2 TEST ONLY`
+   (`svtuprupkfyljyxcdusv`, `eu-central-1`) was created empty, signup and
+   anonymous sign-in disabled. A rolled-back full database run passed, the
+   read-only plan passed, and the owner's restore of `backup-407650b8-…`
+   finished "Database and 3 Storage objects restored and verified".
+4. **Database check (read-only, target compared with Development).** Equal:
+   85 relations, 277 functions, 33 tables with row security, 14 of 14 die
+   triggers enabled; 103 users, 4 MFA factors, 964 audit events (24 die);
+   2 dies (1 archived), 3 die history rows, 5 movements, 1 assignment (2
+   history), 2 alerts (6 events), 2 orders (4 history), 2 receipts, 2 files
+   (1 archived, 3 events), 2 machine profiles (3 versions); the six die
+   permission definitions and who holds them. `die_attachments_read` exists:
+   `SELECT`, permissive, `authenticated`, same condition as Development. The
+   `die-attachments` bucket is private with the 20 MB limit and four types.
+   All 1,458 grants equal the backup's snapshot. The target's migration
+   history is empty, as expected: later migrations to a restored project must
+   be applied by file, not `db push`.
+5. **Files.** All three restored objects are byte-identical to the backup;
+   the die PDF and PNG keep `application/pdf` and `image/png`. With only the
+   public key, a download link and a direct read of each die file are
+   refused.
+6. **App check.** With the owner's approval only `username-login` (JWT
+   verification off) and `die-attachment-upload` (on) were deployed, as on
+   Development, and `PRINTLAB_ALLOWED_ORIGINS` set to `http://127.0.0.1:5173`
+   only. The first deploy failed to bundle because `supabase-js` 2.121.0 had
+   been published seconds earlier; the unchanged code deployed four minutes
+   later. Probes: upload refused without a sign-in, with only the public key,
+   as `GET` and from a foreign origin; login answers only the local origin.
+   A local build in a private, uncommitted mode pointed at the target. The
+   owner signed in; `TEST die 1` showed its plates, preset, alert, open order
+   and its full 15-entry history; Download created a link on the target and
+   returned the 580-byte PDF with the original SHA-256; the sketch shows as
+   archived and `TEST die 2` as archived with 2 plates. After sign-out the
+   library shows only the sign-in message. The target's audit log gained one
+   event, the owner's sign-in. A signed-in user without die permissions was
+   not tried on the target (optional in the plan).
+7. **Still active.** `svtuprupkfyljyxcdusv` is still active with the two
+   functions deployed; pausing it is the owner's step.
+
+### Findings from the rehearsal
+
+6. **Backup recorded die sequence rights wrongly — fixed locally.** The
+   permission snapshot query used `acldefault('S', …)` (a foreign server) for
+   sequences that never had explicit rights, so the 7 die history sequences
+   were recorded with `postgres` USAGE only instead of SELECT, UPDATE and
+   USAGE. The restore's final check correctly refused. Fixed to `'s'` in
+   `scripts/backup-permissions.mjs`, with a regression test. Backups taken
+   since the die module (2026-12-17) with the old code cannot pass the
+   restore check; the only one, `backup-4da4f4ec-…`, was replaced.
+7. **Restore uploads lost their file type — fixed locally.** The restore
+   passed the type as an option but sent each file as an untyped `Blob`;
+   `storage-js` sends a `Blob` as form data and ignores that option, so files
+   arrived as `application/octet-stream` and the `die-attachments` bucket
+   refused them. The `Blob` now carries the recorded type in
+   `scripts/restore-guarded.mjs`, with a test.
+8. **Side observation (not changed).** On Development,
+   `public.inventory_order_history_id_seq` also grants `anon` and
+   `authenticated` SELECT, UPDATE and USAGE, unlike the other sequences. It
+   only allows drawing a counter value, not reading or changing data. To
+   review separately.
+9. **Test runner quirk (pre-existing).** `npm test` reports
+   `scripts/restore-storage-policies.test.mjs` as failed because it uses
+   Node's test runner, so vitest finds no suite and the die-legacy tests are
+   skipped; run directly, its tests pass.

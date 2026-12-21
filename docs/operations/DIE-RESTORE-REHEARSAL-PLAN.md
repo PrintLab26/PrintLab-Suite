@@ -1,6 +1,8 @@
 # Die restore rehearsal plan (proposed)
 
-**For owner review only. Nothing in this document is approved to run yet.**
+**Run 2026-12-21 with owner approval of each step; steps 1–7 passed.** The
+results are in `DIE-ACCEPTANCE-CHECKLIST.md`, "Die restore rehearsal —
+2026-12-21". Remaining: pause the target (step 8).
 Each step marked *owner approval* needs its own explicit approval at the time.
 Use fake Development data only. Production (`xztpwmxluqtuvglnswoc`) stays
 paused and untouched, and existing USB sets must be preserved.
@@ -72,6 +74,11 @@ Stop writes on Development, then run the normal owner-initiated USB backup
 confirm read-only that the new set's Storage index lists the die files in the
 `die-attachments` bucket and that the set and its permission snapshot verify.
 
+*Done 2026-12-21:* `backup-407650b8-5e11-43e1-8047-23e541740227` (December
+slot 3) verifies, lists both die files, and its permission snapshot covers
+1,458 grants. It replaced `backup-4da4f4ec-…`, whose snapshot was wrong for
+the die sequences (checklist finding 6).
+
 ### 3. Create an empty target (*owner approval*)
 
 Create `PrintLab Suite Die Restore TEST ONLY` in the PrintLab organization,
@@ -82,6 +89,12 @@ project. Before anything else on the target:
   Storage buckets and objects, and Edge Functions;
 - disable public signup and keep anonymous sign-in disabled (*owner approval*;
   the guarded restore refuses otherwise).
+
+*Done 2026-12-21:* the first target (`vytbxksoffhzfaaxhvop`) failed the
+restore twice (checklist findings 6 and 7) and was paused by the owner. The
+rehearsal finished on `PrintLab Suite Die Restore 2 TEST ONLY`
+(`svtuprupkfyljyxcdusv`), created empty with signup and anonymous sign-in
+disabled.
 
 ### 4. Plan the restore (read-only)
 
@@ -97,6 +110,9 @@ exact plan confirmation and the safety acknowledgement. The tool restores the
 database in one transaction (data, grants, then the reviewed Storage policy
 and its check) and then the Storage bytes. Stop and keep the target on any
 error; do not retry without review.
+
+*Done 2026-12-21:* plan digest `3f345846…9d45954dd`; finished "Database and 3
+Storage objects restored and verified".
 
 ### 6. Verify the database (read-only)
 
@@ -114,6 +130,9 @@ On the target, compare with the backup and with Development:
   migrations to a restored project must be applied by file, not `db push`;
 - the guarded tool's permission snapshot check passed (step 5 output).
 
+*Done 2026-12-21:* every item matches; the migration history is empty, as
+expected.
+
 ### 7. Verify the app (*owner approval for deployments*)
 
 Deploy only `username-login` and `die-attachment-upload` to the target, and
@@ -130,6 +149,11 @@ Then:
   order or receipt actions;
 - optionally, one new upload succeeds on the target (a signed-in upload was
   already proven on Development on 2026-12-21).
+
+*Done 2026-12-21:* deployed and checked as planned with the owner signed in;
+the downloaded PDF matched the original and a signed-out visitor was
+refused. A user without die permissions and a new upload were not tried on
+the target.
 
 ### 8. Finish (*owner approval*)
 
