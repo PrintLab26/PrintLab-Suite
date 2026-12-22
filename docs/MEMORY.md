@@ -1,5 +1,9 @@
 # Project Memory
 
+## Acceptance run plan approved and prepared — 2026-12-22
+
+- After the owner merged PR #16 (`eb82ecc`; branch deleted at the owner's request), wrote `docs/operations/ACCEPTANCE-RUN-PLAN.md`: six owner-led sessions combining the open task 36 items and the open die items, crediting earlier evidence, with five decisions needed first. Found that the published phone build (GitHub Pages from `codex/phone-preview`, last built 2026-12-14) predates the die modules, so phone sessions need a rebuild, which needs approval; that branch is the Pages source and must not be deleted. Corrected an earlier remark in chat: under D-176 die records are created by hand, not imported from Papirlager. The owner approved it as proposed (D-207). Read-only preparation on fake Development (results in the plan): five active accounts and a proposed four-account matrix; enough synthetic data for sessions 1–2; sign-up and anonymous sign-in off; the same 16 security advisor warnings as reviewed on 2026-12-02 (output in ignored `tmp/acceptance-prep/`). Existing evidence is mapped to each session. The owner then answered: no shared PC, one computer and one phone (both also for remote access), `dev.catalogue` left out (no sign-in), expired-token check included in session 1. No session run yet.
+
 ## Order-history sequence rights fix — 2026-12-22
 
 - The owner merged PR #15 (`4031bc1`); the merged branch and the 14 older merged branches were deleted locally and on GitHub at the owner's request (`codex/phone-preview` kept, unmerged).

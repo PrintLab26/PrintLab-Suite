@@ -1,5 +1,9 @@
 # Next Steps
 
+## Acceptance run plan — 2026-12-22
+
+- The owner approved `operations/ACCEPTANCE-RUN-PLAN.md` (D-207). The read-only preparation is done (results in the plan). The owner answered the open points (one computer and one phone, no shared PC; `dev.catalogue` left out; expired-token check included). Session 1 (access and security, with the expired-token check) is next.
+
 ## HERMA approved exception design — 2026-12-10
 
 - Follow D-173 and the updated `operations/HERMA-RECEIVE-IMPLEMENTATION-SCOPE.md`: prepare local implementation and synthetic regression coverage, including transactional adoption and mixed-length allocation. Review a decoder before dependency installation. Handheld integration is post-launch; production and hosted changes require separate approval.

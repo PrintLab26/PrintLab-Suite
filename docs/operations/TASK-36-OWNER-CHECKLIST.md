@@ -4,6 +4,8 @@ Use labelled synthetic data in the approved acceptance environment. Record the
 device, account, date, expected and actual results, and any issue for each run.
 Existing evidence is in [MVP acceptance evidence](MVP-ACCEPTANCE-EVIDENCE.md);
 it is partial and does not by itself establish the full acceptance run.
+The approved sessions for the remaining items (D-207), together with the open die
+checks, are in the [acceptance run plan](ACCEPTANCE-RUN-PLAN.md).
 
 ## Evidence already collected
 
