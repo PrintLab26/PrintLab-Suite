@@ -94,6 +94,25 @@ test('restores synthetic bytes and refuses existing objects before uploading', a
   assert.equal(uploads, 1);
 });
 
+test('uploads each object with its recorded type on the Blob', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'printlab-restore-types-'));
+  await mkdir(join(root, 'storage'));
+  await writeFile(join(root, 'storage', 'object-0000000000'), '%PDF-synthetic');
+  await writeFile(join(root, 'storage', 'object-0000000001'), 'untyped');
+  const index = { objects: [
+    { bucket: 'limited', name: 'a.pdf', file: 'object-0000000000', metadata: { mimetype: 'application/pdf' } },
+    { bucket: 'open', name: 'b', file: 'object-0000000001' },
+  ] };
+  const stored = new Map(), types = new Map();
+  const storage = { from: bucket => ({
+    download: async name => stored.has(bucket + name) ? { data: new Blob([stored.get(bucket + name)]) } : { error: { statusCode: '404' } },
+    upload: async (name, blob, options) => { types.set(name, [blob.type, options.contentType]); stored.set(bucket + name, Buffer.from(await blob.arrayBuffer())); return {}; },
+  }) };
+  await restoreObjects(storage, root, index);
+  assert.deepEqual(types.get('a.pdf'), ['application/pdf', 'application/pdf']);
+  assert.deepEqual(types.get('b'), ['application/octet-stream', 'application/octet-stream']);
+});
+
 test('stops before uploading when absence cannot be verified', async () => {
   let uploads = 0;
   const storage = { from: () => ({ download: async () => ({ error: { status: 403 } }), upload: async () => { uploads++; return {}; } }) };

@@ -431,10 +431,10 @@ Define die identity, dimensions, shape, lanes/across, gap, pitch, compatible equ
 - Purchase alerts (D-187) are re-flagged and their acknowledgment cleared when the need increases while open; when the need disappears they show No longer needed until a die purchaser closes them with a reason.
 - Individual die IDs, per-die QR codes, per-die locations, conditions, availability states, and maintenance histories are excluded from initial scope.
 - Each die record has an independently editable low-stock trigger expressed as usable die quantity. Low-stock begins at or below that count.
-- Die low-stock uses persistent in-app alerts and the approved configurable email recipient/event policy.
+- Die low-stock uses persistent in-app alerts. *(The configurable email recipient/event policy originally listed here is superseded by D-166: operational alerts are in-app only and no email is sent.)*
 - Changing a die low-stock trigger is protected system configuration and must be audited.
-- Papirlager die records are copied and reconciled while Papirlager remains unchanged and authoritative. Suite becomes authoritative only after project-owner approval of the migrated records and rollback readiness.
-- Users stop operating Papirlager's die section only through a separately approved later migration step; Suite does not edit or disconnect it and permanent dual operational use is not allowed.
+- *(Superseded by D-176 for establishing the library: die records are created manually in Suite and nothing is copied or imported from Papirlager.)* Papirlager die records are copied and reconciled while Papirlager remains unchanged and authoritative. Suite becomes authoritative only after project-owner approval of the migrated records and rollback readiness.
+- Users stop operating Papirlager's die section only through a separately approved later migration step; Suite does not edit or disconnect it and permanent dual operational use is not allowed. *(Still applies under D-176: the physical-count check, source-of-truth transition and cutover need a separately approved plan.)*
 
 ## Scanner
 

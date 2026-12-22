@@ -5,9 +5,11 @@ import { validateDryRun } from './backup-dry-run-validation.mjs';
 
 // Restore only explicitly supported app-owned object ACLs; unknown grantors,
 // grantees, column grants, and owners cause a visible stop rather than loss.
+// acldefault object types: 'f' function, 'r' table, 's' sequence ('S' is a
+// foreign server and would under-report a sequence owner's default rights).
 export const permissionsQuery = `with objects as (
 select 'function' kind,format('%I.%I(%s)',n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)) object_name,pg_get_userbyid(p.proowner) owner,coalesce(p.proacl,acldefault('f',p.proowner)) acl from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','app_private') and p.prokind='f'
-union all select case when c.relkind='S' then 'sequence' else 'table' end,format('%I.%I',n.nspname,c.relname),pg_get_userbyid(c.relowner),coalesce(c.relacl,acldefault(case when c.relkind='S' then 'S'::"char" else 'r'::"char" end,c.relowner)) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','app_private') and c.relkind in ('r','p','v','m','S'))
+union all select case when c.relkind='S' then 'sequence' else 'table' end,format('%I.%I',n.nspname,c.relname),pg_get_userbyid(c.relowner),coalesce(c.relacl,acldefault(case when c.relkind='S' then 's'::"char" else 'r'::"char" end,c.relowner)) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','app_private') and c.relkind in ('r','p','v','m','S'))
 select o.kind,o.object_name,o.owner,case when a.grantee=0 then 'PUBLIC' else pg_get_userbyid(a.grantee) end grantee,pg_get_userbyid(a.grantor) grantor,a.privilege_type,a.is_grantable from objects o cross join lateral aclexplode(o.acl) a order by 1,2,3,4,5,6,7`;
 export const columnGrantQuery = `select count(*)::integer from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','app_private') and a.attacl is not null`;
 export const objectCountQuery = `select ((select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','app_private') and p.prokind='f') + (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','app_private') and c.relkind in ('r','p','v','m','S')))::integer`;
