@@ -1,6 +1,6 @@
 
-const cacheName = "printlab-shell-0c7367505546d23a";
-const assets = ["assets/index-B9AkYSk4.js","assets/index-B17AzZGr.css","index.html","brand/favicon.svg","brand/printlab-small-dark.svg","brand/printlab-app-icon.svg","fonts/PublicSans-Regular.ttf","fonts/PublicSans-SemiBold.ttf","fonts/PublicSans-Bold.ttf","fonts/PublicSans-ExtraBold.ttf"].map(path => new URL(path, self.registration.scope).href);
+const cacheName = "printlab-shell-9232a19fe64d6292";
+const assets = ["assets/index-C3c5YDxD.js","assets/DieCreatePage-BdK-vPxX.js","assets/DieCutDesigner-SR-AskDF.js","assets/DieDraftsPage-CNUHVzMO.js","assets/DieLibraryPage-wmhWLo_k.js","assets/DieProfilesPage-ZmPqYxHA.js","assets/DieRecordDesignerPage-Cqh6cNj_.js","assets/draftStore-C8TbRv1V.js","assets/libraryModel-k0B7VsvN.js","assets/libraryText-DKEMMIfv.js","assets/DieCutDesigner-IKe5OU0O.css","assets/index-ByhaBdQO.css","assets/libraryText-3MNLlsNy.css","index.html","brand/favicon.svg","brand/printlab-small-dark.svg","brand/printlab-app-icon.svg","fonts/PublicSans-Regular.ttf","fonts/PublicSans-SemiBold.ttf","fonts/PublicSans-Bold.ttf","fonts/PublicSans-ExtraBold.ttf"].map(path => new URL(path, self.registration.scope).href);
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)));
 });
