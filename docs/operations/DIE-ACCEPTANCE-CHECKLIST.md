@@ -296,11 +296,14 @@ no password, key or code. Production stayed paused and untouched.
    arrived as `application/octet-stream` and the `die-attachments` bucket
    refused them. The `Blob` now carries the recorded type in
    `scripts/restore-guarded.mjs`, with a test.
-8. **Side observation (not changed).** On Development,
+8. **Side observation — fixed 2026-12-22 (D-206).** On Development,
    `public.inventory_order_history_id_seq` also grants `anon` and
    `authenticated` SELECT, UPDATE and USAGE, unlike the other sequences. It
-   only allows drawing a counter value, not reading or changing data. To
-   review separately.
+   only allows drawing or resetting a counter value, not reading or changing
+   data. Migration `20261222090000_revoke_order_history_sequence_rights.sql`
+   removes them, and `sequence_client_rights.test.sql` guards all sequences.
+   Applied to Development with owner approval; the sequence now grants only
+   `postgres` and `service_role`.
 9. **Test runner quirk (pre-existing).** `npm test` reports
    `scripts/restore-storage-policies.test.mjs` as failed because it uses
    Node's test runner, so vitest finds no suite and the die-legacy tests are

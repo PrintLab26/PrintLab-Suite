@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][ValidateSet('install','receive','offline','herma-mapping','herma-batch','herma-new-width','die-library','die-plates','die-orders','die-files','die-acceptance')][string]$Action)
+param([Parameter(Mandatory=$true)][ValidateSet('install','receive','offline','herma-mapping','herma-batch','herma-new-width','die-library','die-plates','die-orders','die-files','die-acceptance','sequence-rights')][string]$Action)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $root = Join-Path $repo 'tmp\herma-postgres'
@@ -21,6 +21,8 @@ try {
     $args = @('--command','BEGIN','--file',(Join-Path $repo 'supabase\migrations\20261210100000_herma_product_mappings.sql'),'--file',(Join-Path $repo 'supabase\migrations\20261210110000_herma_receive_batch.sql'),'--file',(Join-Path $repo 'supabase\tests\database\herma_receive_batch.test.sql'),'--command','ROLLBACK')
   } elseif ($Action -eq 'herma-new-width') {
     $args = @('--command','BEGIN','--file',(Join-Path $repo 'supabase\migrations\20261210100000_herma_product_mappings.sql'),'--file',(Join-Path $repo 'supabase\migrations\20261210110000_herma_receive_batch.sql'),'--file',(Join-Path $repo 'supabase\migrations\20261210120000_herma_new_width_receipt.sql'),'--file',(Join-Path $repo 'supabase\tests\database\herma_receive_batch.test.sql'),'--file',(Join-Path $repo 'supabase\tests\database\herma_new_width_receipt.test.sql'),'--command','ROLLBACK')
+  } elseif ($Action -eq 'sequence-rights') {
+    $args = @('--command','BEGIN','--file',(Join-Path $repo 'supabase\migrations\20261222090000_revoke_order_history_sequence_rights.sql'),'--file',(Join-Path $repo 'supabase\tests\database\sequence_client_rights.test.sql'),'--command','ROLLBACK')
   } elseif ($Action -eq 'die-acceptance') {
     # Slice 7 (D-202): every die test plus the lifecycle story, rolled back.
     $args = @('--command','BEGIN','--file',(Join-Path $PSScriptRoot 'herma-synthetic-storage.sql'))
