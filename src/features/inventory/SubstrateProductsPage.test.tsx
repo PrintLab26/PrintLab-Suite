@@ -147,7 +147,7 @@ describe("substrate product records and settings", () => {
     expect(await screen.findByText("DEMO PP White · 330 mm")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Open substrate settings" })).not.toBeInTheDocument();
     unmount();
-    const account = { username: "manager", displayName: "Manager", assuranceLevel: "aal1", sessionReference: "s", permissionCodes: ["inventory.products_manage"] };
+    const account = { username: "manager", displayName: "Manager", assuranceLevel: "aal1", sessionReference: "s", permissionCodes: ["inventory.products_manage"], isOwner: false };
     render(
       <MemoryRouter><I18nProvider>
         <AccountStatusContext.Provider value={{ status: { kind: "signed-in", account }, adapter: null, refresh: () => Promise.resolve(), markSignedOut: () => undefined }}>

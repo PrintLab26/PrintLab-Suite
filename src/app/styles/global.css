@@ -1365,7 +1365,22 @@ ul.user-list {
   }
 
   .topbar {
+    position: relative;
     min-height: 74px;
+  }
+
+  /* On a phone the account button sits left of the theme and language
+     controls, so a panel aligned to its right edge spills off the left
+     of the screen. Span the panel across the top bar instead. */
+  .account-menu {
+    position: static;
+  }
+
+  .account-menu-panel {
+    top: calc(100% - 6px);
+    right: 0;
+    left: 0;
+    width: auto;
   }
 
   .page-identity {

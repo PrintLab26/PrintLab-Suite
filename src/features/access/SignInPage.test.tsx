@@ -136,20 +136,30 @@ describe("links after sign-in (D-208)", () => {
     expect(screen.queryByRole("link", { name: "Open access management" })).not.toBeInTheDocument();
   });
 
-  it("offers access management to an account that holds users.manage", async () => {
+  async function completeSignIn(account: { permissionCodes: string[]; isOwner: boolean }) {
     adapter.signInWithUsername.mockResolvedValue({ recoveryRequired: false, requiresMfa: false, assuranceLevel: "aal1" });
-    const account = { username: "owner", displayName: "Owner", assuranceLevel: "aal1", sessionReference: "s", permissionCodes: ["users.manage"] };
+    const signedIn = { username: "someone", displayName: "Someone", assuranceLevel: "aal1", sessionReference: "s", ...account };
     render(
       <MemoryRouter><I18nProvider>
-        <AccountStatusContext.Provider value={{ status: { kind: "signed-in", account }, adapter: null, refresh: () => Promise.resolve(), markSignedOut: () => undefined }}>
+        <AccountStatusContext.Provider value={{ status: { kind: "signed-in", account: signedIn }, adapter: null, refresh: () => Promise.resolve(), markSignedOut: () => undefined }}>
           <SignInPage />
         </AccountStatusContext.Provider>
       </I18nProvider></MemoryRouter>,
     );
     const user = userEvent.setup();
-    await user.type(screen.getByRole("textbox", { name: "Username" }), "owner");
+    await user.type(screen.getByRole("textbox", { name: "Username" }), "someone");
     await user.type(screen.getByLabelText("Password"), "violet crane measures seven quiet windows");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
+  }
+
+  it("offers access management, but not the owner pack, to a user manager who is not the owner", async () => {
+    await completeSignIn({ permissionCodes: ["users.manage"], isOwner: false });
     expect(await screen.findByRole("link", { name: "Open access management" })).toHaveAttribute("href", "/access-management");
+    expect(screen.queryByRole("link", { name: "Manage owner recovery pack" })).not.toBeInTheDocument();
+  });
+
+  it("offers the owner recovery pack to the designated owner only (D-209)", async () => {
+    await completeSignIn({ permissionCodes: ["users.manage"], isOwner: true });
+    expect(await screen.findByRole("link", { name: "Manage owner recovery pack" })).toHaveAttribute("href", "/owner-security");
   });
 });

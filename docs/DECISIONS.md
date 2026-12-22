@@ -1,5 +1,12 @@
 # Decision Log
 
+## D-209 — Owner recovery pack link for the owner only; finish session 1
+
+- Date: 2026-12-22. The owner approved showing **Manage owner recovery pack** only to the designated owner. This adds one database function, `public.am_i_designated_owner()`: security definer, callable by signed-in users only, and it answers only whether the caller's own authorized session belongs to the designated owner. The pack function still checks for itself with MFA. It is the 16th intended security-definer RPC warning. The owner also approved:
+  - rebuilding the phone build from `main`;
+  - finishing all open session 1 items (vanishing-session logs, the restore test wrongly collected by vitest, the retest of the D-208 fixes);
+  - then starting session 2.
+
 ## D-208 — Session 1 defect fixes approved
 
 - Date: 2026-12-22. The owner approved `docs/operations/SESSION-1-DEFECT-FIX-PROPOSAL.md` as written. Screen changes only:
