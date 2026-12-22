@@ -1,5 +1,12 @@
 # Project Memory
 
+## Order-history sequence rights fix — 2026-12-22
+
+- The owner merged PR #15 (`4031bc1`); the merged branch and the 14 older merged branches were deleted locally and on GitHub at the owner's request (`codex/phone-preview` kept, unmerged).
+- Read-only check on Development: of the 7 sequences in `public`, only `inventory_order_history_id_seq` grants `anon`/`authenticated` (rwU). Cause: the 2026-11-17 `revoke all on all sequences` predates the 2026-11-30 order-history table, and Supabase's default rights grant new public sequences to both roles. The rows are written only by the security-definer trigger `app_private.record_order_history`.
+- Owner approved the narrow fix (D-206) on branch `fix/order-history-sequence-rights`: migration `20261222090000_revoke_order_history_sequence_rights.sql`, test `sequence_client_rights.test.sql`, runner action `sequence-rights` in `scripts/test-herma-local-postgres.ps1`. Local `herma_synthetic` (server started again with `pg_ctl`; it had stopped) in rolled-back runs: the action passes; the test fails on a Development-style grant without the fix, passes with it, and catches a `PUBLIC` grant on another sequence; `purchase_orders` and `dashboard_variance_review` tests still pass after the fix (order actions as a signed-in user still write history).
+- With owner approval, applied it to fake Development (`wfthuzatvwvcfyszyogu`) in one transaction with a `schema_migrations` row under `20261222090000` (wrapper in ignored `tmp/seq-rights-dev/`; no `db push`). The guard, `purchase_orders` and `dashboard_variance_review` tests passed there in one rolled-back run. Read-only after: the sequence grants only `postgres` and `service_role`, no sequence in `public` or `app_private` grants client rights, 66 recorded migrations, no leftover test users. Production untouched; not committed.
+
 ## Die restore rehearsal and two backup/restore fixes — 2026-12-21
 
 - With the owner approving each step, ran the die restore rehearsal on branch `docs/die-run-prep-records`. The 2026-12-08 backup settings file was missing, so a new one (no secrets) was written to `C:\Users\Printlab\PrintLab-Backup\backup-config.json`, bound to the `PRINTLAB` drive D: the owner confirmed. The restore settings file is beside it. The owner ran the backups and restores, typed all confirmations and entered the Storage key and MFA; Claude handled no secret.
