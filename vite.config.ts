@@ -46,7 +46,7 @@ self.addEventListener("fetch", event => {
     emptyOutDir: true,
   },
   test: {
-    exclude: [...configDefaults.exclude, "scripts/backup-*.test.mjs", "scripts/restore-guarded.test.mjs", "src/domain/die-cut/legacy/tests/**"],
+    exclude: [...configDefaults.exclude, "scripts/backup-*.test.mjs", "scripts/restore-guarded.test.mjs", "scripts/restore-storage-policies.test.mjs", "src/domain/die-cut/legacy/tests/**"],
     pool: "threads",
     environment: "jsdom",
     setupFiles: "./src/shared/testing/setupTests.ts",

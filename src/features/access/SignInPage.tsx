@@ -19,6 +19,8 @@ export function SignInPage() {
   const { t } = useI18n();
   const { refresh: refreshAccount } = useAccountStatus();
   const canManageUsers = useHasPermission("users.manage");
+  const { status: accountStatus } = useAccountStatus();
+  const isOwner = accountStatus.kind === "signed-in" && accountStatus.account.isOwner;
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -206,9 +208,11 @@ export function SignInPage() {
 
         {step === "complete" ? (
           // Only offer what this account may open (D-208); the pages still check for themselves.
-          canManageUsers ? (
-            <><Link className="primary-action access-management-link" to="/access-management">{t("access.openManagement")}</Link>
-            <Link className="access-management-link" to="/owner-security">{t("ownerSecurity.open")}</Link></>
+          canManageUsers || isOwner ? (
+            <>
+              {canManageUsers ? <Link className="primary-action access-management-link" to="/access-management">{t("access.openManagement")}</Link> : null}
+              {isOwner ? <Link className="access-management-link" to="/owner-security">{t("ownerSecurity.open")}</Link> : null}
+            </>
           ) : <Link className="primary-action access-management-link" to="/">{t("access.goHome")}</Link>
         ) : null}
 

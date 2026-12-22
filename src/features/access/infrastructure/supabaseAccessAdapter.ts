@@ -23,6 +23,8 @@ export interface MyAccount {
   readonly assuranceLevel: string;
   readonly sessionReference: string | null;
   readonly permissionCodes: readonly string[];
+  /** True only for the designated owner (D-209); false when unknown. */
+  readonly isOwner: boolean;
 }
 
 export interface ManagedUserSummary {
@@ -470,7 +472,10 @@ export class SupabaseAccessAdapter {
    * throws when the check itself fails, for example offline.
    */
   async getMyAccount(): Promise<MyAccount | null> {
-    const result = await this.#client.rpc("get_my_access_context");
+    const [result, owner] = await Promise.all([
+      this.#client.rpc("get_my_access_context"),
+      this.#client.rpc("am_i_designated_owner"),
+    ]);
     if (result.error) throw new Error("ACCESS_CONTEXT_UNAVAILABLE");
     const row = (result.data as unknown as {
       username: string;
@@ -486,6 +491,7 @@ export class SupabaseAccessAdapter {
       assuranceLevel: row.assurance_level,
       sessionReference: row.session_reference,
       permissionCodes: row.permission_codes ?? [],
+      isOwner: !owner.error && (owner.data as unknown) === true,
     };
   }
 

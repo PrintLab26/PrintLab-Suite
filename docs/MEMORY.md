@@ -1,5 +1,28 @@
 # Project Memory
 
+## Owner-only pack link and session 1 close-out — 2026-12-22
+
+- The owner merged PR #18 (`44c4ce7`); the branch was deleted (GitHub had already removed it), and so was the empty local `docs/acceptance-session-1`. The owner then approved D-209: an owner-only pack link, a phone rebuild from `main`, finishing all open session 1 items, then session 2.
+- Branch `fix/owner-pack-link-owner-only`:
+  - migration `20261222120000_am_i_designated_owner.sql` (security definer; authenticated only; true only for the caller's own authorized owner session);
+  - test `am_i_designated_owner.test.sql` with runner action `owner-check` (passed on local synthetic Postgres, which had to be started with `pg_ctl start`; it was not reset);
+  - the adapter adds `isOwner` to `getMyAccount`; the sign-in page shows the pack link only to the owner;
+  - `vite.config.ts` now excludes `scripts/restore-storage-policies.test.mjs` (a `node:test` file).
+  298 vitest tests pass with no failed file; lint and build are clean.
+- Applied to Development with `--yes` through an apply file in ignored `tmp/owner-check-dev/` (function plus migration record in one transaction). Read-only checks: latest migration `20261222120000`; anon cannot execute; authenticated can; security definer. In the browser, the owner's session returned `isOwner: true`. Not committed yet.
+- Phone build rebuilt from `main` `44c4ce7` in a temporary worktree and published to `codex/phone-preview` as `ef2162d`. That build showed a white page on the phone: it was run through Git Bash, which rewrote `--base=/PrintLab-Suite/` into a local Windows path, so every asset returned 404. Rebuilt from the same commit in PowerShell and republished as `eed70e7`; Pages reports it built, every asset returns 200, and Home renders at phone width. It targets Development only. Build the phone preview from PowerShell, never Git Bash. The temporary worktrees are removed (the `node_modules` junction was unlinked first). The owner-only pack link is not in this build: it is not on `main` yet.
+- Vanishing sessions: cause found read-only from hosted Auth logs (`supabase logs --service auth`, saved to ignored `tmp/acceptance-prep/`) and live session levels. Completing MFA ends that user's other non-MFA sessions (provider behaviour; no sign-out call was logged; the operator's MFA at 07:14:55 matches). Owner decision pending on whether it is acceptable; no change proposed.
+- Retest of the D-208 fixes on the phone (Pages build `eed70e7`), in progress:
+  - `test.noperm` signed in at 12:40:18 local time (confirmed on Development, aal1).
+  - My sessions listed one session, "This device", signed in without MFA, with Last used shown as "–".
+  - The owner's Revoke all sessions ended it: Development shows 0 sessions, and the phone was signed out and asked to sign in again. **Pass.**
+- Defect found in the retest: the account menu panel was cut off on the phone. The panel was aligned to the right edge of the name button, which sits left of the theme and language controls, so it spilled off the left of the screen. Fixed in `global.css`: at phone width the panel spans the top bar. Measured at 375 px, the panel runs from 16 to 359 px. This is a layout-only fix to the approved D-208 menu.
+- Still open in the retest:
+  - Sign out on this device from the phone.
+  - The create-user error placement.
+  - The owner-only link check on the sign-in page.
+  - Last used showing "–" for a new session, to check: probably no refresh has been recorded yet.
+
 ## Session 1 defect fixes built locally — 2026-12-22
 
 - After the owner approved the proposal as written (D-208), built it on `fix/session-1-defects` (uncommitted):

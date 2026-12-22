@@ -161,19 +161,32 @@ before proposing any change.
   `signOutAll` then.
 - The Auth audit log on Development is empty, so the cause cannot be
   confirmed read-only.
-- **Next (owner):** in the Supabase dashboard, open the `username-login`
-  function logs around 07:08–07:11 UTC on 22 December and look for 401 or 503
-  responses. No change is proposed until the cause is known.
+- **Cause found (2026-12-22, read-only hosted logs and session data).**
+  - The Auth logs for 07:04–07:16 UTC show four password sign-ins and no
+    sign-out call.
+  - The operator then completed MFA at 07:14:55. That is when the older
+    sessions disappeared.
+  - The live data matches this:
+    - the owner, who uses MFA often, has 17 sessions, all with MFA and none
+      without;
+    - `dev.catalogue`, which never uses MFA, keeps all 16 of its non-MFA
+      sessions;
+    - the operator kept only the session that completed MFA, plus one
+      created later.
+  - So completing MFA makes Supabase Auth end the user's **other sessions that
+    have not completed MFA**. Our code does not do it.
+  - Since D-208, a device whose session was ended this way shows "Your session
+    has ended". No change is proposed. The owner decides whether this provider
+    behaviour is acceptable against the requirement that sessions last until
+    sign-out or revocation.
 
 ## Built: differences from the proposal
 
 - **Owner recovery pack link.** The browser cannot tell who the owner is
-  without MFA: only the MFA-protected pack function knows. The built version
-  shows **Manage owner recovery pack** to accounts with `users.manage`, and
-  everyone else gets **Go to Home**. The page itself still refuses anyone
-  who is not the owner. Showing it to the owner only would need a small
-  read-only database function, which is a database change and needs
-  approval.
+  without MFA, so the first build showed the link to every account with
+  `users.manage`. The owner then approved a small read-only database function
+  (D-209) that tells a signed-in user only whether they are the owner. The link
+  now shows to the owner alone; applied to Development on 2026-12-22.
 
 ## Decisions needed
 

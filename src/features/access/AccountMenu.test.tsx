@@ -40,6 +40,7 @@ const operator = {
   assuranceLevel: "aal1",
   sessionReference: "session-current",
   permissionCodes: [],
+  isOwner: false,
 };
 
 function renderShell(path = "/") {
