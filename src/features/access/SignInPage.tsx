@@ -2,6 +2,7 @@ import { type SyntheticEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../../shared/components/Icon";
 import { useI18n } from "../../shared/i18n/I18nContext";
+import { useAccountStatus, useHasPermission } from "./accountStatusContext";
 import { SupabaseAccessAdapter } from "./infrastructure/supabaseAccessAdapter";
 
 type Step = "credentials" | "enroll" | "challenge" | "complete" | "recovery" | "recovered"
@@ -16,6 +17,8 @@ interface Enrollment {
 
 export function SignInPage() {
   const { t } = useI18n();
+  const { refresh: refreshAccount } = useAccountStatus();
+  const canManageUsers = useHasPermission("users.manage");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -64,6 +67,7 @@ export function SignInPage() {
       }
       if (!result.requiresMfa || result.assuranceLevel === "aal2") {
         setStep("complete");
+        void refreshAccount();
         return;
       }
       const factors = await access.listVerifiedTotpFactors();
@@ -138,6 +142,7 @@ export function SignInPage() {
         setStep("owner-recovery-pack");
       } else {
         setStep("complete");
+        void refreshAccount();
       }
     } catch {
       setHasError(true);
@@ -200,8 +205,11 @@ export function SignInPage() {
         ) : null}
 
         {step === "complete" ? (
-          <><Link className="primary-action access-management-link" to="/access-management">{t("access.openManagement")}</Link>
-          <Link className="access-management-link" to="/owner-security">{t("ownerSecurity.open")}</Link></>
+          // Only offer what this account may open (D-208); the pages still check for themselves.
+          canManageUsers ? (
+            <><Link className="primary-action access-management-link" to="/access-management">{t("access.openManagement")}</Link>
+            <Link className="access-management-link" to="/owner-security">{t("ownerSecurity.open")}</Link></>
+          ) : <Link className="primary-action access-management-link" to="/">{t("access.goHome")}</Link>
         ) : null}
 
         {step === "recovery" ? (

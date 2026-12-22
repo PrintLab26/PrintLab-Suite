@@ -11,6 +11,14 @@ import {
   type ManagedMfaFactor,
 } from "./infrastructure/supabaseAccessAdapter";
 
+type UserFilter = "active" | "inactive" | "all";
+
+/** Display name and username together, so a confirmation names exactly one account (D-208). */
+function accountLabel(user: ManagedUserSummary) {
+  const name = user.displayName as string | null;
+  return name ? `${name} (@${user.username})` : `@${user.username}`;
+}
+
 function formatDate(value: string, language: "en" | "da") {
   return new Intl.DateTimeFormat(language === "da" ? "da-DK" : "en-GB", {
     dateStyle: "medium",
@@ -34,7 +42,11 @@ export function AccessManagementPage() {
   const [users, setUsers] = useState<readonly ManagedUserSummary[]>([]);
   const [sessions, setSessions] = useState<readonly ManagedSessionSummary[]>([]);
   const [permissionDefinitions, setPermissionDefinitions] = useState<readonly PermissionDefinition[]>([]);
-  const [selectedUser, setSelectedUser] = useState<ManagedUserSummary | null>(null);
+  const [selectedReference, setSelectedReference] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<UserFilter>("active");
+  const [revocationNotice, setRevocationNotice] = useState<string | null>(null);
+  const createErrorRef = useRef<HTMLParagraphElement>(null);
   const [pendingRevocation, setPendingRevocation] = useState<ManagedUserSummary | null>(null);
   const [pendingActiveChange, setPendingActiveChange] = useState<ManagedUserSummary | null>(null);
   const [editingPermissions, setEditingPermissions] = useState<ManagedUserSummary | null>(null);
@@ -80,6 +92,37 @@ export function AccessManagementPage() {
     if (creatingUser) newUsernameRef.current?.focus();
   }, [creatingUser]);
 
+  // Bring a create-user error into view next to the button that caused it (defect 1).
+  useEffect(() => {
+    if (!creatingUser || !operationError) return;
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    createErrorRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [creatingUser, operationError]);
+
+  // Counts change when people sign in elsewhere; reload when the owner returns to the tab (defect 3).
+  useEffect(() => {
+    if (!adapter) return;
+    const reload = () => {
+      if (document.visibilityState !== "visible") return;
+      void adapter.listManagedUsers().then(setUsers).catch(() => { /* Keep the current list. */ });
+    };
+    window.addEventListener("focus", reload);
+    document.addEventListener("visibilitychange", reload);
+    return () => {
+      window.removeEventListener("focus", reload);
+      document.removeEventListener("visibilitychange", reload);
+    };
+  }, [adapter]);
+
+  const selectedUser = users.find((user) => user.userReference === selectedReference) ?? null;
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleUsers = users.filter((user) =>
+    (filter === "all" || (filter === "active") === user.isActive)
+    && (!normalizedQuery
+      // Older inactive accounts can lack a display name; the type does not say so.
+      || (user.displayName as string | null ?? "").toLowerCase().includes(normalizedQuery)
+      || (user.username as string | null ?? "").toLowerCase().includes(normalizedQuery)));
+
   useEffect(() => {
     if (!recoveringMfa) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -89,8 +132,9 @@ export function AccessManagementPage() {
 
   async function inspectSessions(user: ManagedUserSummary) {
     if (!adapter) return;
-    setSelectedUser(user);
+    setSelectedReference(user.userReference);
     setSessions([]);
+    setRevocationNotice(null);
     setStatus("working");
     try {
       setSessions(await adapter.listUserSessions(user.userReference));
@@ -100,16 +144,26 @@ export function AccessManagementPage() {
     }
   }
 
+  async function reloadSelectedSessions() {
+    if (!adapter || !selectedReference) return;
+    try {
+      setSessions(await adapter.listUserSessions(selectedReference));
+    } catch {
+      setSessions([]);
+    }
+  }
+
   async function confirmRevocation() {
     if (!adapter || !pendingRevocation) return;
     setStatus("working");
     try {
-      await adapter.revokeUserSessions(pendingRevocation.userReference);
-      setSessions([]);
-      setSelectedUser(null);
+      const revoked = await adapter.revokeUserSessions(pendingRevocation.userReference);
+      setRevocationNotice(revoked > 0
+        ? t("management.revokedCount").replace("{count}", String(revoked)).replace("{name}", accountLabel(pendingRevocation))
+        : t("management.nothingToRevoke").replace("{name}", accountLabel(pendingRevocation)));
       setPendingRevocation(null);
-      const refreshedUsers = await adapter.listManagedUsers();
-      setUsers(refreshedUsers);
+      setUsers(await adapter.listManagedUsers());
+      await reloadSelectedSessions();
       setStatus("ready");
     } catch {
       setStatus("denied");
@@ -119,6 +173,7 @@ export function AccessManagementPage() {
   async function refreshUsers() {
     if (!adapter) return;
     setUsers(await adapter.listManagedUsers());
+    await reloadSelectedSessions();
   }
 
   function showOperationError(error: unknown) {
@@ -293,61 +348,102 @@ export function AccessManagementPage() {
       {operationError && !creatingUser && !recoveringMfa ? <p className="form-error" role="alert">{operationError}</p> : null}
 
       {status !== "loading" && status !== "denied" ? (
-        <div className="management-grid">
-          <div className="user-list" aria-label={t("management.userList") }>
-            {users.map((user) => (
-              <article className="user-card" key={user.userReference}>
-                <div>
-                  <h3>{user.displayName}</h3>
-                  <p>@{user.username} · {user.isActive ? t("management.active") : t("management.inactive")}</p>
-                  <p>{t("management.sessions")}: {user.activeSessionCount}</p>
-                  <p className="permission-list">{user.permissionCodes.join(", ") || t("management.noPermissions")}</p>
-                </div>
-                <div className="user-actions">
-                  <button type="button" onClick={() => { void inspectSessions(user); }}>{t("management.inspect")}</button>
-                  <button type="button" onClick={() => { openPermissionEditor(user); }}>{t("management.editPermissions")}</button>
-                  <button type="button" onClick={() => { setResettingPassword(user); setPasswordResetReveal(null); setOperationError(null); }}>
-                    {t("management.resetPassword")}
-                  </button>
-                  <button type="button" onClick={() => { void openMfaRecovery(user); }}>
-                    {t("management.recoverMfa")}
-                  </button>
-                  <button
-                    className={user.isActive ? "danger-action" : undefined}
-                    type="button"
-                    onClick={() => { setPendingActiveChange(user); setOperationError(null); }}
-                  >
-                    {user.isActive ? t("management.deactivate") : t("management.activate")}
-                  </button>
-                  {user.activeSessionCount > 0 ? (
-                    <button className="danger-action" type="button" onClick={() => { setPendingRevocation(user); }}>
-                      {t("management.revoke")}
-                    </button>
-                  ) : null}
-                </div>
-              </article>
-            ))}
+        <>
+          <div className="management-filters">
+            <label className="management-search">
+              <span>{t("management.search")}</span>
+              <input type="search" value={query} onChange={(event) => { setQuery(event.target.value); }} />
+            </label>
+            <div className="management-filter" role="group" aria-label={t("management.filterLabel")}>
+              {(["active", "inactive", "all"] as const).map((option) => (
+                <button key={option} type="button" aria-pressed={filter === option} onClick={() => { setFilter(option); }}>
+                  {t(`management.filter.${option}`)}
+                </button>
+              ))}
+            </div>
+            <button type="button" disabled={status === "working"} onClick={() => { void refreshUsers(); }}>{t("management.refresh")}</button>
+            <p className="management-count" role="status">
+              {t("management.showing").replace("{shown}", String(visibleUsers.length)).replace("{total}", String(users.length))}
+            </p>
           </div>
+          <div className="management-grid">
+            <ul className="user-list" aria-label={t("management.userList")}>
+              {visibleUsers.map((user) => (
+                <li key={user.userReference}>
+                  <button
+                    className="user-row"
+                    type="button"
+                    aria-pressed={user.userReference === selectedReference}
+                    onClick={() => { void inspectSessions(user); }}
+                  >
+                    <span className="user-row-name">{user.displayName as string | null ?? `@${user.username}`}</span>
+                    <span className="user-row-meta">@{user.username} · {user.isActive ? t("management.active") : t("management.inactive")}</span>
+                    <span className="user-row-meta">
+                      {t("management.sessions")}: {user.activeSessionCount} · {t("management.permissionCount").replace("{count}", String(user.permissionCodes.length))}
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {visibleUsers.length === 0 ? <li><p>{t("management.noMatches")}</p></li> : null}
+            </ul>
 
-          <aside className="session-panel" aria-live="polite">
-            <h3>{selectedUser ? `${t("management.sessionTitle")}: ${selectedUser.displayName}` : t("management.sessionTitle")}</h3>
-            {!selectedUser ? <p>{t("management.selectUser")}</p> : null}
-            {selectedUser && sessions.length === 0 && status === "ready" ? <p>{t("management.noSessions")}</p> : null}
-            {sessions.map((session) => (
-              <div className="session-row" key={session.sessionReference}>
-                <strong>{session.assuranceLevel.toUpperCase()}</strong>
-                <span>{formatDate(session.createdAt, language)}</span>
-                <span>{session.isRevoked ? t("management.revoked") : t("management.available")}</span>
-              </div>
-            ))}
-          </aside>
-        </div>
+            <aside className={selectedUser ? "session-panel is-open" : "session-panel"} aria-live="polite" aria-label={t("management.detailsLabel")}>
+              {selectedUser ? (
+                <>
+                  <div className="session-panel-heading">
+                    <h3>{selectedUser.displayName}</h3>
+                    <button className="session-panel-close" type="button" onClick={() => { setSelectedReference(null); setSessions([]); setRevocationNotice(null); }}>
+                      {t("management.close")}
+                    </button>
+                  </div>
+                  <p>@{selectedUser.username} · {selectedUser.isActive ? t("management.active") : t("management.inactive")}</p>
+                  {selectedUser.contactEmail ? <p>{selectedUser.contactEmail}</p> : null}
+                  <p className="permission-list">{selectedUser.permissionCodes.join(", ") || t("management.noPermissions")}</p>
+                  <div className="user-actions">
+                    <button type="button" onClick={() => { openPermissionEditor(selectedUser); }}>{t("management.editPermissions")}</button>
+                    <button type="button" onClick={() => { setResettingPassword(selectedUser); setPasswordResetReveal(null); setOperationError(null); }}>
+                      {t("management.resetPassword")}
+                    </button>
+                    <button type="button" onClick={() => { void openMfaRecovery(selectedUser); }}>{t("management.recoverMfa")}</button>
+                    <button
+                      className={selectedUser.isActive ? "danger-action" : undefined}
+                      type="button"
+                      onClick={() => { setPendingActiveChange(selectedUser); setOperationError(null); }}
+                    >
+                      {selectedUser.isActive ? t("management.deactivate") : t("management.activate")}
+                    </button>
+                    {selectedUser.isActive ? (
+                      <button className="danger-action" type="button" onClick={() => { setPendingRevocation(selectedUser); setRevocationNotice(null); }}>
+                        {t("management.revoke")}
+                      </button>
+                    ) : null}
+                  </div>
+                  {revocationNotice ? <p role="status">{revocationNotice}</p> : null}
+                  <h4>{t("management.sessionTitle")}</h4>
+                  {sessions.length === 0 && status === "ready" ? <p>{t("management.noSessions")}</p> : null}
+                  {sessions.map((session) => (
+                    <div className="session-row" key={session.sessionReference}>
+                      <strong>{session.assuranceLevel.toUpperCase()}</strong>
+                      <span>{formatDate(session.createdAt, language)}</span>
+                      <span>{session.isRevoked ? t("management.revoked") : t("management.available")}</span>
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <h3>{t("management.sessionTitle")}</h3>
+                  <p>{t("management.selectUser")}</p>
+                </>
+              )}
+            </aside>
+          </div>
+        </>
       ) : null}
 
       {pendingRevocation ? (
         <div className="confirmation-panel" role="alertdialog" aria-labelledby="revoke-title" aria-modal="true">
           <h3 id="revoke-title">{t("management.confirmTitle")}</h3>
-          <p>{t("management.confirmBody").replace("{name}", pendingRevocation.displayName)}</p>
+          <p>{t("management.confirmBody").replace("{name}", accountLabel(pendingRevocation))}</p>
           <div className="confirmation-actions">
             <button type="button" onClick={() => { setPendingRevocation(null); }}>{t("management.cancel")}</button>
             <button className="danger-action" type="button" onClick={() => { void confirmRevocation(); }}>{t("management.confirm")}</button>
@@ -362,7 +458,7 @@ export function AccessManagementPage() {
           </h3>
           <p>
             {(pendingActiveChange.isActive ? t("management.deactivateBody") : t("management.activateBody"))
-              .replace("{name}", pendingActiveChange.displayName)}
+              .replace("{name}", accountLabel(pendingActiveChange))}
           </p>
           <div className="confirmation-actions">
             <button type="button" onClick={() => { setPendingActiveChange(null); }}>{t("management.cancel")}</button>
@@ -380,7 +476,7 @@ export function AccessManagementPage() {
 
       {editingPermissions ? (
         <div className="confirmation-panel permission-editor" role="dialog" aria-labelledby="permission-editor-title" aria-modal="true">
-          <h3 id="permission-editor-title">{t("management.permissionTitle").replace("{name}", editingPermissions.displayName)}</h3>
+          <h3 id="permission-editor-title">{t("management.permissionTitle").replace("{name}", accountLabel(editingPermissions))}</h3>
           <p>{t("management.permissionHelp")}</p>
           <div className="permission-options">
             {permissionDefinitions.map((permission) => (
@@ -414,7 +510,6 @@ export function AccessManagementPage() {
         >
           <h3 id="create-user-title">{t("management.createTitle")}</h3>
           <p id="create-user-help">{t("management.createHelp")}</p>
-          {operationError ? <p className="form-error" role="alert">{operationError}</p> : null}
           <form className="user-create-form" onSubmit={(event) => { void submitNewUser(event); }}>
             <label>
               <span>{t("management.username")}</span>
@@ -445,6 +540,7 @@ export function AccessManagementPage() {
                 </label>
               ))}
             </fieldset>
+            {operationError ? <p ref={createErrorRef} className="form-error" role="alert">{operationError}</p> : null}
             <div className="confirmation-actions">
               <button type="button" onClick={resetCreateForm}>{t("management.cancel")}</button>
               <button className="primary-action" type="submit" disabled={status === "working"}>{t("management.createUser")}</button>
@@ -455,7 +551,7 @@ export function AccessManagementPage() {
 
       {resettingPassword ? (
         <div className="confirmation-panel permission-editor" role="dialog" aria-labelledby="password-reset-title" aria-modal="true">
-          <h3 id="password-reset-title">{t("reset.title").replace("{name}", resettingPassword.displayName)}</h3>
+          <h3 id="password-reset-title">{t("reset.title").replace("{name}", accountLabel(resettingPassword))}</h3>
           {!passwordResetReveal ? (
             <>
               <p>{t("reset.identityHelp")}</p>
@@ -511,7 +607,7 @@ export function AccessManagementPage() {
             }
           }}
         >
-          <h3 id="mfa-recovery-title">{t("mfaRecovery.ownerTitle").replace("{name}", recoveringMfa.displayName)}</h3>
+          <h3 id="mfa-recovery-title">{t("mfaRecovery.ownerTitle").replace("{name}", accountLabel(recoveringMfa))}</h3>
           <p>{t("mfaRecovery.ownerHelp")}</p>
           {operationError ? <p className="form-error" role="alert">{operationError}</p> : null}
           {recoverableFactors.length ? (

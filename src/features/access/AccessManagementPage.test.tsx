@@ -61,8 +61,15 @@ const operator = {
   activeSessionCount: 0,
 };
 
+/** Selects a user in the list and returns the detail panel that holds their actions. */
+async function openUser(user: ReturnType<typeof userEvent.setup>, displayName: string) {
+  await user.click(await screen.findByRole("button", { name: new RegExp(`^${displayName}`) }));
+  return screen.getByRole("complementary", { name: "Selected user" });
+}
+
 function renderPage() {
   adapter.listManagedUsers.mockResolvedValue([owner, operator]);
+  adapter.listUserSessions.mockResolvedValue([]);
   adapter.listPermissionDefinitions.mockResolvedValue([
     { code: "users.manage", description: "Manage Suite users." },
     { code: "audit.view", description: "View audit records." },
@@ -76,10 +83,9 @@ describe("protected access management", () => {
     adapter.listManagedMfaFactors.mockResolvedValue([{ id: "factor-one", friendlyName: "Phone", createdAt: "2026-11-19T10:00:00Z" }]);
     adapter.startMfaRecovery.mockResolvedValue({ remainingFactorRequired: false });
     renderPage();
-    const operatorCard = (await screen.findByText("Print Operator")).closest("article");
-    if (!operatorCard) throw new Error("Operator card was not rendered.");
+    const operatorCard = await openUser(user, "Print Operator");
     await user.click(within(operatorCard).getByRole("button", { name: "Recover lost authenticator" }));
-    const dialog = await screen.findByRole("dialog", { name: "Recover authenticator for Print Operator" });
+    const dialog = await screen.findByRole("dialog", { name: "Recover authenticator for Print Operator (@operator)" });
     expect(dialog).toHaveFocus();
     const confirm = within(dialog).getByRole("button", { name: "Revoke factor and start recovery" });
     expect(confirm).toBeDisabled();
@@ -96,10 +102,9 @@ describe("protected access management", () => {
     adapter.listManagedMfaFactors.mockResolvedValue([{ id: "factor-one", friendlyName: "Phone", createdAt: "2026-11-19T10:00:00Z" }]);
     adapter.startMfaRecovery.mockRejectedValue(new AccessManagementError("MFA_RECOVERY_STATUS_UNCERTAIN"));
     renderPage();
-    const operatorCard = (await screen.findByText("Print Operator")).closest("article");
-    if (!operatorCard) throw new Error("Operator card was not rendered.");
+    const operatorCard = await openUser(user, "Print Operator");
     await user.click(within(operatorCard).getByRole("button", { name: "Recover lost authenticator" }));
-    const dialog = await screen.findByRole("dialog", { name: "Recover authenticator for Print Operator" });
+    const dialog = await screen.findByRole("dialog", { name: "Recover authenticator for Print Operator (@operator)" });
     await user.click(within(dialog).getByLabelText(/Phone/));
     await user.click(within(dialog).getByLabelText("In person"));
     await user.click(within(dialog).getByRole("button", { name: "Revoke factor and start recovery" }));
@@ -155,10 +160,9 @@ describe("protected access management", () => {
     adapter.replaceManagedUserPermissions.mockResolvedValue(undefined);
     renderPage();
 
-    const operatorCard = (await screen.findByText("Print Operator")).closest("article");
-    if (!operatorCard) throw new Error("Operator card was not rendered.");
+    const operatorCard = await openUser(user, "Print Operator");
     await user.click(within(operatorCard).getByRole("button", { name: "Edit permissions" }));
-    const dialog = screen.getByRole("dialog", { name: "Permissions for Print Operator" });
+    const dialog = screen.getByRole("dialog", { name: "Permissions for Print Operator (@operator)" });
     await user.click(within(dialog).getByLabelText(/audit\.view/i));
     await user.click(within(dialog).getByRole("button", { name: "Save permissions" }));
 
@@ -174,8 +178,7 @@ describe("protected access management", () => {
     );
     renderPage();
 
-    const ownerCard = (await screen.findByText("Project Owner")).closest("article");
-    if (!ownerCard) throw new Error("Owner card was not rendered.");
+    const ownerCard = await openUser(user, "Project Owner");
     await user.click(within(ownerCard).getByRole("button", { name: "Deactivate user" }));
     const dialog = screen.getByRole("alertdialog", { name: "Deactivate this user?" });
     await user.click(within(dialog).getByRole("button", { name: "Deactivate user" }));
@@ -193,10 +196,9 @@ describe("protected access management", () => {
     });
     renderPage();
 
-    const operatorCard = (await screen.findByText("Print Operator")).closest("article");
-    if (!operatorCard) throw new Error("Operator card was not rendered.");
+    const operatorCard = await openUser(user, "Print Operator");
     await user.click(within(operatorCard).getByRole("button", { name: "Reset password" }));
-    const dialog = screen.getByRole("dialog", { name: "Reset password for Print Operator" });
+    const dialog = screen.getByRole("dialog", { name: "Reset password for Print Operator (@operator)" });
     await user.click(within(dialog).getByLabelText("By calling the known phone number"));
     await user.click(within(dialog).getByRole("button", { name: "Reset password" }));
 
@@ -204,5 +206,51 @@ describe("protected access management", () => {
     expect(adapter.startPasswordReset).toHaveBeenCalledWith("operator-id", "known_phone");
     await user.click(within(dialog).getByRole("button", { name: "I have delivered it — close" }));
     expect(screen.queryByText("PLS-one-time-test-value")).not.toBeInTheDocument();
+  });
+
+  it("shows active users by default and finds users by name or username (D-208)", async () => {
+    const user = userEvent.setup();
+    adapter.listManagedUsers.mockResolvedValue([owner, operator, { ...operator, userReference: "former-id", username: "former", displayName: "Former Operator", isActive: false }, { ...operator, userReference: "nameless-id", username: "nameless", displayName: null as unknown as string, isActive: false }]);
+    adapter.listPermissionDefinitions.mockResolvedValue([]);
+    adapter.listUserSessions.mockResolvedValue([]);
+    render(<I18nProvider><AccessManagementPage /></I18nProvider>);
+    expect(await screen.findByText("Showing 2 of 4 users")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Former Operator/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Inactive" }));
+    expect(screen.getByRole("button", { name: /^Former Operator/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^@nameless/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "All" }));
+    await user.type(screen.getByRole("searchbox", { name: "Search by name or username" }), "operat");
+    expect(screen.getByText("Showing 2 of 4 users")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Project Owner/ })).not.toBeInTheDocument();
+  });
+
+  it("offers Revoke all sessions for an active user even when the count shows none", async () => {
+    const user = userEvent.setup();
+    adapter.revokeUserSessions.mockResolvedValue(0);
+    renderPage();
+    const panel = await openUser(user, "Print Operator");
+    await user.click(within(panel).getByRole("button", { name: "Revoke all sessions" }));
+    const confirmation = screen.getByRole("alertdialog", { name: "Revoke all sessions?" });
+    expect(confirmation).toHaveTextContent("Print Operator (@operator)");
+    await user.click(within(confirmation).getByRole("button", { name: "Revoke sessions" }));
+    expect(await within(panel).findByText("Print Operator (@operator) had no active sessions to end.")).toBeInTheDocument();
+    expect(adapter.revokeUserSessions).toHaveBeenCalledWith("operator-id");
+  });
+
+  it("shows a create-user error next to the Create user button", async () => {
+    const user = userEvent.setup();
+    adapter.createManagedUser.mockRejectedValue(new AccessManagementError("PASSWORD_REJECTED"));
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Create user" }));
+    const dialog = screen.getByRole("dialog", { name: "Create a named user" });
+    await user.type(within(dialog).getByLabelText("Username"), "new.operator");
+    await user.type(within(dialog).getByLabelText("Display name"), "New Operator");
+    await user.type(within(dialog).getByLabelText("Initial password"), "violet crane measures seven quiet windows");
+    await user.type(within(dialog).getByLabelText("Confirm password"), "violet crane measures seven quiet windows");
+    await user.click(within(dialog).getByRole("button", { name: "Create user" }));
+    const error = await within(dialog).findByRole("alert");
+    expect(error).toHaveTextContent("less predictable password");
+    expect(error.nextElementSibling).toContainElement(within(dialog).getByRole("button", { name: "Create user" }));
   });
 });

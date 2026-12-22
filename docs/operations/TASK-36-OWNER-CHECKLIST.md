@@ -33,6 +33,10 @@ checks, are in the [acceptance run plan](ACCEPTANCE-RUN-PLAN.md).
 - [ ] Verify approved account permissions, MFA, sessions, protected actions and
   audit; inspect closed registration in the eventual acceptance and release
   environments before real data. Review outstanding security advisor findings.
+  *Session 1 run 2026-12-22 on fake Development: the checks behaved as
+  required and the expired-token check passed; defect 6 (no
+  general sign-out or own-session screen) blocks this item. See the
+  acceptance run plan.*
 - [ ] Exercise synthetic orders through delivery, partial receipt, variance and
   review; check dashboard priority, stale/all-clear states and refresh.
 - [ ] Exercise QR generation, printing, scanning, reprint and protected

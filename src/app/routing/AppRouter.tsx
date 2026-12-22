@@ -16,6 +16,7 @@ import { MaterialQrPage } from "../../features/inventory/MaterialQrPage";
 import { MaterialScanPage } from "../../features/inventory/MaterialScanPage";
 import { OfflineInventoryPage } from "../../features/inventory/OfflineInventoryPage";
 import { HermaReceivePage } from "../../features/inventory/HermaReceivePage";
+import { MySessionsPage } from "../../features/access/MySessionsPage";
 import { HermaMappingSettingsPage } from "../../features/inventory/HermaMappingSettingsPage";
 import { InventoryOrdersPage } from "../../features/inventory/InventoryOrdersPage";
 import { NotificationRecipientsPage } from "../../features/inventory/NotificationRecipientsPage";
@@ -61,6 +62,7 @@ export function AppRouter() {
       <Route path="/inventory/scan" element={<MaterialScanPage />} />
       <Route path="/inventory/offline" element={<OfflineInventoryPage />} />
       <Route path="/inventory/herma-receive" element={<HermaReceivePage />} />
+      <Route path="/account/sessions" element={<MySessionsPage />} />
       <Route path="/inventory/herma-receive/settings" element={<ProtectedAccessGate permissionCode="inventory.products_manage"><HermaMappingSettingsPage /></ProtectedAccessGate>} />
       <Route path="/inventory/import" element={<ProtectedAccessGate permissionCode="owner.import_preview"><ImportPreviewPage /></ProtectedAccessGate>} />
       <Route path="/inventory/legacy-history" element={<ProtectedAccessGate permissionCode="owner.import_preview"><LegacyHistoryArchivePage /></ProtectedAccessGate>} />
