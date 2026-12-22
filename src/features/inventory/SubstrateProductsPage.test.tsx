@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../shared/i18n/I18nProvider";
 import { SubstrateProductsPage } from "./SubstrateProductsPage";
 import type { InventoryProvider, SubstrateProduct } from "./infrastructure/supabaseInventoryAdapter";
+import { AccountStatusContext } from "../access/accountStatusContext";
 
 const demoProduct: SubstrateProduct = {
   id: "product-one",
@@ -134,5 +135,26 @@ describe("substrate product records and settings", () => {
     const adapter = renderPage(true);
     await user.click(await screen.findByRole("button", { name: "Archive" }));
     expect(adapter.setSubstrateProductArchived).toHaveBeenCalledWith("product-one", 4, true);
+  });
+
+  it("links to substrate settings only for accounts that may manage products (D-208)", async () => {
+    const adapter: InventoryProvider = {
+      listSubstrateProducts: vi.fn().mockResolvedValue([demoProduct]),
+      saveSubstrateProduct: vi.fn(),
+      setSubstrateProductArchived: vi.fn(),
+    };
+    const { unmount } = render(<MemoryRouter><I18nProvider><SubstrateProductsPage adapter={adapter} /></I18nProvider></MemoryRouter>);
+    expect(await screen.findByText("DEMO PP White · 330 mm")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open substrate settings" })).not.toBeInTheDocument();
+    unmount();
+    const account = { username: "manager", displayName: "Manager", assuranceLevel: "aal1", sessionReference: "s", permissionCodes: ["inventory.products_manage"] };
+    render(
+      <MemoryRouter><I18nProvider>
+        <AccountStatusContext.Provider value={{ status: { kind: "signed-in", account }, adapter: null, refresh: () => Promise.resolve(), markSignedOut: () => undefined }}>
+          <SubstrateProductsPage adapter={adapter} />
+        </AccountStatusContext.Provider>
+      </I18nProvider></MemoryRouter>,
+    );
+    expect(await screen.findByRole("link", { name: "Open substrate settings" })).toHaveAttribute("href", "/inventory/substrates/settings");
   });
 });

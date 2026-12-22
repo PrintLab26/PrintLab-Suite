@@ -167,6 +167,11 @@ Each session takes roughly 60–90 minutes of owner time.
 - The prepared HERMA expired-token check (included by the owner).
 - Review the security advisor results after any approved fixes.
 
+**Run 2026-12-22** (details in `MVP-ACCEPTANCE-EVIDENCE.md`). Every access
+and session check behaved as required, and the expired-token check passed
+(HTTP 401 after expiry). Six defects were found (below), and defect 6 is
+blocking.
+
 ### Session 2 — Connected inventory run (desktop)
 
 One continuous story:
@@ -232,6 +237,24 @@ This session needs the rebuilt phone build from decision 2.
 - The owner records acceptance, lists any non-blocking issues with follow-up
   owners, and ticks task 36. Task 37 (hosting and production checklist)
   follows.
+
+## Defects found
+
+Numbered across the run. Each fix needs owner approval and a retest in
+session 6.
+
+| # | Found | Defect | Severity |
+|---|---|---|---|
+| 1 | S1 | Create user: a refused password's message appears at the top of the form, out of view; the form looks unresponsive. | Usability |
+| 2 | S1 | Access management: the session panel updates at the top of the page, out of view of the user card that was clicked. | Usability |
+| 3 | S1 | Access management: session counts on user cards do not refresh; a stale 0 hides **Revoke all sessions** for a session that just started. | Functional |
+| 4 | S1 | Access management with 104 accounts: no search or filter, inactive test accounts mixed in, identical buttons on long cards; the owner revoked a neighbouring test account (`test.authrestore.*`, synthetic) by mistake. | Functional |
+| 5 | S1 | After a revocation, Substrates says "No substrate products are available" instead of saying the session ended and asking to sign in (the die library does this correctly). | Usability |
+| 6 | S1 | No general sign-out and no "my sessions" screen; only HERMA Receive and Offline stock can sign out. The requirement that each user can view and revoke their own sessions is unmet. | **Blocking** |
+
+Also noted: the menu shows **Sign in** while signed in; the 2026-12-14 phone
+build offered **Manage owner recovery pack** to a non-owner after sign-in.
+Recheck both on the rebuilt phone build.
 
 ## Order and timing
 

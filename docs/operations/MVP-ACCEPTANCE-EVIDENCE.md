@@ -1,5 +1,55 @@
 # MVP acceptance evidence — partial
 
+## Acceptance session 1: access and security — 22 December 2026
+
+Under D-207 the owner signed every account in and entered every MFA code;
+Claude checked each step read-only on fake Development (`wfthuzatvwvcfyszyogu`)
+and handled no password or code. Desktop: the local build on port 5173 in
+Microsoft Edge, with a private window for the second account. Phone: the
+published phone build of 2026-12-14. Times are UTC.
+
+- **Operator (`dev.inventory.receive`).** Access management and substrate
+  settings were refused (no `users.manage` or `inventory.products_manage`).
+  Correct stock asked for MFA; the session moved from aal1 to aal2 at 07:14
+  and the owner left without saving.
+- **Account creation (owner).** `test.noperm` ("TEST No permissions", no
+  permissions, no email) was created with the owner's approval. A first
+  attempt was refused by the password screening (`account.create_rejected`,
+  `PASSWORD_PREDICTABLE_PATTERN`, 07:24:36); the second succeeded
+  (`account.created`, 07:26:38). Users 103 → 104.
+- **No-permission account.** On the computer and on the phone, Substrates and
+  the die library were viewable, and Correct stock and Access management were
+  refused. No MFA was needed to sign in (D-140).
+- **Revocation.** The owner revoked `test.noperm`'s sessions at 07:40:24
+  (`sessions.revoked`). Its open window then got no stock data ("No substrate
+  products are available") and the die library asked to sign in again; the
+  restrictive live-session policies check `session_revocations`. A first
+  revocation at 07:37:33 hit the synthetic `test.authrestore.*` by mistake
+  (defect 4).
+- **Sign-out.** On the phone, signing out through HERMA Receive removed the
+  `test.noperm` session from Auth. Sign-out is not audited; the requirements
+  do not ask for it.
+- **Owner on the phone.** Signed in at 08:25:14; Access management asked for
+  MFA (aal2 at 08:25:26).
+- **Registration.** Direct requests to Auth: email sign-up refused (422
+  `signup_disabled`) and anonymous sign-in refused (422
+  `anonymous_provider_disabled`); no account was created.
+- **Expired-token check.** A first run (positive control passed at about
+  07:09) was lost when its browser pane closed. Rerun started at 08:28 after a
+  fresh sign-in as `dev.inventory.receive` (session 08:27:24) on the
+  published phone build; positive control passed. **PASS at about 09:29:**
+  after expiry the original access token was rejected by the gateway with
+  HTTP 401 (expired-token category). This replaces the INCONCLUSIVE HTTP 400
+  result of 14 December. No token was logged.
+- **Unchanged:** 108 stock movements throughout. Added: `test.noperm`, its
+  sessions, two revocations and the audit events above.
+- **Observation:** earlier `dev.inventory.receive` sessions disappeared from
+  Auth after later sign-ins, without a Suite revocation. The cause is not yet
+  known.
+
+Defects 1–6 are listed in `ACCEPTANCE-RUN-PLAN.md`; defect 6 (no general
+sign-out or own-session screen) is blocking.
+
 ## Revised combined label scan-only check — 9 December 2026
 
 The owner reported printing the revised 100 × 35 mm synthetic label and checking

@@ -6,6 +6,8 @@ import { App } from "./App";
 vi.mock("../features/access/infrastructure/supabaseAccessAdapter", () => ({
   SupabaseAccessAdapter: class {
     getProtectedAccessState = vi.fn().mockResolvedValue("denied");
+    hasStoredSession = vi.fn().mockResolvedValue(false);
+    onSessionChange = vi.fn(() => () => undefined);
   },
 }));
 vi.mock("../features/inventory/InventoryOrdersPage", () => ({
@@ -23,7 +25,7 @@ describe("PrintLab Suite foundation", () => {
     const navigationRegions = screen.getAllByRole("navigation", { name: "Primary navigation" });
     expect(navigationRegions).toHaveLength(2);
     navigationRegions.forEach((navigation) => {
-      expect(within(navigation).getAllByRole("link")).toHaveLength(11);
+      expect(within(navigation).getAllByRole("link")).toHaveLength(10);
       expect(within(navigation).getByRole("link", { name: "Die library" })).toHaveAttribute("href", "#/dies");
       expect(within(navigation).getByRole("link", { name: "Die Cut Designer" })).toHaveAttribute("href", "#/dies/designer");
       expect(within(navigation).getByRole("link", { name: "Purchase orders" })).toBeInTheDocument();

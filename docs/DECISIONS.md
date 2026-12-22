@@ -1,5 +1,15 @@
 # Decision Log
 
+## D-208 — Session 1 defect fixes approved
+
+- Date: 2026-12-22. The owner approved `docs/operations/SESSION-1-DEFECT-FIX-PROPOSAL.md` as written. Screen changes only:
+  - a top-bar account menu with **My sessions**, **Sign out on this device** and **Sign out everywhere**, replacing the sidebar **Sign in** item;
+  - a "your session has ended" notice driven by the existing access context;
+  - Access management with search, an Active/Inactive/All filter (Active by default), compact rows, a detail panel that stays in view, confirmations naming display name and username, an always-available **Revoke all sessions** for active accounts, refreshed counts, and errors placed next to the action;
+  - links and buttons shown only to users who can use them.
+
+  Viewing and ending your own sessions needs no MFA. No database, permission, password, MFA or calculation change. Also approved: a read-only investigation of `dev.inventory.receive` Auth sessions disappearing after later sign-ins. Build and test locally; commit, phone rebuild and hosted changes need separate approval.
+
 ## D-207 — Acceptance run plan approved
 
 - Date: 2026-12-22. The owner approved `docs/operations/ACCEPTANCE-RUN-PLAN.md` as proposed: six owner-led sessions on fake Development cover the open task 36 and die checks, crediting earlier evidence where environment and scope match. Fake Development is the acceptance environment, with the local build on `http://127.0.0.1:5173` for desktop and the published phone build for phones; the existing synthetic accounts are used; timings on fake Development over the office connection count toward the speed targets. Rebuilding the phone build from `main`, any change to the upload function's allowed origins, and any new or changed account still need the owner's approval when they come up. The owner then answered the open points: there is no shared PC, so the shared-PC checks are not applicable; one computer and one phone are used, both also for remote access; `dev.catalogue` is left out because the owner cannot sign in to it, and the catalogue permission is checked with the owner account; the prepared HERMA expired-token check is included in session 1. Production stays paused and untouched.

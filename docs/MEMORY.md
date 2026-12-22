@@ -1,5 +1,30 @@
 # Project Memory
 
+## Session 1 defect fixes built locally — 2026-12-22
+
+- After the owner approved the proposal as written (D-208), built it on `fix/session-1-defects` (uncommitted):
+  - A top-bar account menu: Sign in when signed out; otherwise the name, with My sessions (`/account/sessions`), Sign out on this device and Sign out everywhere (with a confirmation). Both sign-outs show the unsynced offline-movement warning first. The sidebar and mobile Sign in items are gone.
+  - A shell-wide session check (`AccountStatus.tsx`, using the unchanged `get_my_access_context`) on start, navigation, focus, visibility and Auth sign-in/out events. No row with a stored session shows "Your session has ended" and clears the local session. A failed check never ends a session, and the check is skipped on the sign-in and owner-recovery pages.
+  - Access management: search, an Active/Inactive/All filter (Active by default) with a count, compact rows, and a sticky detail panel that is full-screen on a phone and holds the actions. Revoke all sessions shows for every active user and reports the number ended (or "nothing to end"). Confirmations name the display name and @username. Reload after actions, on focus and with Refresh. The create-user error sits next to Create user.
+  - Links gated: the sign-in page gates access management and the owner pack link by `users.manage`; substrate settings by `inventory.products_manage`.
+- No database, permission, password, MFA or calculation change. `revokeUserSessions` now returns the existing RPC count; `signOutAll` is unchanged.
+- One gap: the owner can't be identified without MFA, so the owner-pack link shows for `users.manage` (recorded in the proposal; owner-only needs a DB function and approval).
+- Tests: 297 vitest pass (new `AccountMenu.test.tsx` plus management, sign-in and substrate tests); die-legacy 66 pass; lint and build clean. `scripts/restore-storage-policies.test.mjs` is a `node:test` file that vitest wrongly collects; this predates the branch, and it passes with `node --test`.
+- Browser check on local 5173, owner signed in themself (MFA), view-only, Dev unchanged (last revocation still 07:40:24, movements 108):
+  - Access management: Active shows 6 of 104 accounts; All shows 104; search "authrestore" finds 1.
+  - The menu opens with the keyboard, and Escape returns focus to the button.
+  - My sessions lists 17 sessions with "This device".
+  - Danish texts are complete.
+  - At 375 px the detail panel is full-screen, Revoke shows at 0 sessions, and the confirmation names "TEST No permissions (@test.noperm)" (cancelled).
+  - Found and fixed: the All filter plus search crashed on inactive accounts with no display name. Those now show as @username; covered by a test.
+- Vanishing-session investigation (read-only): the old operator sessions left Auth at about 07:08–07:14 UTC with no Suite revocation, consistent with a provider global sign-out. Cause unconfirmed (Auth audit empty); the owner is to check the `username-login` function logs.
+
+## Acceptance session 1: access and security — 2026-12-22
+
+- Run in a fork of the main session (the owner forked it while the expired-token check waited). Owner signed in and entered MFA; Claude verified each step read-only on fake Development. Results are in `MVP-ACCEPTANCE-EVIDENCE.md` and the defects in `ACCEPTANCE-RUN-PLAN.md`. Passed: permission refusals, MFA step-up, account creation (`test.noperm` created with approval, first attempt refused as a predictable password), no-permission viewing on the computer and phone, revocation blocking data, sign-out ending the Auth session, owner MFA on the phone, and sign-up and anonymous sign-in refused.
+- Defects 1–6: create-user error out of view; session panel out of view; stale session counts hide the revoke button; Access management unusable at 104 accounts (the owner revoked synthetic `test.authrestore.*` by mistake); Substrates looks empty after a revocation; **no general sign-out or own-session screen (blocking; the access adapter has `signOutCurrent`, `signOutAll`, `listMySessions` and `revokeMySession`, but no screen uses them)**.
+- The first expired-token run was lost when the original session's pane closed (positive control had passed). Rerun started 08:28 UTC in this fork's pane and passed at about 09:29 UTC: the expired original token got HTTP 401 (expired-token category), replacing the 14 December INCONCLUSIVE 400. Earlier `dev.inventory.receive` Auth sessions vanished after later sign-ins without a Suite revocation; cause unknown. Not committed.
+
 ## Acceptance run plan approved and prepared — 2026-12-22
 
 - After the owner merged PR #16 (`eb82ecc`; branch deleted at the owner's request), wrote `docs/operations/ACCEPTANCE-RUN-PLAN.md`: six owner-led sessions combining the open task 36 items and the open die items, crediting earlier evidence, with five decisions needed first. Found that the published phone build (GitHub Pages from `codex/phone-preview`, last built 2026-12-14) predates the die modules, so phone sessions need a rebuild, which needs approval; that branch is the Pages source and must not be deleted. Corrected an earlier remark in chat: under D-176 die records are created by hand, not imported from Papirlager. The owner approved it as proposed (D-207). Read-only preparation on fake Development (results in the plan): five active accounts and a proposed four-account matrix; enough synthetic data for sessions 1–2; sign-up and anonymous sign-in off; the same 16 security advisor warnings as reviewed on 2026-12-02 (output in ignored `tmp/acceptance-prep/`). Existing evidence is mapped to each session. The owner then answered: no shared PC, one computer and one phone (both also for remote access), `dev.catalogue` left out (no sign-in), expired-token check included in session 1. No session run yet.

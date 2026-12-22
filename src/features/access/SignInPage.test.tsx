@@ -31,6 +31,7 @@ vi.mock("./infrastructure/supabaseAccessAdapter", () => ({
 }));
 
 import { SignInPage } from "./SignInPage";
+import { AccountStatusContext } from "./accountStatusContext";
 
 function renderPage() {
   render(<MemoryRouter><I18nProvider><SignInPage /></I18nProvider></MemoryRouter>);
@@ -120,5 +121,35 @@ describe("MFA recovery sign-in", () => {
     await user.click(screen.getByRole("button", { name: "Verify" }));
     expect(await screen.findByRole("heading", { name: "Authenticator replaced" })).toBeInTheDocument();
     expect(adapter.completeMfaRecovery).toHaveBeenCalledWith("case-two", "replacement-two");
+  });
+});
+
+describe("links after sign-in (D-208)", () => {
+  it("sends an account without user management to Home", async () => {
+    adapter.signInWithUsername.mockResolvedValue({ recoveryRequired: false, requiresMfa: false, assuranceLevel: "aal1" });
+    renderPage();
+    const user = userEvent.setup();
+    await user.type(screen.getByRole("textbox", { name: "Username" }), "test.operator");
+    await user.type(screen.getByLabelText("Password"), "violet crane measures seven quiet windows");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("link", { name: "Go to Home" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("link", { name: "Open access management" })).not.toBeInTheDocument();
+  });
+
+  it("offers access management to an account that holds users.manage", async () => {
+    adapter.signInWithUsername.mockResolvedValue({ recoveryRequired: false, requiresMfa: false, assuranceLevel: "aal1" });
+    const account = { username: "owner", displayName: "Owner", assuranceLevel: "aal1", sessionReference: "s", permissionCodes: ["users.manage"] };
+    render(
+      <MemoryRouter><I18nProvider>
+        <AccountStatusContext.Provider value={{ status: { kind: "signed-in", account }, adapter: null, refresh: () => Promise.resolve(), markSignedOut: () => undefined }}>
+          <SignInPage />
+        </AccountStatusContext.Provider>
+      </I18nProvider></MemoryRouter>,
+    );
+    const user = userEvent.setup();
+    await user.type(screen.getByRole("textbox", { name: "Username" }), "owner");
+    await user.type(screen.getByLabelText("Password"), "violet crane measures seven quiet windows");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("link", { name: "Open access management" })).toHaveAttribute("href", "/access-management");
   });
 });

@@ -1,5 +1,9 @@
 # Next Steps
 
+## Acceptance session 1 — 2026-12-22
+
+- Session 1 is done; the rerun expired-token check passed (HTTP 401 after expiry). Six defects were found; defect 6 (no general sign-out or own-session screen) is blocking. The fix for defects 1–6 is approved (D-208) and built locally on `fix/session-1-defects`, awaiting commit approval; retest it in session 6 or earlier. The owner is to check the `username-login` logs for the vanishing sessions. Then session 2.
+
 ## Acceptance run plan — 2026-12-22
 
 - The owner approved `operations/ACCEPTANCE-RUN-PLAN.md` (D-207). The read-only preparation is done (results in the plan). The owner answered the open points (one computer and one phone, no shared PC; `dev.catalogue` left out; expired-token check included). Session 1 (access and security, with the expired-token check) is next.

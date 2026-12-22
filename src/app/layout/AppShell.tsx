@@ -1,10 +1,13 @@
 import { useEffect, type MouseEvent, type ReactNode } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { Icon } from "../../shared/components/Icon";
 import { useI18n } from "../../shared/i18n/I18nContext";
 import { useTheme } from "../../shared/theme/ThemeContext";
 import { syncOfflineQueue } from "../../features/inventory/offlineSync";
 import { syncHermaQueue } from "../../features/inventory/hermaOfflineSync";
+import { AccountMenu } from "../../features/access/AccountMenu";
+import { AccountStatusProvider } from "../../features/access/AccountStatus";
+import { useAccountStatus } from "../../features/access/accountStatusContext";
 
 interface AppShellProps {
   children: ReactNode;
@@ -12,6 +15,7 @@ interface AppShellProps {
 
 const routeTitles: Record<string, readonly [string, string]> = {
   "/sign-in": ["Sign in", "Log ind"],
+  "/account/sessions": ["My sessions", "Mine sessioner"],
   "/access-management": ["Access management", "Adgangsstyring"],
   "/owner-security": ["Owner security", "Ejersikkerhed"],
   "/owner-emergency-recovery": ["Owner recovery", "Ejergendannelse"],
@@ -47,7 +51,29 @@ function focusMainContent(event: MouseEvent<HTMLAnchorElement>) {
   document.getElementById("main-content")?.focus();
 }
 
+/** Shown on every page once the database no longer authorizes this session (D-208). */
+function SessionEndedNotice() {
+  const { t } = useI18n();
+  const { status } = useAccountStatus();
+  if (status.kind !== "ended") return null;
+  return (
+    <div className="session-ended-notice" role="alert">
+      <p>{t("account.sessionEnded")}</p>
+      <Link to="/sign-in">{t("account.signInAgain")}</Link>
+    </div>
+  );
+}
+
 export function AppShell({ children }: AppShellProps) {
+  const location = useLocation();
+  return (
+    <AccountStatusProvider pathname={location.pathname}>
+      <ShellLayout>{children}</ShellLayout>
+    </AccountStatusProvider>
+  );
+}
+
+function ShellLayout({ children }: AppShellProps) {
   const { language, setLanguage, t } = useI18n();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
@@ -96,10 +122,6 @@ export function AppShell({ children }: AppShellProps) {
             <Icon name="home" />
             <span>{t("navigation.home")}</span>
           </NavLink>
-          <NavLink className="navigation-item" to="/sign-in">
-            <Icon name="shield" />
-            <span>{t("navigation.signIn")}</span>
-          </NavLink>
           <NavLink className="navigation-item" to="/calculators/labels"><Icon name="calculator" /><span>{language === "da" ? "Etiketberegner" : "Label Calculator"}</span></NavLink>
           <NavLink className={libraryClass("navigation-item")} to="/dies"><Icon name="boxes" /><span>{language === "da" ? "Stansebibliotek" : "Die library"}</span></NavLink>
           <NavLink className="navigation-item" to="/dies/designer" end><Icon name="calculator" /><span>Die Cut Designer</span></NavLink>
@@ -134,6 +156,7 @@ export function AppShell({ children }: AppShellProps) {
           </div>
 
           <div className="topbar-controls">
+            <AccountMenu />
             <button
               className="icon-button"
               type="button"
@@ -168,6 +191,7 @@ export function AppShell({ children }: AppShellProps) {
         </header>
 
         <main id="main-content" tabIndex={-1}>
+          <SessionEndedNotice />
           {children}
         </main>
       </div>
@@ -176,10 +200,6 @@ export function AppShell({ children }: AppShellProps) {
         <NavLink to="/" end>
           <Icon name="home" />
           <span>{t("navigation.home")}</span>
-        </NavLink>
-        <NavLink to="/sign-in">
-          <Icon name="shield" />
-          <span>{t("navigation.signIn")}</span>
         </NavLink>
         <NavLink to="/calculators/labels"><Icon name="calculator" /><span>{language === "da" ? "Etiketberegner" : "Label Calculator"}</span></NavLink>
         <NavLink className={libraryClass("")} to="/dies"><Icon name="boxes" /><span>{language === "da" ? "Stansebibliotek" : "Die library"}</span></NavLink>

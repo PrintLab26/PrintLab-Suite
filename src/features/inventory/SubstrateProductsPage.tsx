@@ -4,6 +4,7 @@ import { ReceiveForm } from "./ReceiveForm";
 import { PickForm } from "./PickForm";
 import { useI18n } from "../../shared/i18n/I18nContext";
 import { InventoryModal } from "../../shared/components/InventoryModal";
+import { useHasPermission } from "../access/accountStatusContext";
 import {
   InventoryError,
   SupabaseInventoryAdapter,
@@ -78,6 +79,7 @@ export function SubstrateProductsPage({
   readonly adapter?: InventoryProvider;
 }) {
   const { t, language } = useI18n();
+  const canManageProducts = useHasPermission("inventory.products_manage");
   const adapter = useMemo<InventoryProvider | null>(() => {
     if (providedAdapter) return providedAdapter;
     try { return new SupabaseInventoryAdapter(); } catch { return null; }
@@ -194,11 +196,11 @@ export function SubstrateProductsPage({
           <button className="primary-action" type="button" onClick={() => { setForm({ ...emptyForm }); }}>
             {t("inventory.add")}
           </button>
-        ) : (
+        ) : canManageProducts ? (
           <Link className="inventory-settings-link" to="/inventory/substrates/settings">
             {t("inventory.openSettings")}
           </Link>
-        )}
+        ) : null}
       </header>
 
       {error && !form ? <p className="form-error" role="alert">{error}</p> : null}

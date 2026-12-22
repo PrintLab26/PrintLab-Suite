@@ -16,6 +16,15 @@ export interface NamedSessionSummary {
   readonly isRevoked: boolean;
 }
 
+/** The signed-in account as the database sees it; null when the session is not authorized. */
+export interface MyAccount {
+  readonly username: string;
+  readonly displayName: string;
+  readonly assuranceLevel: string;
+  readonly sessionReference: string | null;
+  readonly permissionCodes: readonly string[];
+}
+
 export interface ManagedUserSummary {
   readonly userReference: string;
   readonly username: string;
@@ -441,6 +450,45 @@ export class SupabaseAccessAdapter {
     return data.totp;
   }
 
+  /** Calls the listener when this browser signs in or out (including other screens' sign-outs). */
+  onSessionChange(listener: () => void): () => void {
+    const { data } = this.#client.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") setTimeout(listener, 0);
+    });
+    return () => { data.subscription.unsubscribe(); };
+  }
+
+  /** True when this browser holds a stored sign-in, whether or not it is still authorized. */
+  async hasStoredSession(): Promise<boolean> {
+    const { data } = await this.#client.auth.getSession();
+    return Boolean(data.session);
+  }
+
+  /**
+   * The current account from the unchanged access context. Returns null when the
+   * database does not authorize this session (revoked, deactivated or signed out);
+   * throws when the check itself fails, for example offline.
+   */
+  async getMyAccount(): Promise<MyAccount | null> {
+    const result = await this.#client.rpc("get_my_access_context");
+    if (result.error) throw new Error("ACCESS_CONTEXT_UNAVAILABLE");
+    const row = (result.data as unknown as {
+      username: string;
+      display_name: string;
+      assurance_level: string;
+      session_reference: string | null;
+      permission_codes: string[] | null;
+    }[] | null)?.[0];
+    if (!row) return null;
+    return {
+      username: row.username,
+      displayName: row.display_name,
+      assuranceLevel: row.assurance_level,
+      sessionReference: row.session_reference,
+      permissionCodes: row.permission_codes ?? [],
+    };
+  }
+
   async getProtectedAccessState(permission: string): Promise<"denied" | "challenge" | "ready"> {
     if (permission === "owner.import_preview") {
       const result = await this.#client.rpc("import_preview_access");
@@ -581,12 +629,15 @@ export class SupabaseAccessAdapter {
     }));
   }
 
-  async revokeUserSessions(userReference: string): Promise<void> {
-    const { error } = await this.#client.rpc("revoke_user_sessions", {
+  /** Returns how many sessions were revoked (0 when there was nothing to revoke). */
+  async revokeUserSessions(userReference: string): Promise<number> {
+    const result = await this.#client.rpc("revoke_user_sessions", {
       target_user_id: userReference,
       revocation_reason: "owner_requested",
     });
-    if (error) throw new Error("MANAGED_SESSION_REVOCATION_FAILED");
+    if (result.error) throw new Error("MANAGED_SESSION_REVOCATION_FAILED");
+    const revoked: unknown = result.data;
+    return typeof revoked === "number" ? revoked : 0;
   }
 
   async signOutCurrent(): Promise<void> {
